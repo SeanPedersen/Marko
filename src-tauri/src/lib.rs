@@ -957,6 +957,7 @@ fn show_context_menu(
     tab_id: Option<String>,
     has_selection: bool,
     is_dir: Option<bool>,
+    is_pinned: Option<bool>,
     x: Option<f64>,
     y: Option<f64>,
 ) -> Result<(), String> {
@@ -1072,6 +1073,17 @@ fn show_context_menu(
                     tauri::menu::PredefinedMenuItem::separator(&app).map_err(|e| e.to_string())?;
                 menu.append(&sep0).map_err(|e| e.to_string())?;
             }
+
+            let pin_label = if is_pinned == Some(true) { "Unpin" } else { "Pin" };
+            let pin = tauri::menu::MenuItem::with_id(
+                &app,
+                "ctx_file_pin",
+                pin_label,
+                true,
+                None::<&str>,
+            )
+            .map_err(|e| e.to_string())?;
+            menu.append(&pin).map_err(|e| e.to_string())?;
 
             let reveal_label = if cfg!(target_os = "macos") {
                 "Reveal in Finder"
@@ -1367,6 +1379,14 @@ pub fn run() {
                     if let Some(path) = path_lock.as_ref() {
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.emit("menu-file-open-new-tab", path);
+                        }
+                    }
+                }
+                "ctx_file_pin" => {
+                    let path_lock = state.active_path.lock().unwrap();
+                    if let Some(path) = path_lock.as_ref() {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.emit("menu-file-pin", path);
                         }
                     }
                 }

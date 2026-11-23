@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount, tick } from 'svelte';
+	import { listen } from '@tauri-apps/api/event';
 	import { debounce } from '$lib/utils/debounce';
 	import { settings } from '$lib/stores/settings.svelte';
 
@@ -131,10 +132,22 @@
 		localStorage.setItem('folder-explorer-sort', JSON.stringify(prefs));
 	}
 
+	const PINNED_STORAGE_KEY = 'folder-explorer-pinned';
+	let pinnedPaths = $state<Set<string>>(new Set());
+
+	function togglePin(path: string) {
+		const next = new Set(pinnedPaths);
+		if (!next.delete(path)) next.add(path);
+		pinnedPaths = next;
+		localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify([...next]));
+	}
+
 	function sortEntries(items: DirEntry[]): DirEntry[] {
 		return [...items].sort((a, b) => {
-			// Directories always first
+			// Directories always first, pinned entries first within each group
 			if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+			const aPinned = pinnedPaths.has(a.path);
+			if (aPinned !== pinnedPaths.has(b.path)) return aPinned ? -1 : 1;
 			if (sortMode === 'modified') return b.modified_at - a.modified_at;
 			return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
 		});
@@ -147,6 +160,13 @@
 
 	// Load expanded state and sort preference from localStorage
 	onMount(() => {
+		try {
+			pinnedPaths = new Set(JSON.parse(localStorage.getItem(PINNED_STORAGE_KEY) || '[]'));
+		} catch {
+			pinnedPaths = new Set();
+		}
+		const unlistenPin = listen<string>('menu-file-pin', (event) => togglePin(event.payload));
+
 		const stored = localStorage.getItem('folder-explorer-expanded');
 		if (stored) {
 			try {
@@ -155,6 +175,9 @@
 				console.error('Failed to parse expanded dirs:', e);
 			}
 		}
+		return () => {
+			unlistenPin.then((unlisten) => unlisten());
+		};
 	});
 
 	// Save expanded state to localStorage
@@ -371,6 +394,7 @@
 			tabId: null,
 			hasSelection: false,
 			isDir: entry.is_dir,
+			isPinned: pinnedPaths.has(entry.path),
 			x: event.clientX,
 			y: event.clientY,
 		}).catch(console.error);
@@ -610,6 +634,24 @@
 	}
 </script>
 
+{#snippet pinToggle(entry: DirEntry)}
+	<!-- span instead of button: rows are already buttons and cannot nest interactive elements -->
+	<span
+		class="flex items-center justify-center shrink-0 p-[2px] -m-[2px] rounded-[3px] text-(--color-fg-muted) cursor-pointer hover:text-(--color-fg-default) hover:bg-(--color-neutral-muted)"
+		role="button"
+		tabindex="0"
+		title="Unpin"
+		aria-label="Unpin {entry.name}"
+		onclick={(e) => { e.stopPropagation(); togglePin(entry.path); }}
+		onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); togglePin(entry.path); } }}
+	>
+		<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<line x1="12" y1="17" x2="12" y2="22" />
+			<path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24z" />
+		</svg>
+	</span>
+{/snippet}
+
 {#snippet renderEntry(entry: DirEntry, depth: number)}
 	{@const icon = getFileIcon(entry)}
 	{@const isMarkdown = !entry.is_dir && ['md', 'markdown', 'mdown', 'mkd', 'txt', 'mmd', 'html', 'htm'].includes(entry.name.split('.').pop()?.toLowerCase() || '')}
@@ -645,6 +687,9 @@
 					{/if}
 				</span>
 				<span class="overflow-hidden text-ellipsis whitespace-nowrap flex-1" style={badge ? `color: ${badge.color}` : ''}>{entry.name}</span>
+					{#if pinnedPaths.has(entry.path)}
+						{@render pinToggle(entry)}
+					{/if}
 				{#if badge}
 					<span class="text-[10px] font-bold leading-none shrink-0 ml-auto [font-family:'SF_Mono','Monaco','Menlo',monospace]" style="color: {badge.color}">{badge.letter}</span>
 				{/if}
@@ -669,6 +714,9 @@
 					</svg>
 				</span>
 				<span class="overflow-hidden text-ellipsis whitespace-nowrap flex-1" style={badge ? `color: ${badge.color}` : ''}>{entry.name}</span>
+					{#if pinnedPaths.has(entry.path)}
+						{@render pinToggle(entry)}
+					{/if}
 				{#if badge}
 					<span class="text-[10px] font-bold leading-none shrink-0 ml-auto [font-family:'SF_Mono','Monaco','Menlo',monospace]" style="color: {badge.color}">{badge.letter}</span>
 				{/if}
