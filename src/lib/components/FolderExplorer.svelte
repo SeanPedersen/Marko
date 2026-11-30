@@ -14,6 +14,12 @@
 		modified_at: number;
 	}
 
+	interface PasteReport {
+		targetDir: string;
+		pasted: { source: string; destination: string; moved: boolean }[];
+		errors: string[];
+	}
+
 	interface ContentSearchResult {
 		path: string;
 		hits: number;
@@ -165,7 +171,10 @@
 		} catch {
 			pinnedPaths = new Set();
 		}
-		const unlistenPin = listen<string>('menu-file-pin', (event) => togglePin(event.payload));
+		const unlisteners = [
+			listen<string>('menu-file-pin', (event) => togglePin(event.payload)),
+			listen<PasteReport>('file-tree-pasted', (event) => handlePasted(event.payload)),
+		];
 
 		const stored = localStorage.getItem('folder-explorer-expanded');
 		if (stored) {
@@ -176,7 +185,7 @@
 			}
 		}
 		return () => {
-			unlistenPin.then((unlisten) => unlisten());
+			for (const unlisten of unlisteners) unlisten.then((fn) => fn());
 		};
 	});
 
@@ -383,6 +392,38 @@
 			loadingDirs.delete(entry.path);
 			loadingDirs = new Set(loadingDirs);
 		}
+	}
+
+	function replacePathPrefix(path: string, from: string, to: string): string | null {
+		if (path === from) return to;
+		const sep = path.charAt(from.length);
+		if (path.startsWith(from) && (sep === '/' || sep === '\\')) return to + path.slice(from.length);
+		return null;
+	}
+
+	function movePins(from: string, to: string) {
+		let changed = false;
+		const next = new Set<string>();
+		for (const pinned of pinnedPaths) {
+			const moved = replacePathPrefix(pinned, from, to);
+			if (moved) changed = true;
+			next.add(moved ?? pinned);
+		}
+		if (!changed) return;
+		pinnedPaths = next;
+		localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify([...next]));
+	}
+
+	// Pasting (done natively from the context menu) keeps pins on moved entries
+	// and reveals the target folder's new contents
+	async function handlePasted(report: PasteReport) {
+		for (const { source, destination, moved } of report.pasted) {
+			if (moved) movePins(source, destination);
+		}
+		const targetIsExpandedRoot = report.targetDir === folderPath || expandedDirs.has(report.targetDir);
+		if (report.pasted.length === 0 || targetIsExpandedRoot) return;
+		const targetName = report.targetDir.split(/[/\\]/).pop() ?? report.targetDir;
+		await toggleDir({ name: targetName, path: report.targetDir, is_dir: true, modified_at: 0 });
 	}
 
 	function handleContextMenu(event: MouseEvent, entry: DirEntry) {

@@ -13,6 +13,12 @@ A Tauri-based markdown editor with Obsidian-style WYSIWYG inline editor.
 
 KaTeX renders in the live preview (`livePreview.ts`): inline `$…$` and single-line `$$…$$` via `MathWidget`; multi-line `$$ … $$` blocks (blank lines allowed, opener at line start, closer at line end) via `MathBlockWidget`, found by a line scan in `collectBlockWidgets`. Click reveals the source. Print uses `utils/markdownMath.ts` (placeholders around `marked`, KaTeX after sanitizing).
 
+## Context Menus
+
+Native menus are built in `show_context_menu` (`src-tauri/src/lib.rs`). Every caller **must pass `x: e.clientX, y: e.clientY`** — on Linux (GTK/Wayland) the menu is placed via `popup_at` and otherwise appears centered in the window.
+
+File tree Cut/Copy/Paste uses the **OS file clipboard** (`src-tauri/src/file_clipboard/`, one module per platform) so it interoperates with the native file manager: Linux/BSD via GTK (`x-special/gnome-copied-files`, `text/uri-list` + `application/x-kde-cutselection`, plain text), Windows via `CF_HDROP` + "Preferred DropEffect" (`clipboard-win`), macOS via `NSPasteboard` file URLs (no native cut flag: a cut is tracked by pasteboard `changeCount`). Clipboard calls must run on the main thread. Paste runs `file_ops::paste_all` on a worker thread (never overwrites: ` copy`, ` copy 2`, …; cross-device moves fall back to copy+delete) and emits `file-tree-pasted` (`PasteReport`), which `MarkdownViewer` uses to retarget open tabs and `FolderExplorer` uses to move pins.
+
 ## Styling
 
 ### Tailwind CSS v4

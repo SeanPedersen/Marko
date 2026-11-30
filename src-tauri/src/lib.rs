@@ -19,6 +19,8 @@ struct FolderWatcherState {
     watcher: Mutex<Option<RecommendedWatcher>>,
 }
 
+mod file_clipboard;
+mod file_ops;
 mod setup;
 
 #[tauri::command]
@@ -1104,6 +1106,40 @@ fn show_context_menu(
                 tauri::menu::PredefinedMenuItem::separator(&app).map_err(|e| e.to_string())?;
             menu.append(&sep1).map_err(|e| e.to_string())?;
 
+            let cut = tauri::menu::MenuItem::with_id(
+                &app,
+                "ctx_file_cut",
+                "Cut",
+                true,
+                None::<&str>,
+            )
+            .map_err(|e| e.to_string())?;
+            menu.append(&cut).map_err(|e| e.to_string())?;
+
+            let copy = tauri::menu::MenuItem::with_id(
+                &app,
+                "ctx_file_copy",
+                "Copy",
+                true,
+                None::<&str>,
+            )
+            .map_err(|e| e.to_string())?;
+            menu.append(&copy).map_err(|e| e.to_string())?;
+
+            let paste = tauri::menu::MenuItem::with_id(
+                &app,
+                "ctx_file_paste",
+                "Paste",
+                file_clipboard::read().is_some(),
+                None::<&str>,
+            )
+            .map_err(|e| e.to_string())?;
+            menu.append(&paste).map_err(|e| e.to_string())?;
+
+            let sep_clipboard =
+                tauri::menu::PredefinedMenuItem::separator(&app).map_err(|e| e.to_string())?;
+            menu.append(&sep_clipboard).map_err(|e| e.to_string())?;
+
             let copy_name = tauri::menu::MenuItem::with_id(
                 &app,
                 "ctx_file_copy_name",
@@ -1388,6 +1424,25 @@ pub fn run() {
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.emit("menu-file-pin", path);
                         }
+                    }
+                }
+                "ctx_file_cut" | "ctx_file_copy" => {
+                    let mode = if id == "ctx_file_cut" {
+                        file_ops::TransferMode::Move
+                    } else {
+                        file_ops::TransferMode::Copy
+                    };
+                    let path = state.active_path.lock().unwrap().clone();
+                    if let Some(path) = path {
+                        if let Err(error) = file_clipboard::write(&[path.into()], mode) {
+                            log::error!("Failed to write file clipboard: {error}");
+                        }
+                    }
+                }
+                "ctx_file_paste" => {
+                    let path = state.active_path.lock().unwrap().clone();
+                    if let Some(path) = path {
+                        file_clipboard::paste_into_entry(app, Path::new(&path));
                     }
                 }
                 "ctx_file_reveal" => {

@@ -5,7 +5,7 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { onMount, tick, untrack } from 'svelte';
 	import { openUrl } from '@tauri-apps/plugin-opener';
-	import { open, save } from '@tauri-apps/plugin-dialog';
+	import { message, open, save } from '@tauri-apps/plugin-dialog';
 	import Installer from './Installer.svelte';
 	import Uninstaller from './Uninstaller.svelte';
 	import TitleBar from './components/TitleBar.svelte';
@@ -582,6 +582,8 @@
 			path: currentFile || null,
 			tabId: null,
 			hasSelection,
+			x: e.clientX,
+			y: e.clientY,
 		}).catch(console.error);
 	}
 
@@ -919,6 +921,7 @@
 				listen<string>('menu-file-copy-path', (event) => {
 					navigator.clipboard.writeText(event.payload).catch(console.error);
 				}),
+				listen<PasteReport>('file-tree-pasted', (event) => { handlePasted(event.payload); }),
 				listen('folder-changed', () => { debouncedFolderRefresh.call(); }),
 				listen('file-changed', () => { debouncedFileReload.call(); }),
 				listen<string>('menu-file-trash', async (event) => {
@@ -1184,6 +1187,32 @@
 		const _a = tabManager.activeTabId;
 		debouncedSessionSave.call();
 	});
+
+	interface PasteReport {
+		targetDir: string;
+		pasted: { source: string; destination: string; moved: boolean }[];
+		errors: string[];
+	}
+
+	// Moving a file or folder must retarget open tabs before the folder refresh
+	// would otherwise flag them as deleted
+	function handlePasted(report: PasteReport) {
+		for (const { source, destination, moved } of report.pasted) {
+			if (!moved) continue;
+			for (const tab of tabManager.tabs) {
+				if (!tab.path) continue;
+				const sep = tab.path.charAt(source.length);
+				const isInside = tab.path.startsWith(source) && (sep === '/' || sep === '\\');
+				if (tab.path === source || isInside) {
+					tabManager.renameTab(tab.id, destination + tab.path.slice(source.length));
+				}
+			}
+		}
+		folderRefreshKey++;
+		if (report.errors.length > 0) {
+			message(report.errors.join('\n'), { title: 'Paste failed', kind: 'error' }).catch(console.error);
+		}
+	}
 
 	function handleFilesChanged(removed: string[], added: string[]) {
 		for (const tab of tabManager.tabs) {
