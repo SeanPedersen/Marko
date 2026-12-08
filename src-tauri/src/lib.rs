@@ -258,7 +258,9 @@ fn search_file_content(
     folder_path: String,
     query: String,
 ) -> Result<Vec<ContentSearchResult>, String> {
-    const SEARCHABLE_EXTENSIONS: &[&str] = &["md", "txt"];
+    // Mirrors the file types FolderExplorer opens in the viewer.
+    const SEARCHABLE_EXTENSIONS: &[&str] =
+        &["md", "markdown", "mdown", "mkd", "txt", "mmd", "html", "htm"];
     let query_lower = query.to_lowercase();
     let mut results: Vec<ContentSearchResult> = Vec::new();
 
