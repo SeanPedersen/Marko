@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
-	import { printMarkdown } from './utils/printMarkdown.js';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { listen } from '@tauri-apps/api/event';
 	import { onMount, tick, untrack } from 'svelte';
@@ -27,6 +26,8 @@
 	import MermaidView from './components/MermaidView.svelte';
 	import HtmlView from './components/HtmlView.svelte';
 
+	let sessionRestored = $state(false);
+	let startupVisible = $state(false);
 	let mode = $state<'loading' | 'app' | 'installer' | 'uninstall'>('loading');
 
 	let recentFiles = $state<string[]>([]);
@@ -212,32 +213,29 @@
 			const activeId = tabManager.activeTabId;
 			if (!activeId) return;
 
-			const ext = filePath.split('.').pop()?.toLowerCase();
-			const isMarkdown = ['md', 'markdown', 'mdown', 'mkd', 'mmd'].includes(ext || '');
 			const tab = tabManager.tabs.find((t) => t.id === activeId);
-
-			if (isMarkdown) {
-				if (tab) tab.isEditing = true; // Milkdown is always "editing" but WYSIWYG
-				const content = (await invoke('read_file_content', { path: filePath })) as string;
-				tabManager.setTabRawContent(activeId, content);
-			} else {
-				if (tab) tab.isEditing = true;
-				const content = (await invoke('read_file_content', { path: filePath })) as string;
-				tabManager.setTabRawContent(activeId, content);
-			}
+			if (tab) tab.isEditing = true;
+			const content = await readFileContent(filePath);
+			tabManager.setTabRawContent(activeId, content);
 
 			await tick();
 			if (filePath) saveRecentFile(filePath);
 		} catch (error) {
 			console.error('Error loading file:', error);
-			const errStr = String(error);
-			if (errStr.includes('The system cannot find the file specified') || errStr.includes('No such file or directory')) {
+			if (isMissingFile(error)) {
 				deleteRecentFile(filePath);
-				if (tabManager.activeTab && tabManager.activeTab.path === filePath) {
-					tabManager.closeTab(tabManager.activeTab.id);
-				}
+				if (tabManager.activeTab?.path === filePath) tabManager.closeTab(tabManager.activeTab.id);
 			}
 		}
+	}
+
+	function readFileContent(path: string) {
+		return invoke<string>('read_file_content', { path });
+	}
+
+	function isMissingFile(error: unknown) {
+		const message = String(error);
+		return message.includes('The system cannot find the file specified') || message.includes('No such file or directory');
 	}
 
 	function saveRecentFile(path: string) {
@@ -712,10 +710,12 @@
 		});
 	}
 
-	function handlePrint() {
+	async function handlePrint() {
 		const tab = tabManager.activeTab;
 		if (!tab || currentFileType !== 'markdown') return;
-		printMarkdown(tab.rawContent, tab.path);
+		const { rawContent, path } = tab;
+		const { printMarkdown } = await import('./utils/printMarkdown.js');
+		printMarkdown(rawContent, path);
 	}
 
 	function handleKeyDown(e: KeyboardEvent) {
@@ -806,9 +806,9 @@
 		if (!path) return;
 		const isDir = await invoke('is_directory', { path }) as boolean;
 		if (isDir) {
-			openFolder(path);
+			await openFolder(path);
 		} else {
-			loadMarkdown(path, { newTab: true });
+			await loadMarkdown(path, { newTab: true });
 		}
 	}
 
@@ -901,11 +901,11 @@
 			const appWindow = getCurrentWindow();
 
 			// Register all event listeners in parallel
-			const listeners = await Promise.all([
+			const listenersReady = Promise.all([
 				appWindow.onCloseRequested(async (event) => {
 					event.preventDefault();
 					debouncedSave.cancel();
-					saveTabSession();
+					if (sessionRestored) saveTabSession();
 					const dirtyTabs = tabManager.tabs.filter((t) => t.isDirty && t.path && t.path !== 'HOME');
 					if (dirtyTabs.length > 0) await Promise.all(dirtyTabs.map(saveTab));
 					appWindow.destroy();
@@ -961,22 +961,30 @@
 					}
 				}),
 			]);
-			unlisteners.push(...listeners);
-
-			// Always restore the previous session first
-			await restoreTabSession();
+			const session = readTabSession();
+			const preferredTab = session?.tabs.find(({ path }) => path === session.activeTabPath)
+				?? session?.tabs.at(-1);
+			const activeRead = preferredTab && appModePromise.then(async (appMode) => {
+				if (appMode !== 'app') return;
+				const id = await restoreSavedTab(preferredTab);
+				if (id && tabManager.activeTab?.path === 'HOME') tabManager.setActive(id);
+				return id;
+			});
+			unlisteners.push(...await listenersReady);
 
 			// Check for file passed via URL query param (for detached windows)
 			const urlParams = new URLSearchParams(window.location.search);
 			const fileParam = urlParams.get('file');
 			if (fileParam) {
-				handleFilePath(fileParam);
+				await activeRead;
+				await handleFilePath(fileParam);
 			} else {
 				// Check for initial CLI args or macOS file association paths
 				try {
 					const paths = await invoke('send_markdown_path') as string[];
 					if (paths.length > 0) {
-						handleFilePath(paths[0]);
+						await activeRead;
+						await handleFilePath(paths[0]);
 					} else {
 						// On macOS, the Opened event (file association) may arrive after
 						// the frontend initializes. Retry a few times to catch it.
@@ -1003,8 +1011,20 @@
 			}
 
 			// Set mode then show — window appears in its final state, no loading screen visible
+			const restoredId = await activeRead;
 			mode = await appModePromise as typeof mode;
-			invoke('show_window').catch(console.error);
+			await tick();
+			await invoke('show_window').catch(console.error);
+			if (mode !== 'app') return;
+
+			requestAnimationFrame(() => requestAnimationFrame(() => {
+				performance.mark('marko:window-shown');
+				startupVisible = true;
+				const remaining = session?.tabs.filter((tab) => tab !== preferredTab) ?? [];
+				void restoreBackgroundTabs(remaining, session?.tabs ?? [], !restoredId).finally(() => {
+					sessionRestored = true;
+				});
+			}));
 		};
 
 		init();
@@ -1020,6 +1040,7 @@
 	});
 
 	$effect(() => {
+		if (!startupVisible) return;
 		if (currentFolder) {
 			invoke('watch_folder', { path: currentFolder }).catch(console.error);
 		} else {
@@ -1029,6 +1050,7 @@
 
 	// Watch the active file for external modifications
 	$effect(() => {
+		if (!startupVisible) return;
 		if (currentFile && currentFile !== 'HOME') {
 			invoke('watch_file', { path: currentFile }).catch(console.error);
 		} else {
@@ -1038,6 +1060,7 @@
 
 	// Collect markdown files for wiki-link autocomplete from the current file's directory.
 	$effect(() => {
+		if (!startupVisible) return;
 		const root = indexRoot;
 		const _ = folderRefreshKey; // Also react to folder refresh
 		if (root) {
@@ -1055,6 +1078,7 @@
 
 	// Fetch git status of the current file when it changes or after save
 	$effect(() => {
+		if (!startupVisible) return;
 		const file = currentFile;
 		if (file) {
 			invoke('get_file_git_status', { path: file }).then((result) => {
@@ -1154,34 +1178,62 @@
 		localStorage.setItem('session-tabs', JSON.stringify({ tabs, activeTabPath } satisfies TabSession));
 	}
 
-	async function restoreTabSession(): Promise<boolean> {
-		const stored = localStorage.getItem('session-tabs');
-		if (!stored) return false;
+	type SavedTab = TabSession['tabs'][number];
+
+	function readTabSession(): TabSession | undefined {
 		try {
-			const { tabs, activeTabPath } = JSON.parse(stored) as TabSession;
-			if (!tabs || tabs.length === 0) return false;
-
-			for (const { path, scrollTop } of tabs) {
-				await loadMarkdown(path, { newTab: true });
-				// Restore scroll after loading — tab is now active
-				if (tabManager.activeTabId) tabManager.updateTabScroll(tabManager.activeTabId, scrollTop);
-			}
-
-			if (activeTabPath) {
-				const activeTab = tabManager.tabs.find((t) => t.path === activeTabPath);
-				if (activeTab) tabManager.setActive(activeTab.id);
-			}
-			return true;
-		} catch (e) {
-			console.error('Failed to restore tab session:', e);
-			return false;
+			const stored = localStorage.getItem('session-tabs');
+			if (!stored) return;
+			const session = JSON.parse(stored) as TabSession | null;
+			if (Array.isArray(session?.tabs)) return session;
+		} catch (error) {
+			console.error('Failed to read tab session:', error);
 		}
+	}
+
+	async function readSavedTab({ path }: SavedTab): Promise<string | undefined> {
+		try {
+			return await readFileContent(path);
+		} catch (error) {
+			if (isMissingFile(error)) {
+				deleteRecentFile(path);
+				return;
+			}
+			console.error('Error loading file:', error);
+			return '';
+		}
+	}
+
+	async function restoreSavedTab(tab: SavedTab) {
+		const content = await readSavedTab(tab);
+		if (content === undefined || tabManager.tabs.some(({ path }) => path === tab.path)) return;
+		return tabManager.addTab(tab.path, content, { index: 1, scrollTop: tab.scrollTop });
+	}
+
+	async function restoreBackgroundTabs(remaining: SavedTab[], ordered: SavedTab[], selectFallback: boolean) {
+		const contents = new Map(await Promise.all(remaining.map(async (tab) => [tab, await readSavedTab(tab)] as const)));
+		const wasOnHome = tabManager.activeTab?.path === 'HOME';
+		let fallbackId: string | undefined;
+		let index = 1;
+		for (const tab of ordered) {
+			const existing = tabManager.tabs.find(({ path }) => path === tab.path);
+			if (existing) {
+				index++;
+				continue;
+			}
+			const content = contents.get(tab);
+			if (content === undefined) continue;
+			fallbackId = tabManager.addTab(tab.path, content, { index, scrollTop: tab.scrollTop });
+			index++;
+		}
+		if (selectFallback && wasOnHome && fallbackId) tabManager.setActive(fallbackId);
 	}
 
 	const SESSION_SAVE_DELAY_MS = 500;
 	const debouncedSessionSave = debounce(saveTabSession, SESSION_SAVE_DELAY_MS);
 
 	$effect(() => {
+		if (!sessionRestored) return;
 		// Re-run when tabs or active tab change to keep session in sync
 		const _ = tabManager.tabs.map((t) => t.path);
 		const _a = tabManager.activeTabId;

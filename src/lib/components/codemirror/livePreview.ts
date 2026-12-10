@@ -16,7 +16,7 @@ import { languages } from '@codemirror/language-data';
 import { highlightTree, classHighlighter } from '@lezer/highlight';
 import { render } from 'katex';
 import 'katex/dist/katex.min.css';
-import mermaid from 'mermaid';
+import { renderMermaid } from '../../utils/renderMermaid.js';
 import { inlineMathRegex } from '../../utils/inlineMath.js';
 
 // Facet + compartment for passing the active file path to the live preview extension
@@ -1099,15 +1099,7 @@ class HtmlBlockWidget extends WidgetType {
 }
 
 // --- Mermaid rendering ---
-let mermaidCurrentTheme: 'default' | 'dark' | null = null;
 let mermaidRenderCount = 0;
-
-function ensureMermaidInitialized(isDark: boolean): void {
-  const theme = isDark ? 'dark' : 'default';
-  if (mermaidCurrentTheme === theme) return;
-  mermaidCurrentTheme = theme;
-  mermaid.initialize({ startOnLoad: false, theme });
-}
 
 function resolveIsDark(): boolean {
   const attr = document.documentElement.dataset.theme;
@@ -1136,10 +1128,9 @@ class MermaidWidget extends WidgetType {
       focusWidgetSource(view, container);
     });
 
-    ensureMermaidInitialized(resolveIsDark());
     const id = `cm-mermaid-${++mermaidRenderCount}`;
 
-    mermaid.render(id, this.code || 'graph LR\n  A --> B').then(({ svg }) => {
+    renderMermaid(id, this.code || 'graph LR\n  A --> B', resolveIsDark()).then(({ svg }) => {
       container.innerHTML = svg;
     }).catch(() => {
       container.textContent = '⚠ Invalid mermaid diagram';

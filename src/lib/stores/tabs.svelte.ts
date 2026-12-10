@@ -1,3 +1,4 @@
+/** Editor tabs and their navigation state. */
 export interface Tab {
 	id: string;
 	path: string;
@@ -47,18 +48,18 @@ class TabManager {
 		return this.tabs.find((t) => t.id === this.activeTabId);
 	}
 
-	addTab(path: string, content: string = '') {
+	addTab(path: string, content = '', restore?: { index: number; scrollTop: number }) {
 		const id = crypto.randomUUID();
 		const filename = path.split('\\').pop()?.split('/').pop() || 'Untitled';
 
-		this.tabs.push({
+		const tab: Tab = {
 			id,
 			path,
 			title: filename,
 			content,
 			rawContent: content,
 			originalContent: content,
-			scrollTop: 0,
+			scrollTop: restore?.scrollTop ?? 0,
 			isDirty: false,
 			isEditing: true,
 			isRenaming: false,
@@ -68,9 +69,15 @@ class TabManager {
 			anchorLine: 0,
 			editorViewState: null,
 			isSplit: false,
-		});
+		};
 
-		this.activeTabId = id;
+		if (restore) {
+			this.tabs.splice(restore.index, 0, tab);
+		} else {
+			this.tabs.push(tab);
+			this.activeTabId = id;
+		}
+		return id;
 	}
 
 	addNewTab() {

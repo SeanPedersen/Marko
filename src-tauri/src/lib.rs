@@ -448,14 +448,10 @@ async fn get_app_mode() -> String {
     let is_installer_mode =
         args.iter().any(|arg| arg == "--install") || exe_name.contains("installer");
 
-    if setup::is_installed() {
-        "app".to_string()
+    if is_installer_mode && !setup::is_installed() {
+        "installer".to_string()
     } else {
-        if is_installer_mode {
-            "installer".to_string()
-        } else {
-            "app".to_string()
-        }
+        "app".to_string()
     }
 }
 

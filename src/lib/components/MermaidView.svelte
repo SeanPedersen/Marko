@@ -5,7 +5,7 @@
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 	import { search, searchKeymap } from '@codemirror/search';
 	import { bracketMatching } from '@codemirror/language';
-	import mermaid from 'mermaid';
+	import { renderMermaid } from '../utils/renderMermaid.js';
 	import { createTheme } from './codemirror/theme.js';
 	import { debounce } from '$lib/utils/debounce.js';
 
@@ -34,7 +34,6 @@
 
 	let renderError = $state<string | null>(null);
 	let renderCount = 0;
-	let mermaidCurrentTheme: 'default' | 'dark' | null = null;
 	let lastRendered = '';
 
 	let scale = $state(1);
@@ -66,13 +65,6 @@
 		return window.matchMedia('(prefers-color-scheme: dark)').matches;
 	}
 
-	function ensureMermaidInitialized(isDark: boolean): void {
-		const mermaidTheme = isDark ? 'dark' : 'default';
-		if (mermaidCurrentTheme === mermaidTheme) return;
-		mermaidCurrentTheme = mermaidTheme;
-		mermaid.initialize({ startOnLoad: false, theme: mermaidTheme });
-	}
-
 	function resetTransform(): void {
 		scale = 1;
 		tx = 0;
@@ -81,11 +73,10 @@
 
 	async function renderDiagram(code: string): Promise<void> {
 		if (!previewContainer) return;
-		ensureMermaidInitialized(resolveIsDark());
 		const id = `marko-mermaid-${++renderCount}`;
 		const source = code.trim() || FALLBACK_DIAGRAM;
 		try {
-			const { svg } = await mermaid.render(id, source);
+			const { svg } = await renderMermaid(id, source, resolveIsDark());
 			previewContainer.innerHTML = svg;
 			renderError = null;
 			lastRendered = code;
@@ -242,7 +233,6 @@
 	$effect(() => {
 		theme;
 		untrack(() => {
-			mermaidCurrentTheme = null;
 			renderDiagram(lastRendered || value);
 		});
 	});
