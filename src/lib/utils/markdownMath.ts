@@ -4,10 +4,10 @@
  * `*` are not interpreted as Markdown, and rendered with KaTeX afterwards.
  */
 import katex from 'katex';
+import { inlineMathRegex } from './inlineMath.js';
 
 const CODE_SEGMENT_REGEX = /(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\2[^\n]*(?=\n|$)|$)|`[^`\n]*`/g;
 const BLOCK_MATH_REGEX = /\$\$([\s\S]+?)\$\$/g;
-const INLINE_MATH_REGEX = /\$(?!\$)([^\s$][^$\n]*?)(?<!\s)\$/g;
 const PLACEHOLDER_PREFIX = 'MARKOMATHPLACEHOLDER';
 const PLACEHOLDER_SUFFIX = 'END';
 const PLACEHOLDER_REGEX = new RegExp(`${PLACEHOLDER_PREFIX}(\\d+)${PLACEHOLDER_SUFFIX}`, 'g');
@@ -27,7 +27,7 @@ export function extractMath(markdown: string): ProtectedMath {
 	const replaceMath = (text: string) =>
 		text
 			.replace(BLOCK_MATH_REGEX, (_, latex) => `\n\n${placeholderFor(latex, true)}\n\n`)
-			.replace(INLINE_MATH_REGEX, (_, latex) => placeholderFor(latex, false));
+			.replace(inlineMathRegex(), (_, latex) => placeholderFor(latex, false));
 
 	let result = '';
 	let cursor = 0;

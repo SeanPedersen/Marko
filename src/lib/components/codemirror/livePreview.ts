@@ -1,3 +1,4 @@
+/** CodeMirror decorations and widgets for the Markdown live preview. */
 import {
   EditorView,
   Decoration,
@@ -16,6 +17,7 @@ import { highlightTree, classHighlighter } from '@lezer/highlight';
 import { render } from 'katex';
 import 'katex/dist/katex.min.css';
 import mermaid from 'mermaid';
+import { inlineMathRegex } from '../../utils/inlineMath.js';
 
 // Facet + compartment for passing the active file path to the live preview extension
 export const currentFileFacet = Facet.define<string, string>({
@@ -1473,12 +1475,10 @@ function findInlineMath(view: EditorView, existingElements: ParsedElement[]): Pa
     const line = doc.line(lineNum);
     const lineText = line.text;
 
-    // Match $...$ but not $$...$$ (inline math only)
-    // Look for $ followed by non-whitespace, then content, then $
-    const inlineMathRegex = /\$(?!\$)([^\s$][^$]*?)\$/g;
+    const mathRegex = inlineMathRegex();
     let match;
 
-    while ((match = inlineMathRegex.exec(lineText)) !== null) {
+    while ((match = mathRegex.exec(lineText)) !== null) {
       const startPos = line.from + match.index;
       const endPos = startPos + match[0].length;
 
