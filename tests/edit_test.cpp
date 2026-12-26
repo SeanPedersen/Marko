@@ -84,6 +84,17 @@ void pictures() {
     check(heading.block_text(heading.blocks[0]) == "title", "outline without the picture");
 }
 
+void wiki_links() {
+    expect("a [[No^te]] b", type("X"), "a [[NoXte]] b");
+    expect("a [[Note|la^bel]] b", type("X"), "a [[Note|laXbel]] b");
+    expect("a [[Note|label]] b^", type("X"), "a [[Note|label]] bX");
+    expect("a [[Note|label]]^ b", back, "a [[Note|labe]] b");
+    expect("[[Note]]", type(""), "[[Note]]");
+    size_t hash = 0;
+    std::string error;
+    write_text_file(directory + "/links.md", "# [[Note]] title\n\na [[Note|label]] b **[[Bold]]** [c](d.md) [[x#y]]\n\n- [[One]]\n- [ ] [[Two|2]] end\n\n| [[A]] | b |\n| --- | --- |\n| c | [[D]] e |\n", {}, hash, error);
+}
+
 void typing() {
     expect("ab^cd", type("X"), "abXcd");
     expect("one^\n\ntwo", type(" more words"), "one more words\n\ntwo");
@@ -270,8 +281,8 @@ int main(int argc, char **argv) {
     constexpr unsigned kSeedsPerRun = 50;
     const char *offset = getenv("FIRST_SEED"); // lets several processes share the work
     const unsigned first_seed = offset ? (unsigned)atoi(offset) : 1;
-    typing(); pictures(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
-    for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits((directory + "/pictures.md").c_str(), seed, 80);
+    typing(); pictures(); wiki_links(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
+    for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) for (const char *file : {"/pictures.md", "/links.md"}) random_edits(directory + file, seed, 80);
     for (int i = 2; i < argc; i++) for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits(argv[i], seed, 80);
     printf("edit: %d of %d passed\n", checks - failures, checks);
     return failures != 0;

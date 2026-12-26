@@ -59,7 +59,6 @@ constexpr size_t kNoCaret = SIZE_MAX;
 
 struct ParseOptions {
     bool editable = false;    // record Document::map
-    bool wiki_links = false;  // [[file]] and [[file|label]]
     size_t caret = kNoCaret;  // keeps blank paragraphs and trailing spaces at the caret visible
 };
 

@@ -50,6 +50,7 @@ Files open ready to edit; there is no separate reading mode. Changes are **saved
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
 
 - **Sidebar:** click opens a file in the current tab, middle click in a new one. The pin on a row keeps it at the top of its folder. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
+- **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.
@@ -63,7 +64,6 @@ marko asks before discarding changes, or when another program has changed the fi
 | Ctrl+Shift+B / I / K / X | bold, italic, code, strikethrough |
 | Tab, Shift+Tab | indent list item, next / previous table cell |
 | Alt+arrows, with Shift | in a table: add, delete rows and columns |
-| Ctrl+click | follow a link |
 | Ctrl+O, Ctrl+Shift+O, Ctrl+N | open file, open folder, new file |
 | Ctrl+W, Ctrl+Shift+T, Ctrl+Tab | close tab, reopen it, next tab |
 | Alt+Left / Right | back, forward (outside tables) |
@@ -81,7 +81,7 @@ Markdown typed by hand works too: `# `, `- `, `1. `, `> `, `- [ ] `, `**bold**`,
 
 - Click a card to edit it, Ctrl+Enter or a click elsewhere keeps the change, Escape drops it. Drag cards to move them.
 - *Open details* on a card (or a click on its preview) opens a window with its title and any amount of Markdown.
-- Cards may contain links and `[[Note]]` or `[[Note|label]]`; Ctrl+click or middle click opens them in a new tab.
+- Links in cards work as in text. While a card is being edited in its place, they need Ctrl+click.
 - Ctrl+Z works on the whole board. Shift+wheel scrolls sideways.
 
 Obsidian boards stay in Obsidian's format, including parts marko does not show, such as the archive.

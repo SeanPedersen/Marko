@@ -15,10 +15,11 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/board" board_window_test.py; echo "exit $?"; } >"$out/board.log" 2>&1 &
 { tests/window_test.sh "$out/boardfile" board_file_window_test.py; echo "exit $?"; } >"$out/boardfile.log" 2>&1 &
 { tests/window_test.sh "$out/pins" pin_window_test.py; echo "exit $?"; } >"$out/pins.log" 2>&1 &
+{ tests/window_test.sh "$out/links" link_window_test.py; echo "exit $?"; } >"$out/links.log" 2>&1 &
 { tests/window_test.sh "$out/editor" edit_window_test.py; echo "exit $?"; } >"$out/editor.log" 2>&1 &
 wait
 status=0
-for name in keymap model kanban edit reader editor folder menus board boardfile pins; do
+for name in keymap model kanban edit reader editor folder menus board boardfile pins links; do
     if grep -qax 'exit 0' "$out/$name.log"; then echo "ok   $name"; else echo "FAIL $name, see $out/$name.log"; status=1; fi
 done
 exit $status

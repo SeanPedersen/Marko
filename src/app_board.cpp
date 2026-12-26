@@ -49,7 +49,7 @@ void App::layout_board() {
         for (size_t i = 0; i < column.cards.size(); i++) {
             const BoardCard &card = column.cards[i];
             CardView &shown = view.cards.emplace_back();
-            shown.doc = parse_document(path, card.text, {.wiki_links = true});
+            shown.doc = parse_document(path, card.text);
             shown.layout = layout_document(shown.doc, fonts_, style);
             if (c < before.size() && i < before[c].cards.size()) shown.area = before[c].cards[i].area;
             if (card.details.empty()) continue;

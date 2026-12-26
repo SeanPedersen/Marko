@@ -81,7 +81,7 @@ void App::replace_all() {
 
 // Web links go to the browser and text documents open here. Other local files are ignored, so a document cannot launch programs.
 void App::follow_link(const std::string &href, bool new_tab) {
-    if (href.starts_with("http://") || href.starts_with("https://") || href.starts_with("mailto:")) return run_detached({"xdg-open", href});
+    for (const std::string_view scheme : {"http://", "https://", "mailto:"}) if (href.size() > scheme.size() && equal_ignoring_ascii_case(std::string_view(href).substr(0, scheme.size()), scheme)) return run_detached({"xdg-open", href});
     const size_t hash = href.find('#');
     if (href.starts_with(kWikiScheme)) {
         const std::string target = href.substr(kWikiScheme.size(), hash == href.npos ? hash : hash - kWikiScheme.size());
@@ -91,7 +91,12 @@ void App::follow_link(const std::string &href, bool new_tab) {
     const std::string file = percent_decoded(href.substr(0, hash)), anchor = hash == href.npos ? "" : href.substr(hash + 1);
     if (file.empty()) return go_to_anchor(anchor);
     const std::string target = normal_path((std::filesystem::path(parent_path(editor_.path())) / file).string());
-    if (is_document(target) && file_exists(target)) open_path(target, new_tab, anchor);
+    const bool is_text = is_document(target) || file_stem(file_name(target)) == file_name(target); // such as LICENSE
+    std::error_code unreadable;
+    if (is_text && std::filesystem::is_regular_file(target, unreadable)) return open_path(target, new_tab, anchor);
+    if (file_exists(target)) return reveal(target); // starting it could run a program
+    if (file_exists(target + ".md")) return open_path(target + ".md", new_tab, anchor);
+    notify("Not found: " + file);
 }
 
 void App::go_to_anchor(std::string_view anchor) {

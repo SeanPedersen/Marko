@@ -58,7 +58,7 @@ void App::hover(const Event &e) {
     if (drag_ == Drag::Sidebar || (now && now->action == Action::SidebarEdge)) return window_->set_cursor(Cursor::ResizeColumn);
     if (now && now->action == Action::FocusField) return window_->set_cursor(Cursor::Text);
     if (now && now->action == Action::CardText) return window_->set_cursor(Cursor::Text);
-    if (now && !(needs_ctrl(*now) && !e.mods.ctrl)) return window_->set_cursor(now->action == Action::Blocked || now->action == Action::SidebarArea ? Cursor::Default : Cursor::Pointer);
+    if (now && (now->action != Action::Link || opens_link(*now, e.mods.ctrl))) return window_->set_cursor(now->action == Action::Blocked || now->action == Action::SidebarArea ? Cursor::Default : Cursor::Pointer);
     const bool over_text = has_document() && !showing_board() && e.y > content_top() && e.x > content_left() && e.x < content_right() - px(kScrollbarWidth);
     window_->set_cursor(over_text ? Cursor::Text : Cursor::Default);
 }
@@ -80,6 +80,7 @@ void App::handle(const Event &e) {
             drag_ = Drag::None;
             drop_card();
             dirty_ = true;
+            if (const std::string link = std::exchange(pressed_link_, {}); !link.empty() && text().selection().empty()) follow_link(link, e.mods.ctrl);
             return;
         case Kind::Scroll: return wheel(e);
     }
@@ -102,12 +103,14 @@ void App::wheel(const Event &e) {
 
 void App::press(const Event &e) {
     dirty_ = true;
+    pressed_link_.clear();
     if (e.button == kSideButton || e.button == kExtraButton) return dialog_ == Dialog::None && !picking() && !settings_open_ && menu_.empty() ? run({.action = e.button == kSideButton ? Action::Back : Action::Forward}) : (void)0;
     const Hit *const under = hit_at(e.x, e.y);
     const Hit hit = under ? *under : Hit{}; // running it may redraw and invalidate the list
     if (e.button == kMiddleButton) {
         if (hit.action == Action::SelectTab || hit.action == Action::CloseTab) close_tab(hit.index);
         if (hit.action == Action::TreeRow) open_tree_row(hit.index, true);
+        if (hit.action == Action::Link) follow_link(std::string(text().doc.links[hit.index]), true);
         if (hit.action == Action::CardLink) follow_link(std::string(board_.links[hit.index]), true);
         if (hit.action == Action::FoundName) open_path(std::string(search_.by_name()[hit.index].path), true);
         if (hit.action == Action::FoundContent) open_path(std::string(search_.by_content()[hit.index].path), true);
@@ -139,7 +142,7 @@ void App::press(const Event &e) {
         board_.drag = CardDrag{.card = card_place(hit.index), .start_x = e.x, .start_y = e.y};
         return;
     }
-    const bool places_caret = hit.action == Action::CardText || (needs_ctrl(hit) && !e.mods.ctrl);
+    const bool places_caret = hit.action == Action::CardText || hit.action == Action::Link;
     if (under && !places_caret) return run(hit);
     if (!board_.open && e.y < px(kTitleBarHeight)) {
         if (!window_) return;
@@ -159,6 +162,7 @@ void App::press(const Event &e) {
     if (editing() && !e.mods.shift && to_text_y(e.y) > text_layout().height) { text().set_caret_at_end(); return sync(true); }
     const uint32_t offset = offset_at(text().doc, text_layout(), fonts_, to_text_x(e.x), to_text_y(e.y));
     if (double_click) return select_word(offset);
+    if (opens_link(hit, e.mods.ctrl) && !e.mods.shift) pressed_link_ = text().doc.links[hit.index];
     drag_ = Drag::Select;
     place_caret(offset, e.mods.shift);
 }
@@ -235,7 +239,6 @@ void App::run(const Hit &hit) {
             if (!folded_.erase(text)) folded_.insert(text);
             return;
         }
-        case Action::Link: return follow_link(std::string(text().doc.links[hit.index]));
         case Action::Home: return switch_to([this] { tabs_.active = TabList::kHome; });
         case Action::SelectTab: { const size_t index = hit.index; if (index != tabs_.active) switch_to([this, index] { tabs_.active = index; }); return; }
         case Action::CloseTab: return close_tab(hit.index);
@@ -270,6 +273,7 @@ void App::run(const Hit &hit) {
         case Action::CancelField: return blur();
         case Action::NewBoard: return create_board(working_directory());
         case Action::BoardText: return toggle_board_text();
+        case Action::Link:
         case Action::Card:
         case Action::CardText: return; // see press
         case Action::CardLink: return follow_link(std::string(board_.links[hit.index]));

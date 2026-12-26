@@ -560,7 +560,7 @@ void parse_markdown(std::string_view original, const std::string &base_dir, cons
         }
     }
     MD_PARSER parser{};
-    parser.flags = MD_DIALECT_GITHUB | (options.wiki_links ? MD_FLAG_WIKILINKS : 0);
+    parser.flags = MD_DIALECT_GITHUB | MD_FLAG_WIKILINKS;
     parser.enter_block = [](MD_BLOCKTYPE t, void *d, void *u) { builder(u).enter_block(t, d); return 0; };
     parser.leave_block = [](MD_BLOCKTYPE t, void *, void *u) { builder(u).leave_block(t); return 0; };
     parser.enter_span = [](MD_SPANTYPE t, void *d, void *u) { builder(u).enter_span(t, d); return 0; };

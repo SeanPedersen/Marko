@@ -123,7 +123,7 @@ private:
     void run(const Hit &hit);
     uint32_t resize_edge(float x, float y) const;
     const Hit *hit_at(float x, float y) const;
-    bool needs_ctrl(const Hit &hit) const { return hit.action == Action::Link && editing(); }
+    bool opens_link(const Hit &hit, bool ctrl) const { return hit.action == Action::Link && (ctrl || !board_.open || board_.open->window); } // a card edited in its place is mostly there to be edited
     void key(const Event &event);
     bool shortcut(const Event &event);
     void reading_key(const Event &event);
@@ -393,6 +393,7 @@ private:
     float mouse_x_ = -1, mouse_y_ = -1;
     Drag drag_ = Drag::None;
     float drag_offset_ = 0;
+    std::string pressed_link_; // opened on release, unless text was selected instead
     size_t drag_tab_ = 0;
     uint32_t last_click_ms_ = 0;
 
