@@ -1,0 +1,250 @@
+// Editing tests. "^" marks the caret, "[" "]"-style ranges use « ». Sources are Markdown before and after one operation.
+#include "../src/editor.h"
+#include "../src/file_store.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+namespace {
+
+int failures = 0, checks = 0;
+std::string directory;
+
+void check(bool ok, const std::string &what) { checks++; if (!ok) { failures++; printf("FAIL %s\n", what.c_str()); } }
+
+struct Setup { std::string source; size_t caret = std::string::npos, begin = std::string::npos, end = std::string::npos; };
+
+Setup parse_marks(std::string s) {
+    Setup out;
+    const auto take = [&](const char *mark) { const size_t at = s.find(mark); if (at != s.npos) s.erase(at, std::string_view(mark).size()); return at; };
+    out.begin = take("«");
+    out.end = take("»");
+    out.caret = take("^");
+    out.source = s;
+    return out;
+}
+
+void put(Editor &e, const Setup &s, const char *name) {
+    const std::string path = directory + "/" + name;
+    size_t hash = 0;
+    std::string error;
+    write_text_file(path, s.source, {}, hash, error);
+    if (!e.begin_editing(path, error)) { check(false, error); return; }
+    const auto place = [&](size_t source, bool extend) { e.set_caret(text_from_source(e.doc, source), extend); };
+    if (s.begin != std::string::npos) { place(s.begin, false); place(s.end, true); }
+    else place(s.caret, false);
+}
+
+void expect(const char *before, const std::function<void(Editor &)> &action, const char *after, const char *name = "t.md") {
+    Editor e;
+    const Setup setup = parse_marks(before);
+    put(e, setup, name);
+    action(e);
+    const std::string got = e.source();
+    check(got == after, std::string("\n  before: ") + before + "\n  wanted: " + after + "\n  got:    " + got);
+    while (e.undo()) {}
+    check(e.source() == setup.source, std::string("undo restores: ") + before + "\n  got: " + e.source());
+}
+
+auto type(const char *text) { return [text](Editor &e) { for (size_t i = 0; text[i];) { const size_t n = next_cluster(text, i); e.type(std::string_view(text).substr(i, n - i)); i = n; } }; }
+auto run(Editor::Operation op) { return [op](Editor &e) { e.edit(op); }; }
+const auto enter = [](Editor &e) { e.enter(); };
+const auto back = run(erase_backward), del = run(erase_forward);
+auto style(Style s) { return run([s](const EditContext &c) { return toggle_style(c, s); }); }
+auto block(BlockStyle s) { return run([s](const EditContext &c) { return toggle_block_style(c, s); }); }
+auto table(TableEdit t) { return run([t](const EditContext &c) { return edit_table(c, t); }); }
+template <typename... F> auto seq(F... f) { return [=](Editor &e) { (f(e), ...); }; }
+
+void typing() {
+    expect("ab^cd", type("X"), "abXcd");
+    expect("one^\n\ntwo", type(" more words"), "one more words\n\ntwo");
+    expect("a **bo^ld** c", type("X"), "a **boXld** c");
+    expect("**bold^**", type("er"), "**bolder**");
+    expect("**bold^** x", type(" y"), "**bold** y x");
+    expect("x &amp; y^", type("z"), "x &amp; yz");
+    expect("a \\* b^", type("c"), "a \\* bc");
+    expect("- it^em **x** [l](http://u)\n- b", type("Q"), "- itQem **x** [l](http://u)\n- b");
+    expect("[link^](http://u) z", type("s"), "[links](http://u) z");
+    expect("«hello» world", type("X"), "X world");
+    expect("a «b **c» d** e", type("X"), "a X **d** e");
+    expect("^", type("# Hi"), "# Hi");
+    expect("", type("- a"), "- a");
+    expect("a^", type(" **b** c"), "a **b** c");
+    expect("> quo^te\n> two", type("X"), "> quoXte\n> two");
+    expect("| a | b |\n| --- | --- |\n| 1^ | 2 |\n| 3 | 4 |\n", type("|x y"), "| a | b |\n| --- | --- |\n| 1\\|x y | 2 |\n| 3 | 4 |\n");
+    expect("```c\nint ^x;\n```\n", type("*"), "```c\nint *x;\n```\n");
+    expect("Grüße 你^好", type("们"), "Grüße 你们好");
+    expect("---\ntitle: a^\n---\n\ntext", type("b"), "---\ntitle: ab\n---\n\ntext");
+    expect("<p align=\"center\">hel^lo</p>\n\nx", type("X"), "<p align=\"center\">helXlo</p>\n\nx");
+}
+
+void paragraphs() {
+    expect("ab^cd", enter, "ab\n\ncd");
+    expect("one^\n\ntwo", seq(enter, type("new")), "one\n\nnew\n\ntwo");
+    expect("one ^two", enter, "one \n\ntwo");
+    expect("# Ti^tle", enter, "# Ti\n\ntle");
+    expect("- a^\n- b", seq(enter, type("x")), "- a\n- x\n- b");
+    expect("1. a^\n", seq(enter, type("x")), "1. a\n2. x\n");
+    expect("- [x] a^", seq(enter, type("x")), "- [x] a\n- [ ] x");
+    expect("- a^", seq(enter, enter, type("p")), "- a\n\np");
+    expect("  - a^", seq(enter, type("b")), "  - a\n  - b");
+    expect("> q^", seq(enter, type("r")), "> q\n>\n> r");
+    expect("**ab^cd**", enter, "**ab**\n\n**cd**");
+    expect("**ab^** c", enter, "**ab**\n\nc");
+    expect("a **^b**", enter, "a \n\n**b**");
+    expect("```\nab^cd\n```", enter, "```\nab\ncd\n```");
+    expect("```\n  ab^\n```", seq(enter, type("x")), "```\n  ab\n  x\n```");
+    expect("^", seq(type("```py"), enter, type("x=1")), "```py\nx=1\n```");
+    expect("a^\n\nb", seq(enter, type("---"), enter, type("c")), "a\n\n---\n\nc\n\nb");
+    expect("| a^ | b |\n|---|---|\n| 1 | 2 |", enter, "| a<br> | b |\n|---|---|\n| 1 | 2 |");
+    expect("a «b\n\nc» d", enter, "a \n\nd");
+    expect("- a^", run(insert_line_break), "- a\\\n  ");
+}
+
+void erasing() {
+    expect("abc^", back, "ab");
+    expect("a^bc", del, "ac");
+    expect("one\n\n^two", back, "onetwo");
+    expect("one^\n\ntwo", del, "onetwo");
+    expect("one^\n\n- two", del, "onetwo");
+    expect("# ^head", back, "head");
+    expect("- a\n- ^b\n- c", back, "- a\n\nb\n\n- c");
+    expect("> ^q", back, "q");
+    expect("a **b^** c", back, "a  c");
+    expect("**bold x^**", back, "**bold** ");
+    expect("[a^](http://u) b", back, " b");
+    expect("a «b\n\n# c\n\n- d» e", back, "a  e");
+    expect("a **«b** c» d", back, "a  d");
+    expect("«# a\n\nb»", back, "");
+    expect("x\n\n---\n\n^y", back, "x\n\ny");
+    expect("```\n^\n```", back, "");
+    expect("x &amp;^ y", back, "x  y");
+    expect("e\u0301^", back, "");
+    expect("a 👨‍👩‍👧^ b", back, "a  b");
+    expect("| «a | b» |\n|---|---|\n| 1 | 2 |\n\nx", back, "|  |  |\n|---|---|\n| 1 | 2 |\n\nx");
+    expect("para «one\n\n| a | b» |\n|---|---|\n| 1 | 2 |", back, "para \n\n|  |  |\n|---|---|\n| 1 | 2 |");
+}
+
+void styles() {
+    expect("a «word» b", style(kBold), "a **word** b");
+    expect("a wo^rd b", style(kItalic), "a *word* b");
+    expect("a **«word»** b", style(kBold), "a word b");
+    expect("a **one «two» three** b", style(kBold), "a **one** two **three** b" + 0);
+    expect("«a **b** c»", style(kBold), "**a b c**");
+    expect("«a» **b**", style(kBold), "**a** **b**");
+    expect("«foo»**bar**", style(kBold), "**foobar**");
+    expect("a **«b»** c", style(kItalic), "a ***b*** c");
+    expect("see [«the link»](http://u \"T\") x", style(kBold), "see [**the link**](http://u \"T\") x");
+    expect("a \\*«b» c", style(kBold), "a \\***b** c");
+    expect("| «a» | b |\n|---|---|\n| 1 | 2 |", style(kStrike), "| ~~a~~ | b |\n|---|---|\n| 1 | 2 |");
+    expect("a «b\n\nc» d", style(kBold), "a **b**\n\n**c** d");
+    expect("a «x» b", style(kCode), "a `x` b");
+    expect("tex^t", block(BlockStyle::Heading2), "## text");
+    expect("## tex^t", block(BlockStyle::Heading2), "text");
+    expect("## tex^t", block(BlockStyle::Heading1), "# text");
+    expect("a^", block(BlockStyle::Task), "- [ ] a");
+    expect("«a\n\nb»", block(BlockStyle::Bullet), "- a\n\n- b");
+    expect("a^b", block(BlockStyle::Quote), "> ab");
+    expect("a^b", seq(block(BlockStyle::Code), type("X")), "```\naXb\n```");
+    expect("- [ ] a^\n- [x] b", run([](const EditContext &c) { return toggle_task(c, 1); }), "- [ ] a\n- [ ] b");
+    expect("- a\n- b^", run([](const EditContext &c) { return indent_item(c, false); }), "- a\n  - b");
+    expect("- a\n  - b^", run([](const EditContext &c) { return indent_item(c, true); }), "- a\n- b");
+    expect("1. a\n2. b^", run([](const EditContext &c) { return indent_item(c, false); }), "1. a\n   2. b");
+}
+
+void tables() {
+    const char *base = "x\n\n| a | b |\n|:--|---|\n| 1^ | **2** |\n| 3 | 4 |\n\ny";
+    expect(base, seq(table(TableEdit::RowBelow), type("n")), "x\n\n| a | b |\n|:--|---|\n| 1 | **2** |\n| n |  |\n| 3 | 4 |\n\ny");
+    expect(base, seq(table(TableEdit::RowAbove), type("n")), "x\n\n| a | b |\n|:--|---|\n| n |  |\n| 1 | **2** |\n| 3 | 4 |\n\ny");
+    expect(base, table(TableEdit::DeleteRow), "x\n\n| a | b |\n|:--|---|\n| 3 | 4 |\n\ny");
+    expect(base, seq(table(TableEdit::ColumnRight), type("n")), "x\n\n| a |  | b |\n|:--| --- |---|\n| 1 | n | **2** |\n| 3 |  | 4 |\n\ny");
+    expect(base, seq(table(TableEdit::ColumnLeft), type("n")), "x\n\n|  | a | b |\n| --- |:--|---|\n| n | 1 | **2** |\n|  | 3 | 4 |\n\ny");
+    expect(base, table(TableEdit::DeleteColumn), "x\n\n| b |\n|---|\n| **2** |\n| 4 |\n\ny");
+    expect(base, table(TableEdit::AlignCenter), "x\n\n| a | b |\n| :---: |---|\n| 1 | **2** |\n| 3 | 4 |\n\ny");
+    expect("a^", seq(run(insert_table), type("H")), "a\n\n| HColumn 1 | Column 2 |\n| --- | --- |\n|  |  |\n|  |  |");
+    const auto next_cell = [](Editor &e) { e.set_caret(e.next_stop(e.focus, true), false); };
+    expect("| a | b^ |\n|---|---|\n|  |  |\n|  |  |\n", seq(next_cell, type("1"), next_cell, type("2"), next_cell, type("3 4"), next_cell, type("5")), "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 4 | 5 |\n");
+}
+
+void plain_and_files() {
+    expect("key: v^\nb: 1\n", seq(enter, type("c: 2")), "key: v\nc: 2\nb: 1\n", "t.yaml");
+    expect("a\n^b", back, "ab", "t.txt");
+    expect("a\n^", type("# *x*"), "a\n# *x*", "t.txt");
+    Editor e;
+    put(e, parse_marks("foo a foo **foo**^"), "t.md");
+    e.replace_ranges({{0, 3}, {6, 9}, {10, 13}}, "ba|r");
+    check(e.source() == "ba|r a ba|r **ba|r**", "replace all: " + e.source());
+
+    const std::string path = directory + "/crlf.md";
+    std::string error;
+    size_t hash = 0;
+    write_text_file(path, "a\n\nb\n", {.bom = true, .crlf = true}, hash, error);
+    check(e.begin_editing(path, error), "open crlf");
+    e.set_caret(1, false);
+    e.type("X");
+    check(e.save(false, error) == Editor::SaveResult::Saved && !e.dirty(), "save crlf");
+    TextFile file;
+    read_text_file(path, file, error);
+    check(file.text == "aX\n\nb\n" && file.format.crlf && file.format.bom, "line endings and BOM survive");
+    write_text_file(path, "other", {}, hash, error);
+    e.type("Y");
+    check(e.save(false, error) == Editor::SaveResult::ChangedOnDisk, "detects outside changes");
+    write_text_file(path, "ä 😀", {.encoding = TextFormat::Encoding::Utf16Be, .bom = true}, hash, error);
+    check(e.begin_editing(path, error) && e.source() == "ä 😀", "utf-16 round trip");
+}
+
+// Random operations must keep the map consistent, never lose the caret, and be fully undoable.
+void random_edits(const std::string &file, unsigned seed, int steps) {
+    TextFile input;
+    std::string error;
+    if (!read_text_file(file, input, error)) { check(false, error); return; }
+    Editor e;
+    put(e, {.source = input.text, .caret = 0}, "random.md");
+    srand(seed);
+    const auto pick = [](int n) { return rand() % n; };
+    const char *const inputs[] = {"a", " ", "*", "`", "#", "- ", "|", "\n", "**b**", "ü", "[", "> ", "```", "1. ", "<b>", "&", "\\", "_"};
+    for (int i = 0; i < steps; i++) {
+        if (pick(3) == 0 && !e.doc.text.empty()) { e.set_caret((uint32_t)pick((int)e.doc.text.size()), false); if (pick(3) == 0) e.set_caret((uint32_t)std::min<size_t>(e.doc.text.size(), e.focus + (size_t)pick(60)), true); }
+        switch (pick(12)) {
+            case 0: case 1: case 2: case 3: e.type(inputs[pick(18)]); break;
+            case 4: e.enter(); break;
+            case 5: e.edit(erase_backward); break;
+            case 6: e.edit(erase_forward); break;
+            case 7: { const Style s = (Style)(1 << pick(4)); e.edit([s](const EditContext &c) { return toggle_style(c, s); }); break; }
+            case 8: { const auto s = (BlockStyle)pick(8); e.edit([s](const EditContext &c) { return toggle_block_style(c, s); }); break; }
+            case 9: { const auto t = (TableEdit)pick(9); e.edit([t](const EditContext &c) { return edit_table(c, t); }); break; }
+            case 10: { const bool o = pick(2); e.edit([o](const EditContext &c) { return indent_item(c, o); }); break; }
+            default: if (pick(4) == 0) e.undo(); else e.edit(pick(2) ? insert_table : insert_line_break); break;
+        }
+        for (const SourceSegment &m : e.doc.map) {
+            if (m.source + m.source_length > e.source().size() || m.text + m.length > e.doc.text.size()) { check(false, "map out of range, seed " + std::to_string(seed)); return; }
+            const std::string_view text = std::string_view(e.doc.text).substr(m.text, m.length), source = std::string_view(e.source()).substr(m.source, m.source_length);
+            std::string shown(text), original(source); // line breaks are shown as spaces
+            for (std::string *s : {&shown, &original}) std::ranges::replace(*s, '\n', ' ');
+            if (m.verbatim() && shown != original) { check(false, "map mismatch, seed " + std::to_string(seed) + ": '" + std::string(text) + "' vs '" + std::string(source) + "'"); return; }
+        }
+        for (size_t s = 1; s < e.doc.map.size(); s++) if (e.doc.map[s].source < e.doc.map[s - 1].source) {
+            const SourceSegment &a = e.doc.map[s - 1], &b = e.doc.map[s];
+            check(false, "map not ascending, seed " + std::to_string(seed) + " step " + std::to_string(i) + ": " + std::to_string(a.source) + "+" + std::to_string(a.source_length) + " then " + std::to_string(b.source) + "\n---\n" + e.source().substr(b.source > 60 ? b.source - 60 : 0, a.source - b.source + 120) + "\n---");
+            return;
+        }
+    }
+    while (e.undo()) {}
+    check(e.source() == input.text, "undo everything, seed " + std::to_string(seed));
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) { fputs("usage: edit_test SCRATCH_DIR [MARKDOWN_FILE...]\n", stderr); return 2; }
+    directory = argv[1];
+    constexpr unsigned kSeedsPerRun = 50;
+    const char *offset = getenv("FIRST_SEED"); // lets several processes share the work
+    const unsigned first_seed = offset ? (unsigned)atoi(offset) : 1;
+    typing(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
+    for (int i = 2; i < argc; i++) for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits(argv[i], seed, 80);
+    printf("edit: %d of %d passed\n", checks - failures, checks);
+    return failures != 0;
+}

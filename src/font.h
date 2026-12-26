@@ -1,0 +1,50 @@
+// System font discovery, per-character fallback, metrics and a bounded glyph cache.
+#pragma once
+#include "canvas.h"
+
+#include <array>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+struct stbtt_fontinfo;
+
+enum class Face : uint8_t { Sans, Bold, Italic, BoldItalic, Mono, MonoBold, Count };
+
+struct Glyph {
+    Mask mask;
+    int offset_x = 0, offset_y = 0; // from the pen position on the baseline
+};
+
+class Fonts {
+public:
+    Fonts();
+    ~Fonts();
+    bool load(std::string &error);
+
+    // Advance of `cp` in pixels, including kerning against `previous` (0 = none).
+    float advance(Face face, float size, char32_t cp, char32_t previous = 0);
+    const Glyph &glyph(Face face, float size, char32_t cp, float x_fraction);
+    float baseline(Face face, float size, float line_height) const; // centers the font in a line box
+
+private:
+    struct File;
+    struct Resolved { uint8_t file; uint16_t glyph; uint16_t advance; };
+    static constexpr size_t kAscii = 128, kFaces = (size_t)Face::Count;
+
+    Resolved resolve(Face face, char32_t cp);
+    Resolved find(Face face, char32_t cp) const;
+    int kerning(Face face, char32_t left, char32_t right);
+
+    std::vector<std::unique_ptr<File>> files_;
+    std::array<uint8_t, kFaces> primary_{};
+    std::vector<uint8_t> fallback_, fallback_bold_;
+    std::array<std::array<Resolved, kAscii>, kFaces> ascii_{};
+    std::unordered_map<uint32_t, Resolved> resolved_;
+    std::array<std::vector<int16_t>, kFaces> kerning_; // ASCII pairs, filled on demand
+    std::unordered_map<uint64_t, Glyph> glyphs_;
+    std::vector<std::unique_ptr<uint8_t[]>> glyph_blocks_;
+    size_t glyph_block_used_ = 0;
+    uint8_t *allocate_mask(size_t bytes);
+};
