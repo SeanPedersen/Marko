@@ -1,6 +1,7 @@
 // Editing tests. "^" marks the caret, "[" "]"-style ranges use « ». Sources are Markdown before and after one operation.
 #include "../src/editor.h"
 #include "../src/file_store.h"
+#include "../src/row_style.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -55,7 +56,7 @@ auto run(Editor::Operation op) { return [op](Editor &e) { e.edit(op); }; }
 const auto enter = [](Editor &e) { e.enter(); };
 const auto back = run(erase_backward), del = run(erase_forward);
 auto style(Style s) { return run([s](const EditContext &c) { return toggle_style(c, s); }); }
-auto block(BlockStyle s) { return run([s](const EditContext &c) { return toggle_block_style(c, s); }); }
+auto block(RowStyle s) { return run([s](const EditContext &c) { return toggle_row_style(c, s); }); }
 auto table(TableEdit t) { return run([t](const EditContext &c) { return edit_table(c, t); }); }
 template <typename... F> auto seq(F... f) { return [=](Editor &e) { (f(e), ...); }; }
 
@@ -215,17 +216,78 @@ void styles() {
     expect("| «a» | b |\n|---|---|\n| 1 | 2 |", style(kStrike), "| ~~a~~ | b |\n|---|---|\n| 1 | 2 |");
     expect("a «b\n\nc» d", style(kBold), "a **b**\n\n**c** d");
     expect("a «x» b", style(kCode), "a `x` b");
-    expect("tex^t", block(BlockStyle::Heading2), "## text");
-    expect("## tex^t", block(BlockStyle::Heading2), "text");
-    expect("## tex^t", block(BlockStyle::Heading1), "# text");
-    expect("a^", block(BlockStyle::Task), "- [ ] a");
-    expect("«a\n\nb»", block(BlockStyle::Bullet), "- a\n\n- b");
-    expect("a^b", block(BlockStyle::Quote), "> ab");
-    expect("a^b", seq(block(BlockStyle::Code), type("X")), "```\naXb\n```");
+    expect("tex^t", block(RowStyle::Heading2), "## text");
+    expect("## tex^t", block(RowStyle::Heading2), "text");
+    expect("## tex^t", block(RowStyle::Heading1), "# text");
+    expect("a^", block(RowStyle::Task), "- [ ] a");
+    expect("«a\n\nb»", block(RowStyle::Bullet), "- a\n\n- b");
+    expect("a^b", block(RowStyle::Quote), "> ab");
+    expect("a^b", seq(block(RowStyle::Code), type("X")), "```\naXb\n```");
     expect("- [ ] a^\n- [x] b", run([](const EditContext &c) { return toggle_task(c, 1); }), "- [ ] a\n- [ ] b");
     expect("- a\n- b^", run([](const EditContext &c) { return indent_item(c, false); }), "- a\n  - b");
     expect("- a\n  - b^", run([](const EditContext &c) { return indent_item(c, true); }), "- a\n- b");
     expect("1. a\n2. b^", run([](const EditContext &c) { return indent_item(c, false); }), "1. a\n   2. b");
+}
+
+// "on" and "off" are what the buttons show before each click.
+auto shows(const char *wanted) { return [wanted](Editor &e) {
+    constexpr const char *kNames[] = {"h1", "h2", "h3", "list", "1.", "task", "quote", "code"};
+    const RowStyles styles = row_styles(e.context());
+    std::string got;
+    for (unsigned i = 0; i < 8; i++) if (styles.has((RowStyle)i)) got += (got.empty() ? "" : " ") + std::string(kNames[i]);
+    check(got == wanted, std::string("shows '") + wanted + "', got '" + got + "' in " + e.source());
+}; }
+
+void rows() {
+    expect("a\n\n    x^", type("y"), "a\n\n    xy");
+    const auto h1 = block(RowStyle::Heading1), h2 = block(RowStyle::Heading2), list = block(RowStyle::Bullet), numbered = block(RowStyle::Numbered), task = block(RowStyle::Task), quote = block(RowStyle::Quote), code = block(RowStyle::Code);
+    expect("a^", seq(shows(""), h1, shows("h1"), h2, shows("h2"), h2, shows("")), "a");
+    expect("^", seq(shows(""), h1, shows("h1"), type("x")), "# x");
+    expect("a^\n\nb", seq(enter, task, shows("task"), type("x")), "a\n\n- [ ] x\n\nb");
+    expect("#### a^", seq(shows(""), h1), "# a");
+    expect("- [x] a^", seq(shows("task"), list, shows("list"), numbered, shows("1."), numbered, shows("")), "a");
+    expect("> - a^", seq(shows("list quote"), quote, shows("list")), "- a");
+    expect("> - a^", list, "> a");
+    expect("- # a^", seq(shows("h1 list"), h1, shows("list")), "- a");
+    expect("- # a^", seq(list, shows("h1")), "# a");
+    // a row may be written on several lines
+    expect("a\nb^\nc", h1, "# a b c");
+    expect("a\nb^\nc", seq(quote, shows("quote")), "> a\n> b\n> c");
+    expect("> a\n> b^", seq(shows("quote"), quote, shows("")), "a\nb");
+    expect("> a\nb^", quote, "a\nb");
+    expect("- a\n  b^", seq(shows("list"), list), "a\nb");
+    expect("Title^\n===\n\nx", seq(shows("h1"), h1), "Title\n\nx");
+    expect("Title^\n---\n\nx", seq(shows("h2"), h1), "# Title\n\nx");
+    expect("# a^ #\nb", h1, "a\n\nb");
+    // rows between forced line breaks
+    expect("- [ ] a^", seq(run(insert_line_break), type("b"), h1, shows("h1")), "- [ ] a\n  # b");
+    expect("a\\\nb^\\\nc", seq(h1, shows("h1")), "a\n# b\nc");
+    expect("a  \nb^  \nc", list, "a\n- b\n\nc");
+    expect("a\\\nb^", quote, "a\n> b");
+    expect("«a\\\nb»", seq(quote, shows("quote"), quote), "a\\\nb");
+    expect("«a\\\nb»", list, "- a\n- b");
+    // neighbours stay what they are
+    expect("- a\n- b^\n- c", list, "- a\n\nb\n\n- c");
+    expect("- a^\n  - b\n  - c\n- d", list, "a\n\n- b\n- c\n- d");
+    expect("1. a^\n\n    b\n2. c", numbered, "a\n\n b\n2. c");
+    expect("> a\n>\n> b^", quote, "> a\n>\nb");
+    // several rows
+    expect("«a\n\n# b»", seq(shows(""), h1, shows("h1"), h1, shows("")), "a\n\nb");
+    expect("«- a\n- b\n- c»", seq(shows("list"), list, shows(""), list, shows("list")), "- a\n\n- b\n\n- c");
+    expect("«- a\n  - b»\n- c", list, "a\n\nb\n\n- c");
+    // code
+    expect("a^", seq(code, shows("code"), h1, list, shows("code"), code, shows("")), "a");
+    expect("a\\\nb^", seq(code, shows("code")), "a\n```\nb\n```");
+    expect("^", seq(code, shows("code"), code, shows("")), "");
+    expect("a\nb^", seq(code, shows("code")), "```\na\nb\n```");
+    expect("x\n```c\nint a;\nint b^;\n\n    c\n```\ny", seq(shows("code"), code, shows("")), "x\n\nint a;  \nint b;\n\nc\n\ny");
+    expect("> ```\n> x^\n> ```\n> y", seq(shows("code"), code, shows("quote")), "> x\n>\n> y");
+    expect("- ```\n  x^\n  ```\n- y", seq(code, shows("list")), "- x\n\n- y");
+    expect("~~~~\n~~~\n^~~~~", seq(shows("code"), code), "~~~");
+    expect("a\n\n    x^\n    y", seq(shows("code"), code, shows("")), "a\n\nx  \ny");
+    expect("«a\n\n- b»", seq(code, shows("code"), code, shows("")), "a\n\n- b");
+    expect("> a^\n> b", seq(code, shows("code"), code, shows("quote")), "> a  \n> b");
+    expect("| a^ |\n|---|", seq(shows(""), h1, code), "| a |\n|---|");
 }
 
 void tables() {
@@ -287,7 +349,15 @@ void random_edits(const std::string &file, unsigned seed, int steps) {
             case 5: e.edit(erase_backward); break;
             case 6: e.edit(erase_forward); break;
             case 7: { const Style s = (Style)(1 << pick(4)); e.edit([s](const EditContext &c) { return toggle_style(c, s); }); break; }
-            case 8: { const auto s = (BlockStyle)pick(8); e.edit([s](const EditContext &c) { return toggle_block_style(c, s); }); break; }
+            case 8: {
+                const auto s = (RowStyle)pick(8);
+                const RowStyles before = row_styles(e.context());
+                const std::string source = e.source();
+                const size_t caret = e.caret_source();
+                if (!e.edit([s](const EditContext &c) { return toggle_row_style(c, s); })) { check(!before.can_toggle(s), "a button that can be clicked does something, seed " + std::to_string(seed)); break; }
+                if (row_styles(e.context()).has(s) == before.has(s) && getenv("STRICT")) check(false, "style " + std::to_string((int)s) + (before.has(s) ? " off" : " on") + ", seed " + std::to_string(seed) + " step " + std::to_string(i) + "\n<<<" + source.substr(caret > 60 ? caret - 60 : 0, 120) + ">>>\n<<<" + e.source().substr(e.caret_source() > 60 ? e.caret_source() - 60 : 0, 130) + ">>>");
+                break;
+            }
             case 9: { const auto t = (TableEdit)pick(9); e.edit([t](const EditContext &c) { return edit_table(c, t); }); break; }
             case 12: { const char *const addresses[] = {"", "https://x.org", "my file.md", "Note"}; const char *a = addresses[pick(4)]; e.edit([a](const EditContext &c) { return set_link(c, a); }); break; }
             case 10: { const bool o = pick(2); e.edit([o](const EditContext &c) { return indent_item(c, o); }); break; }
@@ -318,7 +388,7 @@ int main(int argc, char **argv) {
     constexpr unsigned kSeedsPerRun = 50;
     const char *offset = getenv("FIRST_SEED"); // lets several processes share the work
     const unsigned first_seed = offset ? (unsigned)atoi(offset) : 1;
-    typing(); pictures(); wiki_links(); links(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
+    typing(); pictures(); wiki_links(); links(); paragraphs(); erasing(); styles(); rows(); tables(); plain_and_files();
     for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) for (const char *file : {"/pictures.md", "/links.md"}) random_edits(directory + file, seed, 80);
     for (int i = 2; i < argc; i++) for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits(argv[i], seed, 80);
     printf("edit: %d of %d passed\n", checks - failures, checks);

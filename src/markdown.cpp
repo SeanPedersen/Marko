@@ -286,7 +286,7 @@ private:
         if (text_size() > begin && doc_.text.back() == '\n') {
             doc_.text.pop_back();
             while (!doc_.map.empty() && !doc_.map.back().length && doc_.map.back().text > begin) doc_.map.pop_back(); // the caret marker
-            if (editable_ && !doc_.map.empty() && doc_.map.back().length) { // the caret can still stand before that line break
+            if (editable_ && !doc_.map.empty() && doc_.map.back().length && doc_.map.back().text + doc_.map.back().length > text_size()) { // the caret can still stand before that line break
                 SourceSegment &last = doc_.map.back();
                 last.length--;
                 last.source_length = last.length ? last.source_length - 1 : 0;

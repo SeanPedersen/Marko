@@ -316,7 +316,7 @@ private:
     float label_width(std::string_view text, Face face, float size);
     float draw_label(Canvas &canvas, std::string_view text, float x, float baseline, float max_width, Face face, float size, Color color);
     void draw_label_in(Canvas &canvas, std::string_view text, const Rect &area, Face face, float size, Color color); // vertically centered
-    float text_button(Canvas &canvas, std::string_view label, float x, float y, float height, const Hit &hit, bool active, Face face = Face::Sans);
+    float text_button(Canvas &canvas, std::string_view label, float x, float y, float height, const Hit &hit, bool active, Face face = Face::Sans, bool enabled = true);
     struct IconButton { Icon icon; Action action; std::string_view tip; uint32_t index = 0; bool active = false, enabled = true, danger = false; };
     void icon_button(Canvas &canvas, const Rect &rect, const IconButton &button);
     void draw_field(Canvas &canvas, Field which, const Rect &area, std::string_view hint);
@@ -331,6 +331,7 @@ private:
     void draw_tab(Canvas &canvas, size_t index, const Rect &area);
     void draw_header(Canvas &canvas);
     void draw_path(Canvas &canvas, const Rect &area);
+    uint16_t text_style() const;
     void draw_toolbar(Canvas &canvas);
     void draw_find_bar(Canvas &canvas);
 

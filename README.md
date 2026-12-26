@@ -17,7 +17,9 @@ marko is C++23 and is built with [ftlc](https://github.com/rysana-os/ftlc), whic
 
 1. Install ftlc (it goes to `~/.ftlc`):
 
-       curl -fsSL https://ftlc.sh | bash
+```
+curl -fsSL https://ftlc.sh | bash
+```
 
 2. Build and run:
 
@@ -51,6 +53,7 @@ marko asks before discarding changes, or when another program has changed the fi
 
 - **Sidebar:** click opens a file in the current tab, middle click in a new one. The pin on a row keeps it at the top of its folder. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
 - **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys; right click or Ctrl+K changes its address.
+- **Formatting row:** the *Aa* button shows it. Its buttons are lit when the row at the caret is a heading, list item, task, quote or code block, and switch that on and off. With several rows selected they change all of them.
 - **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
@@ -110,7 +113,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `session`, `git`, `process` | what is remembered, reading git's output, running external programs |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
-| `editor`, `source_edit`, `line_prefix` | open file, caret and undo; the pure editing rules |
+| `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
 | `file_store`, `file_watch`, `text` | atomic saving, live reload, encodings |
 | `canvas`, `font`, `images`, `theme` | pixels, glyph cache, pictures, colours |
 | `wayland`, `keymap`, `file_clipboard` | window, input and clipboard over the raw protocol |

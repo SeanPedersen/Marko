@@ -1,5 +1,6 @@
 // Keyboard editing and the caret.
 #include "app.h"
+#include "row_style.h"
 #include "text.h"
 
 #include <algorithm>
@@ -193,7 +194,7 @@ void App::command(Command command) {
             text().set_caret(anchor, false);
             if (focus != anchor) text().set_caret(focus, true);
         }
-    } else if (command <= Command::CodeBlock) text().edit([&](const EditContext &c) { return toggle_block_style(c, (BlockStyle)(index - (size_t)Command::Heading1)); });
+    } else if (command <= Command::CodeBlock) text().edit([&](const EditContext &c) { return toggle_row_style(c, (RowStyle)(index - (size_t)Command::Heading1)); });
     else text().edit([&](const EditContext &c) { return edit_table(c, (TableEdit)(index - (size_t)Command::RowAbove)); });
     sync(true);
 }

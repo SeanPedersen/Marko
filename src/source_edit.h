@@ -17,10 +17,9 @@ struct EditContext {
     size_t caret_source = 0;  // exact source position of the caret
 };
 
-struct Edited { std::string source; size_t caret = 0; };
+struct Edited { std::string source; size_t caret = 0; std::optional<size_t> anchor = {}; }; // `anchor`: the other end of what stays selected
 using EditResult = std::optional<Edited>; // empty: nothing to do
 
-enum class BlockStyle : uint8_t { Heading1, Heading2, Heading3, Bullet, Numbered, Task, Quote, Code };
 enum class TableEdit : uint8_t { RowAbove, RowBelow, DeleteRow, ColumnLeft, ColumnRight, DeleteColumn, AlignLeft, AlignCenter, AlignRight };
 
 // Text positions to source positions. At the edge of styled text the first function stays inside it.
@@ -56,7 +55,6 @@ TextRange word_at(const Document &doc, uint32_t text);
 bool can_link(const Document &doc, TextRange range); // within one paragraph or table cell
 EditResult set_link(const EditContext &c, std::string_view address); // of the selection or word; an empty address removes the link
 
-EditResult toggle_block_style(const EditContext &c, BlockStyle style);
 EditResult toggle_task(const EditContext &c, size_t block);
 EditResult indent_item(const EditContext &c, bool outdent);
 EditResult insert_table(const EditContext &c);

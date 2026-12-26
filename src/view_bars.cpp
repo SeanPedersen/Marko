@@ -1,5 +1,6 @@
 // The bars above the document: window and tabs, file header, formatting, find.
 #include "app.h"
+#include "row_style.h"
 #include "paths.h"
 
 #include <algorithm>
@@ -143,6 +144,14 @@ void App::draw_path(Canvas &canvas, const Rect &area) {
     if (!read_only_reason_.empty()) part("  " + read_only_reason_, Face::Sans, Role::Danger);
 }
 
+// Of the selection, or of what is typed at the caret.
+uint16_t App::text_style() const {
+    if (!editor_.selection().empty()) return common_style(editor_.doc, editor_.selection());
+    for (const Span &s : editor_.doc.spans) if (s.begin < editor_.focus && s.end >= editor_.focus) return s.style;
+    return 0;
+}
+
+// Buttons are lit while the row or text at the caret has their style; another click takes it away.
 void App::draw_toolbar(Canvas &canvas) {
     struct Item { Command command; std::string_view label; Face face = Face::Sans; };
     static constexpr Item kText[] = {
@@ -157,14 +166,30 @@ void App::draw_toolbar(Canvas &canvas) {
     canvas.fill({0, top, (float)width_, height}, theme()[Role::Canvas]);
     canvas.fill({0, top + height - 1, (float)width_, 1}, theme()[Role::Border]);
     if (editor_.doc.plain) return draw_label_in(canvas, "Plain text", {left, top, px(200), height}, Face::Sans, px(kUiTextSize), theme()[Role::Muted]);
-    uint16_t style = 0;
-    for (const Span &s : editor_.doc.spans) if (s.begin < editor_.focus && s.end >= editor_.focus) style = s.style;
-    const auto active = [&](Command c) { return (c == Command::Bold && style & kBold) || (c == Command::Italic && style & kItalic) || (c == Command::Strike && style & kStrike) || (c == Command::Code && style & kCode); };
-    const bool in_table = cell_at(editor_.doc, editor_.focus).has_value();
+    const std::optional<size_t> cell = cell_at(editor_.doc, editor_.focus);
+    const RowStyles rows = row_styles(editor_.context());
+    const bool in_code = rows.code && !rows.text;
+    const auto is_row_style = [](Command c) { return c >= Command::Heading1 && c <= Command::CodeBlock; };
+    const auto row_style = [](Command c) { return (RowStyle)((size_t)c - (size_t)Command::Heading1); };
+    const uint16_t style = text_style();
+    const auto active = [&](Command c) {
+        switch (c) {
+            case Command::Bold: return (style & kBold) != 0;
+            case Command::Italic: return (style & kItalic) != 0;
+            case Command::Strike: return (style & kStrike) != 0;
+            case Command::Code: return (style & kCode) != 0;
+            case Command::Link: return link_in(editor_.doc, editor_.source(), editor_.selection()).has_value();
+            case Command::AlignLeft: return cell && editor_.doc.cells[*cell].align == Align::Left;
+            case Command::AlignCenter: return cell && editor_.doc.cells[*cell].align == Align::Center;
+            case Command::AlignRight: return cell && editor_.doc.cells[*cell].align == Align::Right;
+            default: return is_row_style(c) && rows.has(row_style(c));
+        }
+    };
+    const auto enabled = [&](Command c) { return !in_code || c == Command::CodeBlock; }; // code has no formatting
     float x = left;
-    for (const Item &item : in_table ? std::span<const Item>(kTable) : std::span<const Item>(kText)) {
+    for (const Item &item : cell ? std::span<const Item>(kTable) : std::span<const Item>(kText)) {
         if (x + label_width(item.label, item.face, px(kUiTextSize)) + px(26) > right) break; // no room; the shortcut still works
-        x = text_button(canvas, item.label, x, top + px(4), height - px(9), {.action = Action::Command, .index = (uint32_t)item.command}, active(item.command), item.face) + px(2);
+        x = text_button(canvas, item.label, x, top + px(4), height - px(9), {.action = Action::Command, .index = (uint32_t)item.command}, enabled(item.command) && active(item.command), item.face, enabled(item.command)) + px(2);
         if (item.command == Command::Link || item.command == Command::Heading3 || item.command == Command::DeleteRow || item.command == Command::DeleteColumn) x += px(10);
     }
 }

@@ -111,7 +111,8 @@ void Editor::commit(Edited edited, bool typing) {
     source_ = std::move(edited.source);
     caret_source_ = std::min(edited.caret, source_.size());
     parse(caret_source_);
-    anchor = focus = text_from_source(doc, caret_source_);
+    focus = text_from_source(doc, caret_source_);
+    anchor = edited.anchor ? text_from_source(doc, *edited.anchor) : focus;
 }
 
 void Editor::trim_history() {

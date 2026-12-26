@@ -53,12 +53,12 @@ void App::draw_label_in(Canvas &canvas, std::string_view text, const Rect &area,
 }
 
 // Returns the right edge, where the next button can start.
-float App::text_button(Canvas &canvas, std::string_view label, float x, float y, float height, const Hit &hit, bool active, Face face) {
+float App::text_button(Canvas &canvas, std::string_view label, float x, float y, float height, const Hit &hit, bool active, Face face, bool enabled) {
     const float size = px(kUiTextSize), padding = px(9), text_width = label_width(label, face, size);
     const Rect r{x, y, text_width + 2 * padding, height};
-    if (active || hovered(r)) canvas.fill_round(r, px(6), theme()[active ? Role::Active : Role::Hover]);
-    draw_label(canvas, label, x + padding, y + fonts_.baseline(face, size, height), text_width + padding, face, size, theme()[active ? Role::Accent : Role::Secondary]);
-    hits_.push_back({hit.action, hit.index, r, hit.tip});
+    if (active || (enabled && hovered(r))) canvas.fill_round(r, px(6), theme()[active ? Role::Active : Role::Hover]);
+    draw_label(canvas, label, x + padding, y + fonts_.baseline(face, size, height), text_width + padding, face, size, with_alpha(theme()[active ? Role::Accent : Role::Secondary], enabled ? 1 : 0.35f));
+    hits_.push_back({enabled ? hit.action : Action::Blocked, hit.index, r, hit.tip});
     return x + r.w;
 }
 

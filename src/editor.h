@@ -27,6 +27,7 @@ public:
     const std::string &source() const { return source_; }
     size_t caret_source() const { return caret_source_; }
 
+    EditContext context() const { return {doc, source_, selection(), focus, caret_source_}; }
     using Operation = std::function<EditResult(const EditContext &)>;
     bool edit(const Operation &operation); // applies, records undo and parses again; false if nothing changed
     bool type(std::string_view text);      // insertion; consecutive ones are undone together
@@ -53,8 +54,6 @@ public:
     struct Parked { size_t caret = 0, disk_hash = 0; bool on_disk = false; std::vector<Change> undo, redo; };
 
 private:
-
-    EditContext context() const { return {doc, source_, selection(), focus, caret_source_}; }
     void commit(Edited edited, bool typing);
     void replay(const Change &change, bool forward);
     void parse(size_t caret);

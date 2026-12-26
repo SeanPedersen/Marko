@@ -1,6 +1,7 @@
 // See source_edit.h. Positions named *_source or "at" are byte offsets in the source; all others are in the rendered text.
 #include "source_edit.h"
 #include "line_prefix.h"
+#include "source_patch.h"
 #include "text.h"
 
 #include <algorithm>
@@ -12,29 +13,12 @@ namespace {
 constexpr std::string_view kStyleMarkers = "*_~`";
 constexpr std::string_view kFence = "```";
 
-struct Patch { size_t begin = 0, end = 0; std::string text; }; // ascending and non-overlapping within one list
-using Patches = std::vector<Patch>;
-
-std::string apply(std::string_view source, const Patches &patches) {
-    std::string out;
-    out.reserve(source.size() + 64);
-    size_t at = 0;
-    for (const Patch &p : patches) {
-        out += source.substr(at, p.begin - at);
-        out += p.text;
-        at = p.end;
-    }
-    return out += source.substr(at);
-}
-
 Edited replace(std::string_view source, size_t begin, size_t end, std::string_view text) {
     return {apply(source, {{begin, end, std::string(text)}}), begin + text.size()};
 }
 
 const Block *block_ptr(const Document &doc, uint32_t text) { return doc.blocks.empty() ? nullptr : &doc.blocks[block_at(doc, text)]; }
 
-bool holds_structure(const Block &b) { return b.kind == BlockKind::Table || b.kind == BlockKind::Code || b.html; }
-bool can_merge(const Block &b) { return (b.kind == BlockKind::Paragraph || b.kind == BlockKind::Heading) && !b.html; }
 
 // The span whose style applies to text typed at `at`.
 const Span *span_before(const Document &doc, uint32_t at) {
@@ -793,55 +777,6 @@ EditResult toggle_style(const EditContext &c, Style style) {
     for (const TextRange &u : units) if (u.begin < range.end && u.end > range.begin) restyle_unit(c, u, range, style, !all_have_it, patches);
     if (patches.empty()) return {};
     return Edited{apply(c.source, patches), c.caret_source};
-}
-
-EditResult toggle_block_style(const EditContext &c, BlockStyle style) {
-    const Document &doc = c.doc;
-    if (doc.plain) return {};
-    constexpr std::string_view kMarkers[] = {"# ", "## ", "### ", "- ", "1. ", "- [ ] ", "> "};
-    std::vector<size_t> lines{line_start(c.source, c.caret_source)};
-    if (!c.selection.empty()) {
-        lines.clear();
-        for (size_t i = block_at(doc, c.selection.begin); i < doc.blocks.size() && doc.blocks[i].text_begin <= c.selection.end; i++)
-            if (const auto at = source_after(doc, doc.blocks[i].text_begin); at && can_merge(doc.blocks[i])) lines.push_back(line_start(c.source, *at));
-        lines.erase(std::ranges::unique(lines).begin(), lines.end());
-    } else if (!doc.blocks.empty() && holds_structure(doc.blocks[block_at(doc, c.caret)]) && doc.blocks[block_at(doc, c.caret)].text_end >= c.caret) return {};
-    if (lines.empty()) return {};
-    if (style == BlockStyle::Code) {
-        const size_t begin = lines.front(), end = line_end(c.source, std::max(c.caret_source, lines.back()));
-        const size_t content = begin + parse_line_prefix(line_at(c.source, begin)).content;
-        return Edited{apply(c.source, {{begin, content, "```\n"}, {end, end, "\n```"}}), std::max(c.caret_source, content) - (content - begin) + 4};
-    }
-    const auto has_style = [&](size_t at) {
-        const std::string_view line = line_at(c.source, at);
-        const LinePrefix p = parse_line_prefix(line);
-        const bool ordered = p.bullet == '.' || p.bullet == ')';
-        switch (style) {
-            case BlockStyle::Bullet: return p.has_list() && !ordered && !p.has_task();
-            case BlockStyle::Numbered: return ordered;
-            case BlockStyle::Task: return p.has_task();
-            case BlockStyle::Quote: return line.substr(0, p.container).contains('>');
-            default: return p.heading == (int)style + 1;
-        }
-    };
-    if (lines.size() == 1 && has_style(lines[0])) {
-        Edited e = strip_prefix(c.source, lines[0]);
-        const size_t content = lines[0] + parse_line_prefix(line_at(c.source, lines[0])).content;
-        e.caret += c.caret_source > content ? c.caret_source - content : 0;
-        return e;
-    }
-    Patches patches;
-    size_t caret = c.caret_source;
-    for (const size_t at : lines) {
-        if (has_style(at)) continue;
-        const LinePrefix p = parse_line_prefix(line_at(c.source, at));
-        const size_t from = at + p.container, to = style == BlockStyle::Quote ? from : at + p.content;
-        const std::string marker(kMarkers[(size_t)style]);
-        if (c.caret_source >= from) caret = caret - (std::min(to, c.caret_source) - from) + marker.size();
-        patches.push_back({from, to, marker});
-    }
-    if (patches.empty()) return {};
-    return Edited{apply(c.source, patches), caret};
 }
 
 EditResult toggle_task(const EditContext &c, size_t block) {
