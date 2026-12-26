@@ -34,8 +34,14 @@ time.sleep(2.6); used = cpu(); time.sleep(2); expect("idle uses no CPU", cpu() =
 before = tabs(); expect("quits cleanly", stop(p)); p = start(); shot("restored"); expect("the session is restored", tabs() == before and len(before) == 2, session_text()); expect("quits again", stop(p))
 saved = session_text(); p = start(folder + "/beta.md"); expect("a single file opens", p.poll() is None); shot("single_file")
 click(80, row(3)); typed("W"); key("s", CTRL); expect("with its folder in the sidebar", wait_for(lambda: "W" in read("alpha.md")), read("alpha.md"))
+def ink(name):  # which rows and columns of the document hold text, whatever its colour
+    data = open(f"{out}/{name}.ppm", "rb").read()[-1280 * 720 * 3:]; at = lambda x, y: data[(y * 1280 + x) * 3 + 1]
+    left, right, top, bottom = 305, 1000, 80, 640; back = at(left, top)
+    marks = {(x, y) for y in range(top, bottom) for x in range(left, right) if abs(at(x, y) - back) > 90}
+    return {x for x, _ in marks}, {y for _, y in marks}
 def theme(): return next(l for l in session_text().splitlines() if l.startswith("theme"))
-key("t", CTRL); expect("the theme button goes to dark", wait_for(lambda: theme() == "theme\t3"), session_text()); shot("dark"); key("t", CTRL); expect("and back to light", wait_for(lambda: theme() == "theme\t0"), session_text())
+d.key(27, CTRL)  # zoomed, so that small differences in line height are not rounded away
+key("t", CTRL); expect("the theme button goes to dark", wait_for(lambda: theme() == "theme\t3"), session_text()); time.sleep(3); shot("dark"); key("t", CTRL); shot("light"); light, dark = ink("light"), ink("dark"); expect("switching themes moves no text", len(light[1]) > 20 and light == dark, [sorted(a ^ b) for a, b in zip(light, dark)]); expect("and back to light", wait_for(lambda: theme() == "theme\t0"), session_text())
 expect("and quits", stop(p))
 expect("without replacing the session", [l for l in session_text().splitlines() if l.startswith("tab")] == [l for l in saved.splitlines() if l.startswith("tab")], session_text())
 sys.exit(not all(results))

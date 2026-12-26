@@ -14,13 +14,13 @@ constexpr float kScrollTimeConstantMs = 35;
 constexpr int64_t kNoticeMs = 2500;
 constexpr float kMinColumn = 80;
 
-float column_limit(ColumnWidth width, const Theme &theme) {
+float column_limit(ColumnWidth width) {
     constexpr float kCompact = 600, kWide = 900, kUnlimited = 1e6f;
     switch (width) {
         case ColumnWidth::Compact: return kCompact;
         case ColumnWidth::Wide: return kWide;
         case ColumnWidth::Full: return kUnlimited;
-        default: return theme.column_width;
+        default: return kTextColumnWidth;
     }
 }
 
@@ -95,7 +95,7 @@ App::Columns App::columns() const {
     const float left = std::max(padding + (settings().outline_right ? 0 : outline), settings().sidebar_right ? 0 : sidebar);
     const float right = window - std::max(padding + (settings().outline_right ? outline : 0), settings().sidebar_right ? sidebar : 0);
     Columns c;
-    c.text_width = std::floor(std::max(std::min(right - left, column_limit(settings().column_width, theme()) * unit), px(kMinColumn)));
+    c.text_width = std::floor(std::max(std::min(right - left, column_limit(settings().column_width) * unit), px(kMinColumn)));
     c.text_x = std::round(std::max(left, std::min((window - c.text_width) / 2, right - c.text_width)));
     if (!outlined) return c;
     c.outline_width = px(kOutlineWidth);
@@ -118,9 +118,9 @@ void App::relayout() {
     const float within = anchored ? scroll_ - block_y(anchor) : 0;
 
     const Columns column = columns();
-    const float unit = scale_ * settings().zoom, size = (settings().text_size ? (float)settings().text_size : theme().text_size) * unit;
+    const float unit = scale_ * settings().zoom, size = (settings().text_size ? (float)settings().text_size : kTextSize) * unit;
     layout_ = {}; // release before building the replacement
-    layout_ = layout_document(editor_.doc, fonts_, {.x = column.text_x, .width = column.text_width, .text_size = size, .line_height = std::round(size * theme().line_height), .typeface = settings().typeface, .unit = unit});
+    layout_ = layout_document(editor_.doc, fonts_, {.x = column.text_x, .width = column.text_width, .text_size = size, .line_height = std::round(size * kTextLineHeight), .typeface = settings().typeface, .unit = unit});
     scroll_to(anchored ? block_y(anchor) + within : scroll_, false);
 }
 
@@ -168,10 +168,9 @@ void App::zoom_by(float factor) {
 
 void App::choose_setting(uint32_t row, uint32_t option) {
     if (row == 0) return set_theme(option);
-    const auto theme_size = (uint32_t)theme().text_size;
     if (row == 2 && (Typeface)option == Typeface::Serif) fonts_.load_serif();
-    change_settings([row, option, theme_size](Settings &s) {
-        const uint32_t size = s.text_size ? s.text_size : theme_size;
+    change_settings([row, option](Settings &s) {
+        const uint32_t size = s.text_size ? s.text_size : (uint32_t)kTextSize;
         switch (row) {
             case 1: s.column_width = (ColumnWidth)option; return;
             case 2: s.typeface = (Typeface)option; return;

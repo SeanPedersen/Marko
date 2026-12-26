@@ -57,7 +57,7 @@ void App::draw_settings(Canvas &canvas) {
     struct Row { std::string title; std::span<const std::string_view> options; uint32_t chosen; };
     const Settings &s = settings();
     constexpr uint32_t kNoChoice = UINT32_MAX;
-    const uint32_t text_size = s.text_size ? s.text_size : (uint32_t)theme().text_size;
+    const uint32_t text_size = s.text_size ? s.text_size : (uint32_t)kTextSize;
     const Row rows[] = {
         {"Theme", kThemes5, s.theme}, {"Text width", kWidths, (uint32_t)s.column_width}, {"Font", kTypefaces, (uint32_t)s.typeface},
         {"Font size: " + std::to_string(text_size), kSizes, s.text_size ? kNoChoice : 2}, {"Files", kSides, s.sidebar_right}, {"Outline", kSides, s.outline_right}};

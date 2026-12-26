@@ -29,7 +29,7 @@ void App::sync_document(bool follow_caret) {
     if (!follow_caret || showing_board()) return;
     const auto caret = caret_rect();
     if (!caret) return;
-    const float top = caret->y + px(kPagePadding), margin = px(theme().text_size);
+    const float top = caret->y + px(kPagePadding), margin = px(kTextSize);
     if (top - margin < scroll_target_) scroll_to(top - margin, false);
     else if (top + caret->h + margin > scroll_target_ + viewport_height()) scroll_to(top + caret->h + margin - viewport_height(), false);
 }

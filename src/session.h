@@ -21,7 +21,7 @@ struct Settings {
     bool toolbar_open = false;
     ColumnWidth column_width = ColumnWidth::Default;
     Typeface typeface = Typeface::Sans;
-    uint32_t text_size = 0; // 0: as the theme has it
+    uint32_t text_size = 0; // 0: the default
 };
 
 struct SavedTab { std::string path; uint64_t caret = 0; float scroll = 0; };

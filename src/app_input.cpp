@@ -86,7 +86,7 @@ void App::handle(const Event &e) {
 }
 
 void App::wheel(const Event &e) {
-    const float line = theme().text_size * theme().line_height;
+    const float line = kTextSize * kTextLineHeight;
     const float amount = px(e.smooth_device ? e.delta * kTouchpadSpeed : e.delta / kWheelStep * kWheelLines * line);
     dirty_ = true;
     if (dialog_ != Dialog::None || settings_open_ || !menu_.empty() || field_ == Field::Commit) return;
@@ -335,7 +335,7 @@ bool App::shortcut(const Event &e) {
 
 // What is left for the document itself; most of it only matters when it is read-only.
 void App::reading_key(const Event &e) {
-    const float page = viewport_height() * 0.9f, line = px(theme().text_size * theme().line_height);
+    const float page = viewport_height() * 0.9f, line = px(kTextSize * kTextLineHeight);
     if (e.mods.ctrl) {
         if ((e.key | 0x20) == 'a') { place_caret(0, false); place_caret((uint32_t)text().doc.text.size(), true); }
         if ((e.key | 0x20) == 'c') copy_selection();
