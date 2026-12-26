@@ -598,6 +598,11 @@ std::vector<std::string> Window::clipboard_types() const {
     return types;
 }
 
+bool Window::has_clipboard_text() const {
+    const auto offered = clipboard_types();
+    return std::ranges::any_of(kTextMimeTypes, [&](const char *mime) { return std::ranges::contains(offered, mime); });
+}
+
 std::string Window::clipboard_text() {
     const auto offered = clipboard_types();
     for (const char *mime : kTextMimeTypes) if (std::ranges::contains(offered, mime)) return clipboard(mime);

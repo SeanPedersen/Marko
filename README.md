@@ -50,7 +50,8 @@ Files open ready to edit; there is no separate reading mode. Changes are **saved
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
 
 - **Sidebar:** click opens a file in the current tab, middle click in a new one. The pin on a row keeps it at the top of its folder. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
-- **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys.
+- **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys; right click or Ctrl+K changes its address.
+- **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.
@@ -62,6 +63,7 @@ marko asks before discarding changes, or when another program has changed the fi
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+F, Ctrl+H | find, replace; Enter / Shift+Enter / F3 step, Tab switches fields |
 | Ctrl+Shift+B / I / K / X | bold, italic, code, strikethrough |
+| Ctrl+K | add or edit a link; an empty address removes it |
 | Tab, Shift+Tab | indent list item, next / previous table cell |
 | Alt+arrows, with Shift | in a table: add, delete rows and columns |
 | Ctrl+O, Ctrl+Shift+O, Ctrl+N | open file, open folder, new file |
@@ -75,7 +77,7 @@ marko asks before discarding changes, or when another program has changed the fi
 
 Markdown typed by hand works too: `# `, `- `, `1. `, `> `, `- [ ] `, `**bold**`, three backticks and Enter.
 
-### Kanban boards
+## Kanban boards
 
 *New board* on the home page, or *New board here* in a folder's menu, creates one. The *Text* button above a board shows the file itself.
 
@@ -99,7 +101,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 | Files in `src/` | Purpose |
 |---|---|
 | `main` | event loop |
-| `app`, `app_*` | state and timers; input, editing, find, tabs, folder, menus, background jobs |
+| `app`, `app_*` | state and timers; input, editing, find, tabs, folder, menus, the text menu and links, background jobs |
 | `view`, `view_*`, `icons` | drawing a frame: document, bars, sidebar, outline and home page, dialogs |
 | `kanban`, `wiki_link` | reading and editing boards as text, finding linked notes |
 | `app_board`, `view_board`, `board_view` | the board in the window |

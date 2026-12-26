@@ -92,7 +92,43 @@ void wiki_links() {
     expect("[[Note]]", type(""), "[[Note]]");
     size_t hash = 0;
     std::string error;
-    write_text_file(directory + "/links.md", "# [[Note]] title\n\na [[Note|label]] b **[[Bold]]** [c](d.md) [[x#y]]\n\n- [[One]]\n- [ ] [[Two|2]] end\n\n| [[A]] | b |\n| --- | --- |\n| c | [[D]] e |\n", {}, hash, error);
+    write_text_file(directory + "/links.md", "# [[Note]] title\n\na [[Note|label]] b **[[Bold]]** [c](d.md) [[x#y]]\n\n- [[One]]\n- [ ] [[Two|2]] end\n\n| [[A]] | [[Two\\|b]] |\n| --- | --- |\n| c | [[D]] e |\n", {}, hash, error);
+}
+
+void links() {
+    const auto link = [](const char *address) { return run([address](const EditContext &c) { return set_link(c, address); }); };
+    expect("a «b c» d", link("http://u"), "a [b c](http://u) d");
+    expect("a wo^rd d", link(" note.md "), "a [word](note.md) d");
+    expect("a **b «c» d** e", link("u"), "a **b [c](u) d** e");
+    expect("a «c» **d** e", seq(link("u"), style(kBold)), "a [**c**](u) **d** e");
+    expect("# «T»itle", link("u"), "# [T](u)itle");
+    expect("- [ ] «task»", link("u"), "- [ ] [task](u)");
+    expect("| a | b |\n| --- | --- |\n| «x» | y |\n", link("p|q"), "| a | b |\n| --- | --- |\n| [x](p%7Cq) | y |\n");
+    expect("«a»", link("my file (1.md"), "[a](my%20file%20%281.md)");
+    expect("«a»", link("x_(y)"), "[a](x_(y))");
+    expect("«a»", link("www.x.org"), "[a](https://www.x.org)");
+    expect("a ^ b", link("u.md"), "a [u.md](u.md) b");
+    expect("«one\n\ntwo»", link("u"), "one\n\ntwo");
+    expect("```\n«code»\n```\n", link("u"), "```\ncode\n```\n");
+    expect("«a»", link(""), "a");
+    expect("a [b^c](old \"title\") d", link("new"), "a [bc](new \"title\") d");
+    expect("a [b^c](<o ld>) d", link("new"), "a [bc](new) d");
+    expect("a [**b^c**](old) d", link(""), "a **bc** d");
+    expect("a **[b^c](old)** d", link(""), "a **bc** d");
+    expect("a [b^c][r] d\n\n[r]: old", link("new"), "a [bc](new) d\n\n[r]: old");
+    expect("a [r^r] d\n\n[rr]: old", link(""), "a rr d\n\n[rr]: old");
+    expect("a https://x^.org d", link("http://y.org"), "a [https://x.org](http://y.org) d");
+    expect("a <https://x^.org> d", link("http://y.org"), "a [https://x.org](http://y.org) d");
+    expect("a [[No^te]] d", link("Other"), "a [[Other]] d");
+    expect("a [[Note|la^bel]] d", link("Other#x"), "a [[Other#x|label]] d");
+    expect("a [[Note|la^bel]] d", link("https://x.org"), "a [label](https://x.org) d");
+    expect("a [[Note|la^bel]] d", link(""), "a label d");
+    expect("| a | b |\n| --- | --- |\n| [[N\\|x^y]] | y |\n", link("M"), "| a | b |\n| --- | --- |\n| [[M\\|xy]] | y |\n");
+    expect("a [[N«ot»e]] b", style(kBold), "a **[[Note]]** b");
+    expect("a «x [[Note|label]] y» b", style(kBold), "a **x [[Note|label]] y** b");
+    expect("a **[[Note|la^bel]]** b", style(kBold), "a [[Note|label]] b");
+    expect("a [[N]]^ b", back, "a  b");
+    expect("a [[Note|n]]^ b", back, "a  b");
 }
 
 void typing() {
@@ -245,7 +281,7 @@ void random_edits(const std::string &file, unsigned seed, int steps) {
     const char *const inputs[] = {"a", " ", "*", "`", "#", "- ", "|", "\n", "**b**", "ü", "[", "> ", "```", "1. ", "<b>", "&", "\\", "_"};
     for (int i = 0; i < steps; i++) {
         if (pick(3) == 0 && !e.doc.text.empty()) { e.set_caret((uint32_t)pick((int)e.doc.text.size()), false); if (pick(3) == 0) e.set_caret((uint32_t)std::min<size_t>(e.doc.text.size(), e.focus + (size_t)pick(60)), true); }
-        switch (pick(12)) {
+        switch (pick(13)) {
             case 0: case 1: case 2: case 3: e.type(inputs[pick(18)]); break;
             case 4: e.enter(); break;
             case 5: e.edit(erase_backward); break;
@@ -253,6 +289,7 @@ void random_edits(const std::string &file, unsigned seed, int steps) {
             case 7: { const Style s = (Style)(1 << pick(4)); e.edit([s](const EditContext &c) { return toggle_style(c, s); }); break; }
             case 8: { const auto s = (BlockStyle)pick(8); e.edit([s](const EditContext &c) { return toggle_block_style(c, s); }); break; }
             case 9: { const auto t = (TableEdit)pick(9); e.edit([t](const EditContext &c) { return edit_table(c, t); }); break; }
+            case 12: { const char *const addresses[] = {"", "https://x.org", "my file.md", "Note"}; const char *a = addresses[pick(4)]; e.edit([a](const EditContext &c) { return set_link(c, a); }); break; }
             case 10: { const bool o = pick(2); e.edit([o](const EditContext &c) { return indent_item(c, o); }); break; }
             default: if (pick(4) == 0) e.undo(); else e.edit(pick(2) ? insert_table : insert_line_break); break;
         }
@@ -281,7 +318,7 @@ int main(int argc, char **argv) {
     constexpr unsigned kSeedsPerRun = 50;
     const char *offset = getenv("FIRST_SEED"); // lets several processes share the work
     const unsigned first_seed = offset ? (unsigned)atoi(offset) : 1;
-    typing(); pictures(); wiki_links(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
+    typing(); pictures(); wiki_links(); links(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
     for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) for (const char *file : {"/pictures.md", "/links.md"}) random_edits(directory + file, seed, 80);
     for (int i = 2; i < argc; i++) for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits(argv[i], seed, 80);
     printf("edit: %d of %d passed\n", checks - failures, checks);

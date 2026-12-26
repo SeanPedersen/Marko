@@ -119,6 +119,12 @@ void App::open_search() {
     focus(Field::Search);
 }
 
+void App::search_for(const std::string &query) {
+    open_search();
+    field(Field::Search).set(query);
+    search_changed();
+}
+
 void App::close_search() {
     search_open_ = false;
     field(Field::Search).set("");

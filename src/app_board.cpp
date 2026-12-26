@@ -128,8 +128,8 @@ void App::close_card(bool keep) {
 }
 
 void App::forget_card() {
-    if (field_ == Field::CardTitle) field_ = Field::None;
-    if (drag_ == Drag::Select) drag_ = Drag::None;
+    if (field_ == Field::CardTitle || (field_ == Field::Link && board_.open)) field_ = Field::None;
+    if (drag_ == Drag::Select && board_.open) drag_ = Drag::None;
     board_.open.reset();
     board_.editor.close();
     board_.layout = {};

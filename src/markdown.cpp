@@ -167,7 +167,15 @@ public:
             case MD_SPAN_CODE: code_++; break;
             case MD_SPAN_DEL: strike_++; break;
             case MD_SPAN_A: link_ = add_link(attribute_text(static_cast<MD_SPAN_A_DETAIL *>(detail)->href)); break;
-            case MD_SPAN_WIKILINK: link_ = add_link(std::string(kWikiScheme) + attribute_text(static_cast<MD_SPAN_WIKILINK_DETAIL *>(detail)->target)); break;
+            case MD_SPAN_WIKILINK: {
+                std::string target = attribute_text(static_cast<MD_SPAN_WIKILINK_DETAIL *>(detail)->target);
+                const size_t bar = target.find('|'); // MD4C leaves "[[file\|label]]", the form for tables, in one piece
+                wiki_target_shown_ = bar != target.npos;
+                target.resize(std::min(bar, target.size()));
+                if (target.ends_with('\\')) target.pop_back();
+                link_ = add_link(std::string(kWikiScheme) + target);
+                break;
+            }
             case MD_SPAN_IMG:
                 if (image_depth_++ == 0) {
                     const std::string address = attribute_text(static_cast<MD_SPAN_IMG_DETAIL *>(detail)->src);
@@ -187,7 +195,7 @@ public:
             case MD_SPAN_CODE: code_--; break;
             case MD_SPAN_DEL: strike_--; break;
             case MD_SPAN_A:
-            case MD_SPAN_WIKILINK: link_ = kNoLink; break;
+            case MD_SPAN_WIKILINK: link_ = kNoLink; wiki_target_shown_ = false; break;
             case MD_SPAN_IMG:
                 if (--image_depth_ > 0) break;
                 image_shown_ = false;
@@ -199,6 +207,13 @@ public:
 
     void text(MD_TEXTTYPE type, std::string_view s) {
         if (image_shown_) return; // alt text of an image that is shown
+        if (wiki_target_shown_) { // only the label counts
+            const size_t bar = s.find('|');
+            if (bar == s.npos) return;
+            wiki_target_shown_ = false;
+            s.remove_prefix(bar + 1);
+            if (s.empty()) return;
+        }
         switch (type) {
             case MD_TEXT_NULLCHAR: append("\uFFFD", {}); break;
             case MD_TEXT_BR: append("\n", line_break(true)); break;
@@ -270,7 +285,8 @@ private:
         const uint32_t begin = doc_.blocks.back().text_begin;
         if (text_size() > begin && doc_.text.back() == '\n') {
             doc_.text.pop_back();
-            if (editable_ && !doc_.map.empty()) { // the caret can still stand before that line break
+            while (!doc_.map.empty() && !doc_.map.back().length && doc_.map.back().text > begin) doc_.map.pop_back(); // the caret marker
+            if (editable_ && !doc_.map.empty() && doc_.map.back().length) { // the caret can still stand before that line break
                 SourceSegment &last = doc_.map.back();
                 last.length--;
                 last.source_length = last.length ? last.source_length - 1 : 0;
@@ -524,7 +540,7 @@ private:
     int bold_ = 0, italic_ = 0, code_ = 0, strike_ = 0, image_depth_ = 0;
     uint16_t link_ = kNoLink;
     Task task_ = Task::None;
-    bool open_ = false, item_pending_ = false, image_shown_ = false, from_html_ = false;
+    bool open_ = false, item_pending_ = false, image_shown_ = false, wiki_target_shown_ = false, from_html_ = false;
     size_t image_end_ = 0; // of the Markdown of the image being read
     bool editable_;
 };

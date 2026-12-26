@@ -127,16 +127,21 @@ void App::draw_picker(Canvas &canvas) {
 
 void App::draw_menu(Canvas &canvas) {
     const float row = px(28), gap = px(9), size = px(kUiTextSize), padding = px(5);
-    float width = px(150), height = 2 * padding;
+    const float formats = menu_formats_ ? px(34) + gap : 0;
+    float width = px(menu_formats_ ? 210 : 150), height = 2 * padding + formats;
     for (const MenuItem &item : menu_) {
-        width = std::max(width, std::min(px(320), label_width(item.label, Face::Sans, size) + px(34)));
+        width = std::max(width, std::min(px(320), label_width(item.label, Face::Sans, size) + px(34) + (item.shortcut.empty() ? 0 : label_width(item.shortcut, Face::Sans, size) + px(24))));
         height += row + (item.separated ? gap : 0);
     }
     const Rect box{std::round(std::clamp(menu_x_, px(4), std::max(px(4), (float)width_ - width - px(4)))), std::round(std::clamp(menu_y_, px(4), std::max(px(4), (float)height_ - height - px(4)))), std::ceil(width), height};
     cover(Action::CloseMenu);
     draw_popup(canvas, box, px(8));
     hits_.push_back({Action::Blocked, 0, box, {}});
-    float y = box.y + padding;
+    float y = box.y + padding + formats;
+    if (menu_formats_) {
+        draw_menu_formats(canvas, {box.x + padding, box.y + padding, box.w - 2 * padding, formats - gap});
+        canvas.fill({box.x, std::round(y - gap / 2), box.w, 1}, theme()[Role::Border]);
+    }
     for (uint32_t i = 0; i < menu_.size(); i++) {
         const MenuItem &item = menu_[i];
         if (item.separated) {
@@ -147,8 +152,35 @@ void App::draw_menu(Canvas &canvas) {
         if (item.enabled && hovered(r)) canvas.fill_round(r, px(5), theme()[Role::Hover]);
         const Color color = theme()[item.danger ? Role::Danger : Role::Text];
         draw_label_in(canvas, item.label, {r.x + px(10), r.y, r.w - px(12), r.h}, Face::Sans, size, item.enabled ? color : with_alpha(color, 0.4f));
+        if (const float w = item.shortcut.empty() ? 0 : label_width(item.shortcut, Face::Sans, size); w > 0)
+            draw_label_in(canvas, item.shortcut, {r.x + r.w - w - px(10), r.y, w + 1, r.h}, Face::Sans, size, with_alpha(theme()[Role::Muted], item.enabled ? 1 : 0.4f));
         if (item.enabled) hits_.push_back({Action::MenuItem, i, r, {}});
         y += row;
+    }
+}
+
+// What the whole selection has already is lit; a click takes it away.
+void App::draw_menu_formats(Canvas &canvas, const Rect &row) {
+    struct Format { Command command; std::string_view label, tip; Face face = Face::Sans; uint16_t style = 0; };
+    static constexpr Format kFormats[] = {
+        {Command::Bold, "B", "Bold  Ctrl+Shift+B", Face::Bold, kBold}, {Command::Italic, "I", "Italic  Ctrl+Shift+I", Face::Italic, kItalic}, {Command::Strike, "S", "Strikethrough  Ctrl+Shift+X", Face::Sans, kStrike},
+        {Command::Code, "<>", "Code  Ctrl+Shift+K", Face::Mono, kCode}, {Command::Link, "", "Link  Ctrl+K"}};
+    const TextRange selection = text().selection();
+    const uint16_t styles = common_style(text().doc, selection);
+    const bool linkable = can_link(text().doc, selection), linked = linkable && link_in(text().doc, text().source(), selection);
+    const float width = row.w / (float)std::size(kFormats), size = px(kUiTextSize + 1);
+    float x = row.x;
+    for (const Format &f : kFormats) {
+        const Rect r{std::round(x + px(1)), row.y, std::floor(width - px(2)), row.h};
+        x += width;
+        const bool active = f.style ? (styles & f.style) != 0 : linked, enabled = f.style || linkable;
+        if (active || (enabled && hovered(r))) canvas.fill_round(r, px(5), theme()[active ? Role::Active : Role::Hover]);
+        const Color color = with_alpha(theme()[active ? Role::Accent : Role::Text], enabled ? 1 : 0.35f);
+        const float text_width = label_width(f.label, f.face, size), left = r.x + (r.w - text_width) / 2;
+        if (f.command == Command::Link) draw_icon(canvas, Icon::Link, r, px(14), color);
+        else draw_label_in(canvas, f.label, {left, r.y, r.w, r.h}, f.face, size, color);
+        if (f.command == Command::Strike) canvas.fill({std::round(left - px(1.5f)), std::round(r.y + r.h / 2), std::round(text_width + px(3)), std::max(1.0f, std::round(px(1)))}, color);
+        if (enabled) hits_.push_back({Action::Command, (uint32_t)f.command, r, f.tip});
     }
 }
 

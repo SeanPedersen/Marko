@@ -14,6 +14,7 @@ constexpr size_t kMaxRecentShown = 6;
 
 void App::open_menu(std::vector<MenuItem> items, float x, float y) {
     menu_ = std::move(items);
+    menu_formats_ = false;
     menu_x_ = x;
     menu_y_ = y;
     dirty_ = true;
@@ -26,6 +27,7 @@ void App::choose_menu_item(size_t index) {
 }
 
 void App::open_context_menu(const Hit &hit) {
+    if (over_text(hit, mouse_x_, mouse_y_)) return open_text_menu(hit);
     std::vector<MenuItem> items;
     switch (hit.action) {
         case Action::SelectTab:

@@ -38,6 +38,24 @@ EditResult insert_line_break(const EditContext &c); // Shift+Enter
 EditResult erase_backward(const EditContext &c);
 EditResult erase_forward(const EditContext &c);
 EditResult toggle_style(const EditContext &c, Style style);
+uint16_t common_style(const Document &doc, TextRange range); // the styles that all of its text has
+bool can_style(const Document &doc, TextRange range);        // paragraphs, headings and tables, not code
+
+// A link and where its parts are written.
+struct LinkSource {
+    enum class Form : uint8_t { Inline, Reference, Bare, Angle, Wiki } form = Form::Inline; // [a](b), [a][b] or [a], b, <b>, [[b|a]]
+    TextRange text;
+    size_t begin = 0, end = 0;                 // all of it
+    size_t text_begin = 0, text_end = 0;       // with the style markers inside of it
+    size_t address_begin = 0, address_end = 0; // Inline and Wiki
+    std::string address;
+    bool can_remove() const { return form != Form::Bare && form != Form::Angle; } // the others are links because of their text
+};
+std::optional<LinkSource> link_in(const Document &doc, std::string_view source, TextRange range); // the first one that `range` touches
+TextRange word_at(const Document &doc, uint32_t text);
+bool can_link(const Document &doc, TextRange range); // within one paragraph or table cell
+EditResult set_link(const EditContext &c, std::string_view address); // of the selection or word; an empty address removes the link
+
 EditResult toggle_block_style(const EditContext &c, BlockStyle style);
 EditResult toggle_task(const EditContext &c, size_t block);
 EditResult indent_item(const EditContext &c, bool outdent);

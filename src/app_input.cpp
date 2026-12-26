@@ -126,8 +126,9 @@ void App::press(const Event &e) {
     const bool double_click = e.time_ms - last_click_ms_ < kDoubleClickMs;
     last_click_ms_ = double_click ? 0 : e.time_ms;
     if (const uint32_t edge = resize_edge(e.x, e.y)) return window_->start_resize(edge);
-    const bool keeps_field = picking() || field_ == Field::Commit || hit.action == Action::FocusField;
-    const bool in_card = hit.action == Action::CardText || hit.action == Action::Link || hit.action == Action::Task;
+    const bool keeps_field = picking() || field_ == Field::Commit || hit.action == Action::FocusField || (field_ == Field::Link && (hit.action == Action::SaveLink || hit.action == Action::Blocked));
+    const bool in_popup = !menu_.empty() || (field_ == Field::Link && keeps_field);
+    const bool in_card = in_popup || hit.action == Action::CardText || hit.action == Action::Link || hit.action == Action::Task;
     if (board_.open && !board_.open->window && !in_card) close_card(true);
     if (field_ != Field::None && !keeps_field) blur();
     if (hit.action == Action::SelectTab) {
@@ -220,7 +221,8 @@ void App::run(const Hit &hit) {
         case Action::Toolbar: return change_settings([](Settings &s) { s.toolbar_open = !s.toolbar_open; });
         case Action::Find: return find_open_ ? close_find() : open_find(Field::Query);
         case Action::Task: text().edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
-        case Action::Command: return command((Command)hit.index);
+        case Action::Command: menu_.clear(); return command((Command)hit.index);
+        case Action::SaveLink: return apply_link(std::string(field(Field::Link).text));
         case Action::FocusField: if (field_ != (Field)hit.index) focus((Field)hit.index); return;
         case Action::Replace: return replace_match();
         case Action::ReplaceAll: return replace_all();
@@ -304,7 +306,7 @@ void App::key(const Event &e) {
     if (settings_open_) { if (e.key == kKeyEscape) settings_open_ = false; return; }
     if (picking()) { if (!picker_key(e)) field_key(e); return; }
     if (field_ == Field::Commit) { field_key(e); return; }
-    if (board_.open && card_key(e)) return;
+    if (board_.open && field_ != Field::Link && card_key(e)) return;
     if (field_ != Field::None && field_key(e)) return;
     if (shortcut(e) || edit_key(e)) return;
     if (has_document()) reading_key(e);
@@ -358,14 +360,6 @@ void App::reading_key(const Event &e) {
         case 'j': return scroll_to(scroll_target_ + 2 * line, true);
         default: return;
     }
-}
-
-void App::copy_selection() {
-    const TextRange r = text().selection();
-    if (!window_ || r.empty()) return;
-    std::string copied(text().doc.slice(r.begin, r.end));
-    for (size_t at = copied.find(kImageCharacter); at != copied.npos; at = copied.find(kImageCharacter, at)) copied.erase(at, kImageCharacter.size());
-    window_->copy_text(std::move(copied));
 }
 
 // ---- Text fields ----
@@ -425,6 +419,7 @@ void App::submit_field(bool shift) {
         case Field::NewCard:
         case Field::NewColumn: return blur();
         case Field::NewFile: { const std::string name = field(field_).text; blur(); return create_new_file(name); }
+        case Field::Link: return apply_link(std::string(field(field_).text));
         case Field::Commit: return commit(std::string(field(field_).text));
         case Field::Picker: return choose_picker_entry(picker_.selected());
         default: return;

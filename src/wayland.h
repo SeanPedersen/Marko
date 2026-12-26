@@ -60,6 +60,7 @@ public:
     void copy_text(std::string text);
     void copy(std::vector<ClipboardItem> items); // the same content in several formats
     std::string clipboard_text();
+    bool has_clipboard_text() const;
     std::string clipboard(std::string_view mime); // empty if it is not offered
 
 private:

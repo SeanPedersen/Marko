@@ -34,15 +34,15 @@ enum class Action : uint8_t {
     Sidebar, SidebarArea, SidebarEdge, TreeRow, TogglePin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
     NewBoard, BoardText, Card, CardText, CardLink, CardDetails, CloseCard, DeleteCard, NewCard, NewCardOnTop, NewColumn, CollapseColumn, DeleteColumn,
-    MenuItem, CloseMenu, StartCommit, Commit, Revert, CancelField,
+    SaveLink, MenuItem, CloseMenu, StartCommit, Commit, Revert, CancelField,
 };
 
 enum class Command : uint8_t {
     Bold, Italic, Strike, Code, Heading1, Heading2, Heading3, Bullet, Numbered, Task, Quote, CodeBlock, Table, Rule,
-    RowAbove, RowBelow, DeleteRow, ColumnLeft, ColumnRight, DeleteColumn, AlignLeft, AlignCenter, AlignRight, Count
+    RowAbove, RowBelow, DeleteRow, ColumnLeft, ColumnRight, DeleteColumn, AlignLeft, AlignCenter, AlignRight, Link, Count
 };
 
-enum class Field : uint8_t { None, Query, Replacement, Rename, Search, NewFile, Picker, Commit, NewCard, NewColumn, CardTitle, Count }; // which text field takes the keyboard
+enum class Field : uint8_t { None, Query, Replacement, Rename, Search, NewFile, Picker, Commit, NewCard, NewColumn, CardTitle, Link, Count }; // which text field takes the keyboard
 
 struct Hit { Action action = Action::None; uint32_t index = 0; Rect rect; std::string_view tip; }; // clickable area of the last frame
 
@@ -72,7 +72,7 @@ private:
     enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FolderRefresh, Search, GitStatus, Count };
     enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar, Card };
     static constexpr size_t kNone = SIZE_MAX;
-    struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; }; // separated: a line above it
+    struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; std::string_view shortcut = {}; }; // separated: a line above it
     struct Job { // an external program and what to do when it ends
         enum class Kind : uint8_t { Status, Commit, Revert, Paste } kind = Kind::Status;
         std::string directory;
@@ -134,7 +134,6 @@ private:
     void field_changed();
     void submit_field(bool shift);
     void cancel_field();
-    void copy_selection();
     void select_word(uint32_t offset);
 
     // app_find.cpp
@@ -191,6 +190,7 @@ private:
     void create_new_file(std::string name);
     void open_search();
     void close_search();
+    void search_for(const std::string &query);
     void search_changed();
     void continue_search();
     bool picking() const { return field_ == Field::Picker; }
@@ -212,6 +212,17 @@ private:
     void copy_file(const std::string &path, bool cut);
     void paste_files(const std::string &directory);
     void trash(const std::string &path);
+
+    // app_text_menu.cpp
+    std::string selected_text();
+    void copy_selection();
+    void cut_selection();
+    bool over_text(const Hit &hit, float x, float y) const;
+    void open_text_menu(const Hit &hit);
+    std::vector<MenuItem> link_items(size_t link);
+    void start_link();
+    void apply_link(const std::string &address);
+    void draw_link_window(Canvas &canvas);
 
     // app_board.cpp
     bool showing_board() const { return board_model_ && !board_as_text_; }
@@ -343,6 +354,7 @@ private:
     void draw_settings(Canvas &canvas);
     void draw_picker(Canvas &canvas);
     void draw_menu(Canvas &canvas);
+    void draw_menu_formats(Canvas &canvas, const Rect &row);
     void draw_commit(Canvas &canvas);
 
     static constexpr float kTitleBarHeight = 40, kHeaderHeight = 32, kToolbarHeight = 36, kPagePadding = 36, kResizeBorder = 6, kScrollbarWidth = 12;
@@ -371,6 +383,8 @@ private:
     Picker picker_;
     std::vector<MenuItem> menu_; // empty while no menu is open
     float menu_x_ = 0, menu_y_ = 0;
+    bool menu_formats_ = false; // with a row of buttons for the style of the selection
+    bool editing_link_ = false; // rather than adding one, while Field::Link is open
     Process process_;
     Job job_;                    // the one that is running
     std::vector<Job> jobs_;      // waiting

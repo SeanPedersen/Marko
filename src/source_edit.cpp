@@ -102,6 +102,11 @@ void tidy_markers(Edited &e) {
             changed = true;
             break;
         }
+        if (const size_t wiki = head().rfind("[["); wiki != std::string::npos && rest().starts_with("]]") && (head().ends_with("[[") || head().ends_with('|')) && !head().substr(wiki).contains('\n') && !head().substr(wiki).contains("]]")) {
+            e.source.erase(wiki, e.caret + 2 - wiki);
+            e.caret = wiki;
+            changed = true;
+        }
         if (const auto tail = link_tail(e.source, e.caret); tail.size() > 1 && head().ends_with("[")) {
             e.source.erase(e.caret - 1, tail.size() + 1);
             e.caret--;
@@ -197,6 +202,24 @@ std::string escape_for_cell(std::string_view text) {
     return out;
 }
 
+bool is_wiki_link(const Document &doc, const Span &s) { return s.link != kNoLink && doc.links[s.link].starts_with(kWikiScheme); }
+
+// An address that cannot end the link early.
+std::string safe_address(std::string_view address, bool in_cell) {
+    int depth = 0;
+    bool balanced = true;
+    for (const char ch : address) { depth += (ch == '(') - (ch == ')'); balanced &= depth >= 0; }
+    balanced &= depth == 0;
+    std::string out = address.starts_with("www.") ? "https://" : "";
+    for (const char ch : address) {
+        constexpr char kHex[] = "0123456789ABCDEF";
+        const bool unsafe = (unsigned char)ch <= ' ' || ch == '<' || ch == '>' || ch == '\\' || (in_cell && ch == '|') || (!balanced && (ch == '(' || ch == ')'));
+        if (unsafe) { out += '%'; out += kHex[(unsigned char)ch >> 4]; out += kHex[ch & 15]; }
+        else out += ch;
+    }
+    return out;
+}
+
 // Styles in nesting order, outermost first.
 constexpr std::array<std::pair<Style, std::string_view>, 4> kNesting{{{kBold, "**"}, {kItalic, "*"}, {kStrike, "~~"}, {kCode, "`"}}};
 
@@ -242,10 +265,22 @@ std::string emit(const std::vector<Piece> &pieces) {
             open.pop_back();
         }
     };
-    for (const Piece &p : pieces) {
+    uint16_t link = kNoLink, around_link = 0; // styles that continue before or after the link go around it
+    for (size_t at = 0; at < pieces.size(); at++) {
+        const Piece &p = pieces[at];
+        if (p.link != link) {
+            link = p.link;
+            uint16_t common = kBold | kItalic | kStrike;
+            size_t end = at;
+            for (; end < pieces.size() && pieces[end].link == link; end++) common &= pieces[end].style;
+            around_link = common & ((at ? pieces[at - 1].style : 0) | (end < pieces.size() ? pieces[end].style : 0));
+        }
         std::vector<std::pair<uint16_t, uint16_t>> wanted;
-        if (p.link != kNoLink) wanted.push_back({0, p.link});
-        for (const auto &[bit, m] : kNesting) if (p.style & bit) wanted.push_back({bit, 0});
+        if (p.link != kNoLink) {
+            for (const auto &[bit, m] : kNesting) if (around_link & bit) wanted.push_back({bit, 0});
+            wanted.push_back({0, p.link});
+        }
+        for (const auto &[bit, m] : kNesting) if (p.style & bit && !(p.link != kNoLink && around_link & bit)) wanted.push_back({bit, 0});
         size_t same = 0;
         while (same < open.size() && same < wanted.size() && open[same] == wanted[same]) same++;
         close_from(same);
@@ -260,13 +295,22 @@ std::string emit(const std::vector<Piece> &pieces) {
     return out;
 }
 
-// Rewrites one paragraph, heading or table cell so that `range` gains or loses `style`.
-bool restyle_unit(const EditContext &c, TextRange unit, TextRange range, Style style, bool add, Patches &out) {
+constexpr uint16_t kNewLink = kNoLink - 1;
+
+// Rewrites one paragraph, heading or table cell so that `range` gains or loses `style`, or becomes a link that ends with `new_tail`.
+bool restyle_unit(const EditContext &c, TextRange unit, TextRange range, uint16_t style, bool add, Patches &out, std::string_view new_tail = {}) {
     const Document &doc = c.doc;
     uint32_t begin = std::max(unit.begin, range.begin), end = std::min(unit.end, range.end);
     while (begin < end && doc.text[begin] == ' ') begin++;
     while (end > begin && doc.text[end - 1] == ' ') end--;
     if (begin >= end) return false;
+    for (const Span &s : doc.spans) { // [[links]] are styled as a whole; markers inside would change where they lead
+        if (s.begin >= end || s.end <= begin || !is_wiki_link(doc, s)) continue;
+        const auto link = link_in(doc, c.source, {s.begin, s.end});
+        if (!link || link->form != LinkSource::Form::Wiki || link->text_begin != source_after(doc, link->text.begin)) return false;
+        begin = std::min(begin, link->text.begin);
+        end = std::max(end, link->text.end);
+    }
     // Neighbouring styled text is rewritten too, because its markers may have to move.
     TextRange group{begin, end};
     for (const Span *s = span_after(doc, group.begin); s && s->begin >= unit.begin && is_styled(s); s = span_before(doc, group.begin)) {
@@ -286,6 +330,18 @@ bool restyle_unit(const EditContext &c, TextRange unit, TextRange range, Style s
         for (uint32_t at = std::max(m.text, group.begin); at < std::min(m.text + m.length, group.end);) {
             const Span *span = span_after(doc, at);
             if (!span) return false;
+            if (is_wiki_link(doc, *span)) {
+                const auto link = link_in(doc, c.source, {span->begin, span->end});
+                if (!link || link->text_begin != source_after(doc, link->text.begin)) return false;
+                if (at > link->text.begin && !pieces.empty() && last_source == link->end) { at = std::min(m.text + m.length, link->text.end); continue; } // the rest of one that is done
+                uint16_t outside = span->style;
+                if (at >= begin && at < end) outside = add ? outside | style : outside & ~style;
+                if (first_source == c.source.npos) first_source = link->begin;
+                pieces.push_back({.style = outside, .raw = std::string(c.source.substr(link->begin, link->end - link->begin))});
+                last_source = link->end;
+                at = std::min(m.text + m.length, link->text.end);
+                continue;
+            }
             uint32_t stop = std::min({m.text + m.length, group.end, span->end});
             if (at < begin) stop = std::min(stop, begin);
             else if (at < end) stop = std::min(stop, end);
@@ -298,6 +354,9 @@ bool restyle_unit(const EditContext &c, TextRange unit, TextRange range, Style s
                 while (close < c.source.size() && kStyleMarkers.contains(c.source[close])) close++;
                 p.tail = link_tail(c.source, close);
                 p.bracketed = p.tail == ">";
+            } else if (!new_tail.empty() && at >= begin && at < end) {
+                p.link = kNewLink;
+                p.tail = new_tail;
             }
             if (first_source == c.source.npos) first_source = from;
             else if (from > last_source) { // keep escapes and line breaks that sit between two pieces
@@ -575,16 +634,151 @@ EditResult erase_forward(const EditContext &c) {
 
 // ---- Styles ----
 
+uint16_t common_style(const Document &doc, TextRange range) {
+    uint16_t style = kBold | kItalic | kStrike | kCode;
+    bool any = false;
+    for (const Span &s : doc.spans) {
+        const uint32_t begin = std::max(s.begin, range.begin), end = std::min(s.end, range.end);
+        if (begin >= end || is_blank(doc.slice(begin, end))) continue;
+        style &= s.style;
+        any = true;
+    }
+    return any ? style : 0;
+}
+
+bool can_style(const Document &doc, TextRange range) {
+    if (doc.plain || doc.blocks.empty()) return false;
+    for (size_t i = block_at(doc, range.begin); i < doc.blocks.size() && doc.blocks[i].text_begin <= range.end; i++) if (can_merge(doc.blocks[i]) || doc.blocks[i].kind == BlockKind::Table) return true;
+    return false;
+}
+
+TextRange word_at(const Document &doc, uint32_t text) {
+    TextRange range{text, text};
+    const auto is_word = [&](uint32_t at) { const char ch = doc.text[at]; return (unsigned char)ch >= 0x80 || isalnum((unsigned char)ch) || ch == '_'; };
+    while (range.begin > 0 && is_word(range.begin - 1)) range.begin--;
+    while (range.end < doc.text.size() && is_word(range.end)) range.end++;
+    return range;
+}
+
+// ---- Links ----
+
+std::optional<LinkSource> link_in(const Document &doc, std::string_view source, TextRange range) {
+    const auto touches = [&](const Span &s) { return s.link != kNoLink && (range.empty() ? s.begin <= range.begin && s.end >= range.begin : s.begin < range.end && s.end > range.begin); };
+    const auto found = std::ranges::find_if(doc.spans, touches);
+    if (found == doc.spans.end() || doc.plain || doc.blocks[block_at(doc, found->begin)].html) return {};
+    auto first = found, last = found;
+    while (first != doc.spans.begin() && (first - 1)->link == found->link) --first;
+    while (last + 1 != doc.spans.end() && (last + 1)->link == found->link) ++last;
+    const auto inner_begin = source_after(doc, first->begin), inner_end = source_before(doc, last->end);
+    if (!inner_begin || !inner_end) return {};
+
+    using Form = LinkSource::Form;
+    const std::string &address = doc.links[found->link];
+    LinkSource out{.text = {first->begin, last->end}, .text_begin = *inner_begin, .text_end = *inner_end, .address = address};
+    while (out.text_begin > 0 && kStyleMarkers.contains(source[out.text_begin - 1])) out.text_begin--;
+    while (out.text_end < source.size() && kStyleMarkers.contains(source[out.text_end])) out.text_end++;
+    const auto before = source.substr(0, out.text_begin), after = source.substr(out.text_end);
+    if (address.starts_with(kWikiScheme)) {
+        out.form = Form::Wiki;
+        out.address = address.substr(kWikiScheme.size());
+        out.begin = before.rfind("[[");
+        if (out.begin == before.npos || !after.starts_with("]]")) return {};
+        out.end = out.text_end + 2;
+        out.address_begin = out.begin + 2;
+        out.address_end = before.ends_with("\\|") ? out.text_begin - 2 : before.ends_with('|') ? out.text_begin - 1 : out.text_end; // "\|" in tables
+        return out;
+    }
+    const std::string_view tail = link_tail(source, out.text_end), shown = doc.slice(out.text.begin, out.text.end);
+    if (before.ends_with('[') && tail.size() > 1) {
+        out.form = tail[1] == '(' ? Form::Inline : Form::Reference;
+        out.begin = out.text_begin - 1;
+        out.end = out.text_end + tail.size();
+        if (out.form == Form::Reference) return out;
+        size_t at = out.text_end + 2;
+        const size_t close = out.end - 1;
+        while (at < close && (source[at] == ' ' || source[at] == '\n')) at++;
+        out.address_begin = at;
+        if (at < close && source[at] == '<') at = std::min(source.find('>', at) + 1, close);
+        else for (int depth = 0; at < close && source[at] != ' ' && source[at] != '\n'; at++) { if (source[at] == '\\' && at + 1 < close) at++; depth += (source[at] == '(') - (source[at] == ')'); }
+        out.address_end = at;
+        return out;
+    }
+    if (address.ends_with(shown)) { // written out
+        out.form = before.ends_with('<') && after.starts_with('>') ? Form::Angle : Form::Bare;
+        out.begin = *inner_begin - (out.form == Form::Angle);
+        out.end = *inner_end + (out.form == Form::Angle);
+        out.text_begin = *inner_begin;
+        out.text_end = *inner_end;
+        return out;
+    }
+    if (!before.ends_with('[') || !after.starts_with(']')) return {};
+    out.form = Form::Reference;
+    out.begin = out.text_begin - 1;
+    out.end = out.text_end + 1;
+    return out;
+}
+
+namespace {
+
+// The paragraph, heading or table cell that holds all of `range`.
+std::optional<TextRange> unit_of(const Document &doc, TextRange range) {
+    if (doc.plain || doc.blocks.empty()) return {};
+    const size_t index = block_at(doc, range.begin);
+    const Block &b = doc.blocks[index];
+    if (index != block_at(doc, range.end)) return {};
+    if (can_merge(b)) return TextRange{b.text_begin, b.text_end};
+    const auto cell = cell_at(doc, range.begin);
+    if (!cell || cell != cell_at(doc, range.end) || doc.cells[*cell].last_span == doc.cells[*cell].first_span) return {};
+    return TextRange{doc.spans[doc.cells[*cell].first_span].begin, doc.spans[doc.cells[*cell].last_span - 1].end};
+}
+
+EditResult change_link(const EditContext &c, const LinkSource &link, std::string_view address, bool in_cell) {
+    using Form = LinkSource::Form;
+    if (address == link.address) return {};
+    const std::string tail = "](" + safe_address(address, in_cell) + ")";
+    Patches patches;
+    if (address.empty()) {
+        if (!link.can_remove()) return {};
+        patches = {{link.begin, link.text_begin, {}}, {link.text_end, link.end, {}}};
+    } else if (link.form == Form::Wiki && !address.contains("://") && !address.starts_with("mailto:")) {
+        if (address.find_first_of("[]|") != address.npos) return {};
+        patches = {{link.address_begin, link.address_end, std::string(address)}};
+    } else if (link.form == Form::Inline) patches = {{link.address_begin, link.address_end, safe_address(address, in_cell)}}; // keeps a title
+    else patches = {{link.begin, link.text_begin, "["}, {link.text_end, link.end, tail}};
+    return Edited{apply(c.source, patches), link.form == Form::Wiki ? link.begin : std::min(c.caret_source, link.text_begin)};
+}
+
+} // namespace
+
+bool can_link(const Document &doc, TextRange range) { return unit_of(doc, range).has_value(); }
+
+EditResult set_link(const EditContext &c, std::string_view address) {
+    while (address.starts_with(' ')) address.remove_prefix(1);
+    while (address.ends_with(' ')) address.remove_suffix(1);
+    const bool in_cell = cell_at(c.doc, c.caret).has_value();
+    if (const auto link = link_in(c.doc, c.source, c.selection)) return change_link(c, *link, address, in_cell);
+    const TextRange range = c.selection.empty() ? word_at(c.doc, c.caret) : c.selection;
+    const auto unit = unit_of(c.doc, range);
+    if (!unit || address.empty()) return {};
+    const std::string tail = "](" + safe_address(address, in_cell) + ")";
+    if (range.empty()) { // nothing to turn into a link: the address stands for itself
+        std::string text;
+        for (const char ch : address) { if (std::string_view("\\[]*_`~<>|").contains(ch)) text += '\\'; text += ch; }
+        return replace(c.source, c.caret_source, c.caret_source, "[" + text + tail);
+    }
+    Patches patches;
+    if (!restyle_unit(c, *unit, range, 0, true, patches, tail)) return {};
+    return Edited{apply(c.source, patches), c.caret_source};
+}
+
+// ---- Styles ----
+
 EditResult toggle_style(const EditContext &c, Style style) {
     const Document &doc = c.doc;
     if (doc.plain || doc.blocks.empty()) return {};
     TextRange range = c.selection;
-    if (range.empty()) { // without a selection, the word at the caret
-        const auto is_word = [&](uint32_t at) { const char ch = doc.text[at]; return (unsigned char)ch >= 0x80 || isalnum((unsigned char)ch) || ch == '_'; };
-        while (range.begin > 0 && is_word(range.begin - 1)) range.begin--;
-        while (range.end < doc.text.size() && is_word(range.end)) range.end++;
-        if (range.empty()) return {};
-    }
+    if (range.empty()) range = word_at(doc, range.begin); // without a selection, the word at the caret
+    if (range.empty()) return {};
     std::vector<TextRange> units;
     for (size_t i = block_at(doc, range.begin); i < doc.blocks.size() && doc.blocks[i].text_begin < range.end; i++) {
         const Block &b = doc.blocks[i];

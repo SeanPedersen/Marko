@@ -146,11 +146,11 @@ void App::draw_path(Canvas &canvas, const Rect &area) {
 void App::draw_toolbar(Canvas &canvas) {
     struct Item { Command command; std::string_view label; Face face = Face::Sans; };
     static constexpr Item kText[] = {
-        {Command::Bold, "B", Face::Bold}, {Command::Italic, "I", Face::Italic}, {Command::Strike, "S"}, {Command::Code, "<>", Face::Mono},
+        {Command::Bold, "B", Face::Bold}, {Command::Italic, "I", Face::Italic}, {Command::Strike, "S"}, {Command::Code, "<>", Face::Mono}, {Command::Link, "Link"},
         {Command::Heading1, "H1"}, {Command::Heading2, "H2"}, {Command::Heading3, "H3"}, {Command::Bullet, "List"}, {Command::Numbered, "1."}, {Command::Task, "Task"},
         {Command::Quote, "Quote"}, {Command::CodeBlock, "Code"}, {Command::Table, "Table"}, {Command::Rule, "Line"}};
     static constexpr Item kTable[] = {
-        {Command::Bold, "B", Face::Bold}, {Command::Italic, "I", Face::Italic}, {Command::Strike, "S"}, {Command::Code, "<>", Face::Mono},
+        {Command::Bold, "B", Face::Bold}, {Command::Italic, "I", Face::Italic}, {Command::Strike, "S"}, {Command::Code, "<>", Face::Mono}, {Command::Link, "Link"},
         {Command::RowAbove, "+ Row above"}, {Command::RowBelow, "+ Row below"}, {Command::DeleteRow, "Delete row"}, {Command::ColumnLeft, "+ Col left"}, {Command::ColumnRight, "+ Col right"},
         {Command::DeleteColumn, "Delete col"}, {Command::AlignLeft, "Left"}, {Command::AlignCenter, "Center"}, {Command::AlignRight, "Right"}};
     const float top = px(kTitleBarHeight + kHeaderHeight), height = px(kToolbarHeight), left = columns().text_x, right = content_right();
@@ -165,7 +165,7 @@ void App::draw_toolbar(Canvas &canvas) {
     for (const Item &item : in_table ? std::span<const Item>(kTable) : std::span<const Item>(kText)) {
         if (x + label_width(item.label, item.face, px(kUiTextSize)) + px(26) > right) break; // no room; the shortcut still works
         x = text_button(canvas, item.label, x, top + px(4), height - px(9), {.action = Action::Command, .index = (uint32_t)item.command}, active(item.command), item.face) + px(2);
-        if (item.command == Command::Code || item.command == Command::Heading3 || item.command == Command::DeleteRow || item.command == Command::DeleteColumn) x += px(10);
+        if (item.command == Command::Link || item.command == Command::Heading3 || item.command == Command::DeleteRow || item.command == Command::DeleteColumn) x += px(10);
     }
 }
 

@@ -36,6 +36,7 @@ void App::sync_document(bool follow_caret) {
 
 void App::document_changed() {
     laid_out_revision_ = editor_.revision;
+    if (field_ == Field::Link && !board_.open) field_ = Field::None; // its text may be gone
     board_model_ = editing() && !editor_.doc.plain ? parse_board(editor_.source()) : std::nullopt;
     if (!board_model_) forget_card();
     headings_.clear();
@@ -110,10 +111,10 @@ bool App::edit_key(const Event &e) {
             case 'z': return edited(shift ? text().redo() : text().undo());
             case 'y': return edited(text().redo());
             case 'v': paste(); return true;
-            case 'x': if (shift) { command(Command::Strike); return true; } copy_selection(); return edited(!text().selection().empty() && text().edit(erase_backward));
+            case 'x': if (shift) { command(Command::Strike); return true; } cut_selection(); return true;
             case 'b': if (!shift) return false; command(Command::Bold); return true;
             case 'i': if (!shift) return false; command(Command::Italic); return true;
-            case 'k': if (!shift) return false; command(Command::Code); return true;
+            case 'k': command(shift ? Command::Code : Command::Link); return true;
             default: break;
         }
     }
@@ -183,6 +184,7 @@ void App::command(Command command) {
     const auto index = (size_t)command;
     goal_x_ = -1;
     field_ = Field::None;
+    if (command == Command::Link) return start_link();
     if (command == Command::Table) text().edit(insert_table);
     else if (command == Command::Rule) text().edit(insert_rule);
     else if (command <= Command::Code) {
