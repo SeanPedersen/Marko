@@ -29,8 +29,7 @@ float App::draw_label(Canvas &canvas, std::string_view text, float x, float base
     const float start = x, limit = x + max_width - fonts_.advance(face, size, kEllipsis);
     const auto draw_char = [&](char32_t cp, float advance, float shift = 0) {
         const float left = std::floor(x + shift);
-        const Glyph &g = fonts_.glyph(face, size, cp, x + shift - left);
-        canvas.mask(g.mask, (int)left + g.offset_x, (int)std::lround(baseline) + g.offset_y, color);
+        fonts_.glyph(face, size, cp, x + shift - left).draw(canvas, (int)left, (int)std::lround(baseline), color);
         x += advance;
     };
     char32_t previous = 0;

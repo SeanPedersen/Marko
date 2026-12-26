@@ -133,6 +133,11 @@ void Pdf::link(const Rect &r, std::string_view address) {
     pages_.back().links += format("<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[%.2f %.2f %.2f %.2f]/A<</S/URI/URI(", r.x, height_ - r.y - r.h, r.x + r.w, height_ - r.y) + escaped(address) + ")>>>>";
 }
 
+size_t Pdf::add_bitmap(const Bitmap &bitmap) {
+    if (bitmap.argb.empty()) return 0;
+    return add_stream(format("/Type/XObject/Subtype/Image/Width %d/Height %d/BitsPerComponent 8/ColorSpace/DeviceRGB/DecodeParms<</Predictor 15/Colors 3/Columns %d>>", bitmap.w, bitmap.h, bitmap.w), filtered_rows(bitmap));
+}
+
 size_t Pdf::add_image(const std::string &path, const Rect &area) {
     if (const auto jpeg = read_jpeg(path))
         return add_stream(format("/Type/XObject/Subtype/Image/Width %d/Height %d/BitsPerComponent 8/ColorSpace/%s/Filter/DCTDecode", jpeg->width, jpeg->height, jpeg->channels == 1 ? "DeviceGray" : "DeviceRGB"), jpeg->data, false);
@@ -140,18 +145,19 @@ size_t Pdf::add_image(const std::string &path, const Rect &area) {
     const int most_wide = std::max(1, (int)std::lround(area.w / kPointsPerInch * kPrintDpi)), most_high = std::max(1, (int)std::lround(area.h / kPointsPerInch * kPrintDpi));
     if (!image_size(path, width, height)) return 0;
     if (is_vector_image(path) || width > most_wide || height > most_high) { width = most_wide; height = most_high; }
-    const Bitmap &bitmap = images_.get(path, width, height);
-    if (bitmap.argb.empty()) return 0;
-    const size_t object = add_stream(format("/Type/XObject/Subtype/Image/Width %d/Height %d/BitsPerComponent 8/ColorSpace/DeviceRGB/DecodeParms<</Predictor 15/Colors 3/Columns %d>>", width, height, width), filtered_rows(bitmap));
+    const size_t object = add_bitmap(images_.get(path, width, height));
     images_.clear();
     return object;
+}
+
+void Pdf::place_picture(size_t object, const Rect &r) {
+    if (object) pages_.back().content += format("q %.2f 0 0 %.2f %.2f %.2f cm/I%zu Do Q\n", r.w, -r.h, r.x, r.y + r.h, object);
 }
 
 void Pdf::image(const std::string &path, const Rect &r) {
     const std::string key = path + format("\n%.0fx%.0f", r.w, r.h);
     const auto known = pictures_.find(key);
-    const size_t object = known != pictures_.end() ? known->second : pictures_[key] = add_image(path, r);
-    if (object) pages_.back().content += format("q %.2f 0 0 %.2f %.2f %.2f cm/I%zu Do Q\n", r.w, -r.h, r.x, r.y + r.h, object);
+    place_picture(known != pictures_.end() ? known->second : pictures_[key] = add_image(path, r), r);
 }
 
 // ---- Text ----
@@ -160,6 +166,7 @@ void Pdf::begin_text(Face face, float size, Color color, float x, float baseline
     set_color(color);
     face_ = face;
     size_ = size;
+    baseline_ = baseline;
     pen_ = x;
     font_ = kNoFont;
     pages_.back().content += format("BT 1 0 0 -1 %.2f %.2f Tm\n", x, baseline);
@@ -180,6 +187,7 @@ void Pdf::letter(char32_t cp, float x) {
     const uint32_t glyph = fonts_.glyph_id(face_, cp);
     const auto [entry, is_new] = letter_index_.try_emplace((uint64_t)glyph << 32 | cp, (uint32_t)letters_.size());
     if (is_new) letters_.push_back({glyph, cp});
+    if (fonts_.has_pictures(glyph)) picture_glyphs_.push_back({glyph, x});
     const size_t index = entry->second;
     if (index / kLettersPerFont != font_) select_font(index / kLettersPerFont);
     std::string &out = pages_.back().content;
@@ -202,6 +210,16 @@ void Pdf::end_text() {
     if (in_array_) out += "]TJ\n";
     in_string_ = in_array_ = false;
     out += "ET\n";
+    const float pixels = size_ / kPointsPerInch * kPrintDpi;
+    for (const PlacedGlyph &placed : picture_glyphs_) {
+        const PictureGlyph picture = fonts_.picture(placed.glyph, pixels);
+        if (picture.png.empty()) continue;
+        const Rect &box = picture.box;
+        const auto [entry, is_new] = pictures_.try_emplace(format("glyph %u\n%.0f", placed.glyph, pixels));
+        if (is_new) entry->second = add_bitmap(decode_picture(picture.png, (int)std::lround(box.w * pixels), (int)std::lround(box.h * pixels)));
+        place_picture(entry->second, {placed.x + box.x * size_, baseline_ + box.y * size_, box.w * size_, box.h * size_});
+    }
+    picture_glyphs_.clear();
 }
 
 size_t Pdf::add_font(size_t first) {

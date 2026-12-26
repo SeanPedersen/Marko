@@ -5,6 +5,8 @@
 
 namespace {
 
+constexpr int kEmojiForText = 0; // the other font in the collection is for the interface
+
 std::vector<std::string> font_directories() {
     std::vector<std::string> directories{"/System/Library/Fonts", "/Library/Fonts"};
     if (const char *home = getenv("HOME")) directories.push_back(std::string(home) + "/Library/Fonts");
@@ -27,7 +29,7 @@ const SystemFonts &system_fonts() {
                   {{"Georgia Bold.ttf"}, {"Times New Roman Bold.ttf"}},
                   {{"Georgia Italic.ttf"}, {"Times New Roman Italic.ttf"}},
                   {{"Georgia Bold Italic.ttf"}, {"Times New Roman Bold Italic.ttf"}}},
-        .fallback = {{"Hiragino Sans GB.ttc"}, {"AppleSDGothicNeo.ttc"}, {"Arial Unicode.ttf"}, {"Apple Symbols.ttf"}, {"STIXTwoMath.otf"}},
+        .fallback = {{"Hiragino Sans GB.ttc"}, {"AppleSDGothicNeo.ttc"}, {"Arial Unicode.ttf"}, {"Apple Symbols.ttf"}, {"STIXTwoMath.otf"}, {"Apple Color Emoji.ttc", kEmojiForText}},
         .fallback_bold = {{"Hiragino Sans GB.ttc"}, {"AppleSDGothicNeo.ttc"}},
         .advice = "Helvetica and Arial are both missing"};
     return fonts;

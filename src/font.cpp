@@ -1,5 +1,6 @@
 // Font files are memory-mapped, so only the pages actually used occupy RAM.
 #include "font.h"
+#include "images.h"
 #include "platform/font_files.h"
 #include "platform/mapped_file.h"
 #include "text.h"
@@ -46,6 +47,7 @@ struct Fonts::File {
     stbtt_fontinfo info{};
     float unit_scale = 0; // pixels per font unit at size 1
     float ascent = 0, descent = 0;
+    size_t pictures = 0; // where the table of picture glyphs starts, 0 if there is none
 
     static std::unique_ptr<File> open(const std::string &path, int index, Style style) {
         auto file = std::make_unique<File>();
@@ -61,6 +63,7 @@ struct Fonts::File {
         file->unit_scale = stbtt_ScaleForMappingEmToPixels(&file->info, 1.0f);
         file->ascent = ascent * file->unit_scale;
         file->descent = -descent * file->unit_scale;
+        file->pictures = stbtt__find_table(file->info.data, (stbtt_uint32)offset, "sbix");
         return file;
     }
 };
@@ -194,7 +197,8 @@ float Fonts::baseline(Face face, float size, float line_height) const {
     return (line_height - (f.ascent + f.descent) * size) / 2 + f.ascent * size;
 }
 
-uint8_t *Fonts::allocate_mask(size_t bytes) {
+uint8_t *Fonts::allocate_pixels(size_t bytes) {
+    bytes = (bytes + alignof(uint32_t) - 1) / alignof(uint32_t) * alignof(uint32_t);
     if (bytes > kGlyphBlockBytes) {
         glyph_blocks_.insert(glyph_blocks_.begin(), std::make_unique_for_overwrite<uint8_t[]>(bytes));
         return glyph_blocks_.front().get();
@@ -208,10 +212,33 @@ uint8_t *Fonts::allocate_mask(size_t bytes) {
     return data;
 }
 
+void Glyph::draw(Canvas &canvas, int x, int baseline, Color color) const {
+    if (picture.empty()) canvas.mask(mask, x + offset_x, baseline + offset_y, color);
+    else canvas.image(picture, mask.w, mask.h, x + offset_x, baseline + offset_y);
+}
+
+bool Fonts::has_pictures(uint32_t glyph_id) const { return files_[glyph_id >> 16]->pictures != 0; }
+
+PictureGlyph Fonts::picture(uint32_t glyph_id, float size) const {
+    if (!has_pictures(glyph_id)) return {};
+    const File &file = *files_[glyph_id >> 16];
+    return find_picture_glyph({file.mapped.data(), file.mapped.size()}, file.pictures, glyph_id & 0xFFFF, (uint32_t)file.info.numGlyphs, size);
+}
+
+Glyph Fonts::draw_picture(const PictureGlyph &picture, float size) {
+    const Rect &box = picture.box;
+    const Bitmap bitmap = decode_picture(picture.png, (int)std::lround(box.w * size), (int)std::lround(box.h * size));
+    if (bitmap.argb.empty()) return {};
+    auto *pixels = reinterpret_cast<uint32_t *>(allocate_pixels(bitmap.argb.size() * sizeof(uint32_t)));
+    std::ranges::copy(bitmap.argb, pixels);
+    return {.mask = {nullptr, bitmap.w, bitmap.h}, .picture = {pixels, bitmap.argb.size()}, .offset_x = (int)std::lround(box.x * size), .offset_y = (int)std::lround(box.y * size)};
+}
+
 const Glyph &Fonts::glyph(Face face, float size, char32_t cp, float x_fraction) {
     const Resolved r = resolve(face, cp);
     const auto size_key = (uint64_t)std::lround(size * kSizeSteps);
-    const auto step = (uint64_t)std::clamp((int)(x_fraction * kSubpixelSteps), 0, kSubpixelSteps - 1);
+    const File &file = *files_[r.file];
+    const uint64_t step = file.pictures ? 0 : (uint64_t)std::clamp((int)(x_fraction * kSubpixelSteps), 0, kSubpixelSteps - 1);
     const uint64_t key = (uint64_t)r.file << 40 | (uint64_t)r.glyph << 24 | size_key << 4 | step;
     if (const auto it = glyphs_.find(key); it != glyphs_.end()) return it->second;
 
@@ -220,14 +247,14 @@ const Glyph &Fonts::glyph(Face face, float size, char32_t cp, float x_fraction) 
         glyph_blocks_.clear();
         glyph_block_used_ = 0;
     }
-    const File &file = *files_[r.file];
+    if (const PictureGlyph found = picture((uint32_t)r.file << 16 | r.glyph, size); !found.png.empty()) return glyphs_[key] = draw_picture(found, size);
     const float scale = file.unit_scale * size_key / kSizeSteps, shift = (float)step / kSubpixelSteps;
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     stbtt_GetGlyphBitmapBoxSubpixel(&file.info, r.glyph, scale, scale, shift, 0, &x0, &y0, &x1, &y1);
     Glyph g{.offset_x = x0, .offset_y = y0};
     if (x1 > x0 && y1 > y0) {
         const int w = x1 - x0, h = y1 - y0;
-        uint8_t *data = allocate_mask((size_t)w * h);
+        uint8_t *data = allocate_pixels((size_t)w * h);
         stbtt_MakeGlyphBitmapSubpixel(&file.info, data, w, h, w, scale, scale, shift, 0, r.glyph);
         g.mask = {data, w, h};
     }

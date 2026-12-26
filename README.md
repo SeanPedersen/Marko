@@ -121,7 +121,8 @@ Only when a card gets details is the file converted to Marko's format, which has
 
 ## Limits
 
-- No input methods (Chinese, Japanese or Korean typing), colour emoji, text inside SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
+- No input methods (Chinese, Japanese or Korean typing), text inside SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
+- Colour emoji on macOS only; those made of several, such as flags, families and skin tones, show as their parts
 - On Linux, Wayland only
 - Git needs the `git` command; pull is left to it, and so is setting up where a branch is pushed to
 - Files that are not UTF-8 or UTF-16, or that mix line endings, open read-only, because saving could damage them
@@ -144,7 +145,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `layout` | line breaking and positions |
 | `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
 | `file_store`, `paths`, `text` | atomic saving, paths on every system, encodings |
-| `canvas`, `font`, `images`, `theme` | pixels, glyph cache, pictures, colours |
+| `canvas`, `font`, `picture_glyphs`, `images`, `theme` | pixels, glyph cache, emoji, pictures, colours |
 | `keys` | the keys marko knows, and what they are called |
 | `platform/*.h` | everything that differs between systems: window, files, watching, programs, print dialog, fonts |
 | `platform/linux`, `windows`, `macos` | one implementation for each system; `platform/posix` is shared by Linux and macOS |

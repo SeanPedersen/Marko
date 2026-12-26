@@ -127,6 +127,12 @@ Bitmap draw_svg(const std::string &path, int w, int h) {
 
 } // namespace
 
+Bitmap decode_picture(std::span<const uint8_t> encoded, int w, int h) {
+    int sw = 0, sh = 0, channels = 0;
+    const std::unique_ptr<uint8_t, void (*)(void *)> rgba(stbi_load_from_memory(encoded.data(), (int)encoded.size(), &sw, &sh, &channels, 4), stbi_image_free);
+    return rgba && w > 0 && h > 0 ? resample(rgba.get(), sw, sh, w, h) : Bitmap{};
+}
+
 bool image_size(const std::string &path, int &w, int &h) {
     int channels = 0;
     if (stbi_info(path.c_str(), &w, &h, &channels) != 0) return w > 0 && h > 0;

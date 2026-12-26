@@ -28,13 +28,16 @@ public:
 
 private:
     struct Letter { uint32_t glyph = 0; char32_t cp = 0; };
+    struct PlacedGlyph { uint32_t glyph = 0; float x = 0; };
     struct Page { std::string content, links; };
 
     size_t add(std::string object); // returns its number
     size_t add_stream(std::string_view entries, std::string_view data, bool compress = true);
     size_t reserve() { objects_.emplace_back(); return objects_.size(); }
+    size_t add_bitmap(const Bitmap &bitmap);
     size_t add_image(const std::string &path, const Rect &area);
     size_t add_font(size_t first_letter);
+    void place_picture(size_t object, const Rect &area);
     void set_color(Color color);
     void select_font(size_t font);
 
@@ -48,7 +51,8 @@ private:
     std::map<std::string, size_t> pictures_; // path and size -> object
 
     Face face_ = Face::Sans;
-    float size_ = 0, pen_ = 0; // of the current piece of text; `pen_` is where a viewer would go on
+    std::vector<PlacedGlyph> picture_glyphs_; // of the current piece of text, drawn after it
+    float baseline_ = 0, size_ = 0, pen_ = 0; // of the current piece of text; `pen_` is where a viewer would go on
     size_t font_ = 0;
     bool in_array_ = false, in_string_ = false;
 };

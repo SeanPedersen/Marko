@@ -111,8 +111,7 @@ void App::draw_run(Canvas &canvas, const TextView &view, const Run &run) {
         const float advance = char_advance(fonts_, run.face, run.size, d.cp, previous);
         if (d.cp > ' ' && advance > 0) {
             const float at_x = pen + kerning_shift(fonts_, run.face, run.size, d.cp, previous), left = std::floor(at_x);
-            const Glyph &g = fonts_.glyph(run.face, run.size, d.cp, at_x - left);
-            canvas.mask(g.mask, (int)left + g.offset_x, (int)baseline + g.offset_y, color);
+            fonts_.glyph(run.face, run.size, d.cp, at_x - left).draw(canvas, (int)left, (int)baseline, color);
         }
         pen += advance;
         previous = d.cp;

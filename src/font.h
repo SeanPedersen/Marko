@@ -1,6 +1,7 @@
 // System font discovery, per-character fallback, metrics and a bounded glyph cache.
 #pragma once
 #include "canvas.h"
+#include "picture_glyphs.h"
 
 #include <array>
 #include <memory>
@@ -16,7 +17,10 @@ enum class Typeface : uint8_t { Sans, Serif, Mono, Count }; // what a document i
 
 struct Glyph {
     Mask mask;
+    std::span<const uint32_t> picture; // instead of the mask's coverage, for characters with colours of their own
     int offset_x = 0, offset_y = 0; // from the pen position on the baseline
+
+    void draw(Canvas &canvas, int x, int baseline, Color color) const;
 };
 
 struct GlyphOutline { // in units of the text size, y grows upwards
@@ -37,6 +41,8 @@ public:
     const Glyph &glyph(Face face, float size, char32_t cp, float x_fraction);
     uint32_t glyph_id(Face face, char32_t cp); // the same shape has the same one
     const GlyphOutline &outline(uint32_t glyph_id);
+    bool has_pictures(uint32_t glyph_id) const; // whether its font consists of pictures
+    PictureGlyph picture(uint32_t glyph_id, float size) const; // without a PNG for ordinary characters
     void forget_outlines() { outlines_.clear(); }
     float baseline(Face face, float size, float line_height) const; // centers the font in a line box
 
@@ -50,6 +56,7 @@ private:
     bool load_face(size_t face);
     Resolved resolve(Face face, char32_t cp);
     Resolved find(Face face, char32_t cp) const;
+    Glyph draw_picture(const PictureGlyph &picture, float size);
     int kerning(Face face, char32_t left, char32_t right);
 
     FileIndex index_;
@@ -65,5 +72,5 @@ private:
     std::unordered_map<uint32_t, GlyphOutline> outlines_; // only while printing
     std::vector<std::unique_ptr<uint8_t[]>> glyph_blocks_;
     size_t glyph_block_used_ = 0;
-    uint8_t *allocate_mask(size_t bytes);
+    uint8_t *allocate_pixels(size_t bytes); // aligned for 32-bit pixels
 };
