@@ -95,8 +95,8 @@ App::Columns App::columns() const {
     const float unit = scale_ * settings().zoom, padding = px(kPagePadding), window = (float)width_;
     const bool outlined = settings().outline_open && !headings_.empty() && content_right() - content_left() >= px(kMinWidthForOutline);
     const float outline = outlined ? px(kOutlineWidth + kOutlineGap) : 0, sidebar = sidebar_width() > 0 ? sidebar_width() + px(kSidebarGap) : 0;
-    const float left = std::max(padding + (settings().outline_right ? 0 : outline), settings().sidebar_right ? 0 : sidebar);
-    const float right = window - std::max(padding + (settings().outline_right ? outline : 0), settings().sidebar_right ? sidebar : 0);
+    const float left = std::max(padding, settings().sidebar_right ? 0 : sidebar) + (settings().outline_right ? 0 : outline);
+    const float right = window - std::max(padding, settings().sidebar_right ? sidebar : 0) - (settings().outline_right ? outline : 0);
     Columns c;
     c.text_width = std::floor(std::max(std::min(right - left, column_limit(settings().column_width) * unit), px(kMinColumn)));
     c.text_x = std::round(std::max(left, std::min((window - c.text_width) / 2, right - c.text_width)));
