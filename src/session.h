@@ -1,6 +1,7 @@
 // What marko remembers between runs: settings, recent files, and the folder and tabs of the last window.
 #pragma once
 #include "font.h"
+#include "platform/window_size.h"
 
 #include <cstdint>
 #include <functional>
@@ -28,6 +29,7 @@ struct SavedTab { std::string path; uint64_t caret = 0; float scroll = 0; };
 
 struct Session {
     Settings settings;
+    WindowSize window;
     std::string folder;
     std::vector<SavedTab> tabs;
     uint32_t active_tab = 0;

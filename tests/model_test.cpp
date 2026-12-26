@@ -104,6 +104,9 @@ void test_session(const std::string &root) {
     check(format_session(parse_session(format_session(s))) == format_session(s), "session round trip");
     check(parse_session(format_session(s)).tabs[0].path == "/a\tb.md", "tab in a file name");
     check(parse_session("zoom\t999999999\ntypeface\t77\nnonsense\ntab\tx").settings.zoom == kMaxZoom, "damaged session");
+    s.window = {.width = 900, .height = 650, .maximized = true};
+    check(parse_session(format_session(s)).window == s.window, "window size round trip");
+    check(parse_session("window-width\t-5\nwindow-height\tx").window == WindowSize{.width = kMinLogicalWidth}, "damaged window size");
     SessionStore first, second;
     first.load(root + "/state/session"); second.load(root + "/state/session");
     first.change([](Session &x) { touch_recent(x.recent_files, "/one", 9); }); second.change([](Session &x) { touch_recent(x.recent_files, "/two", 9); });

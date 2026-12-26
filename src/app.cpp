@@ -29,8 +29,12 @@ float column_limit(ColumnWidth width) {
 
 // ---- Lifecycle ----
 
+const WindowSize &App::load_session() {
+    store_.load(join_path(state_directory(), "session"));
+    return store_.data().window;
+}
+
 bool App::start(const std::string &path, std::string &error) {
-    if (window_) store_.load(join_path(state_directory(), "session"));
     if (settings().typeface == Typeface::Serif) fonts_.load_serif();
     if (path.empty()) {
         keeps_session_ = true;
@@ -54,6 +58,7 @@ bool App::start(const std::string &path, std::string &error) {
 void App::finish() {
     finish_all_jobs();
     remember_session();
+    remember_window_size();
     store_.flush();
 }
 

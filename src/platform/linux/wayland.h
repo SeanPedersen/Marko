@@ -15,7 +15,7 @@ class WaylandWindow final : public Window {
 public:
     ~WaylandWindow() override;
 
-    bool open(const std::string &title, int logical_w, int logical_h, std::string &error) override;
+    bool open(const std::string &title, const WindowSize &size, std::string &error) override;
     bool wait(int timeout_ms, std::span<Waitable> others) override;
     bool next_event(Event &out) override;
 
@@ -27,6 +27,7 @@ public:
     int height() const override { return pixels(logical_h_); }
     float scale() const override { return scale120_ / 120.0f; }
     bool maximized() const override { return maximized_; }
+    WindowSize size_to_restore() const override { return {.width = floating_w_, .height = floating_h_, .maximized = maximized_}; }
 
     void set_title(const std::string &title) override;
     void set_cursor(Cursor cursor) override;
@@ -87,6 +88,7 @@ private:
     uint32_t sync_callback_ = 0, frame_callback_ = 0;
 
     int logical_w_ = 0, logical_h_ = 0, pending_w_ = 0, pending_h_ = 0;
+    int floating_w_ = 0, floating_h_ = 0; // the size while not maximized
     int scale120_ = 120;
     bool configured_ = false, frame_pending_ = false, maximized_ = false, pending_maximized_ = false, geometry_dirty_ = true;
     std::array<Buffer, 2> buffers_{};

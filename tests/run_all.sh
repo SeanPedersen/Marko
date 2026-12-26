@@ -19,10 +19,11 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/print" print_window_test.py; echo "exit $?"; } >"$out/print.log" 2>&1 &
 { tests/window_test.sh "$out/toolbar" toolbar_window_test.py; echo "exit $?"; } >"$out/toolbar.log" 2>&1 &
 { tests/window_test.sh "$out/textmenu" text_menu_window_test.py; echo "exit $?"; } >"$out/textmenu.log" 2>&1 &
+{ tests/window_test.sh "$out/size" window_size_test.py; echo "exit $?"; } >"$out/size.log" 2>&1 &
 { tests/window_test.sh "$out/editor" edit_window_test.py; echo "exit $?"; } >"$out/editor.log" 2>&1 &
 wait
 status=0
-for name in keymap model kanban edit reader editor folder menus board boardfile pins links textmenu toolbar print; do
+for name in keymap model kanban edit reader editor folder menus board boardfile pins links textmenu toolbar print size; do
     if grep -qax 'exit 0' "$out/$name.log"; then echo "ok   $name"; else echo "FAIL $name, see $out/$name.log"; status=1; fi
 done
 exit $status

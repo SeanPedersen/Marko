@@ -3,6 +3,7 @@
 #include "../canvas.h"
 #include "../keys.h"
 #include "wait.h"
+#include "window_size.h"
 
 #include <functional>
 #include <memory>
@@ -20,7 +21,6 @@ enum MouseButton : uint32_t { kLeftButton = 0x110, kRightButton, kMiddleButton, 
 
 inline constexpr float kWheelStep = 15; // Scroll events report this much per wheel notch
 inline constexpr float kTouchpadSpeed = 1.8f; // pixels scrolled per unit that a smooth device reports
-inline constexpr int kMinLogicalWidth = 420, kMinLogicalHeight = 280;
 
 struct Event {
     enum class Kind : uint8_t { Resize, Close, Key, PointerMove, PointerLeave, PointerDown, PointerUp, Scroll, FocusGained, FocusLost, OpenFile } kind;
@@ -50,7 +50,7 @@ public:
     Window &operator=(const Window &) = delete;
     virtual ~Window() = default;
 
-    virtual bool open(const std::string &title, int logical_w, int logical_h, std::string &error) = 0;
+    virtual bool open(const std::string &title, const WindowSize &size, std::string &error) = 0;
     void set_callbacks(WindowCallbacks callbacks) { callbacks_ = std::move(callbacks); }
     // Waits for input or one of `others` and queues events. False when the connection to the desktop is lost.
     virtual bool wait(int timeout_ms, std::span<Waitable> others) = 0;
@@ -64,6 +64,7 @@ public:
     virtual int height() const = 0;
     virtual float scale() const = 0;
     virtual bool maximized() const = 0;
+    virtual WindowSize size_to_restore() const = 0; // what `open` needs to bring the window back as it is
     virtual float system_buttons_width() const { return 0; } // logical pixels at the left of the title bar; 0: marko draws the buttons and resizes at the edges itself
 
     virtual void set_title(const std::string &title) = 0;

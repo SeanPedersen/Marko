@@ -47,6 +47,9 @@ std::string format_session(const Session &s) {
     line("column-width", std::to_string((int)s.settings.column_width));
     line("typeface", std::to_string((int)s.settings.typeface));
     line("text-size", std::to_string(s.settings.text_size));
+    line("window-width", std::to_string(s.window.width));
+    line("window-height", std::to_string(s.window.height));
+    line("window-maximized", std::to_string(s.window.maximized));
     line("folder", s.folder);
     line("active-tab", std::to_string(s.active_tab));
     for (const SavedTab &tab : s.tabs) line("tab", std::to_string(tab.caret) + '\t' + thousandths(tab.scroll) + '\t' + tab.path);
@@ -79,6 +82,9 @@ Session parse_session(std::string_view text) {
         else if (key == "column-width") settings.column_width = parse_enum<ColumnWidth>(value);
         else if (key == "typeface") settings.typeface = parse_enum<Typeface>(value);
         else if (key == "text-size") { const auto size = parse_number<uint32_t>(value, 0); settings.text_size = size ? std::clamp(size, kMinTextSize, kMaxTextSize) : 0; }
+        else if (key == "window-width") s.window.width = std::clamp(parse_number(value, s.window.width), kMinLogicalWidth, kMaxLogicalSide);
+        else if (key == "window-height") s.window.height = std::clamp(parse_number(value, s.window.height), kMinLogicalHeight, kMaxLogicalSide);
+        else if (key == "window-maximized") s.window.maximized = value == "1";
         else if (key == "folder") s.folder = value;
         else if (key == "active-tab") s.active_tab = parse_number<uint32_t>(value, 0);
         else if (key == "tab") {

@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <deque>
 #include <utility>
 #include <vector>
@@ -119,7 +120,7 @@ class MacWindow final : public Window {
 public:
     ~MacWindow() override;
 
-    bool open(const std::string &title, int logical_w, int logical_h, std::string &error) override;
+    bool open(const std::string &title, const WindowSize &size, std::string &error) override;
     bool wait(int timeout_ms, std::span<Waitable> others) override;
     bool next_event(Event &out) override;
 
@@ -131,6 +132,7 @@ public:
     int height() const override { return height_; }
     float scale() const override { return (float)window_.backingScaleFactor; }
     bool maximized() const override { return window_.zoomed || (window_.styleMask & NSWindowStyleMaskFullScreen) != 0; }
+    WindowSize size_to_restore() const override;
     float system_buttons_width() const override { return kButtonsWidth; }
 
     void set_title(const std::string &title) override { window_.title = text_of(title); }
@@ -152,6 +154,7 @@ public:
     void push_pointer(Event::Kind kind, NSEvent *event, uint32_t button = 0);
     void push_scroll(NSEvent *event);
     void size_changed();
+    void remember_floating_size() { if (!maximized()) floating_size_ = view_.frame.size; }
     void show_cursor() const { [system_cursor(cursor_) set]; }
     bool quit() { return in_wait_ && callbacks_.quit && callbacks_.quit(); }
 
@@ -170,6 +173,7 @@ private:
     NSEvent *last_press_ = nil; // moving the window continues from it
     std::deque<Event> events_;
     int width_ = 0, height_ = 0;
+    NSSize floating_size_ = NSZeroSize; // from before the window was maximized
     Cursor cursor_ = Cursor::Default;
     bool in_wait_ = false, starts_move_ = false, shown_ = false;
 
@@ -290,6 +294,11 @@ private:
     self.owner->push({.kind = Event::Kind::Close});
     return NO;
 }
+- (BOOL)windowShouldZoom:(NSWindow *)window toFrame:(NSRect)frame {
+    self.owner->remember_floating_size();
+    return YES;
+}
+- (void)windowWillEnterFullScreen:(NSNotification *)notification { self.owner->remember_floating_size(); }
 - (void)windowDidBecomeKey:(NSNotification *)notification { self.owner->push({.kind = Event::Kind::FocusGained}); }
 - (void)windowDidResignKey:(NSNotification *)notification { self.owner->push({.kind = Event::Kind::FocusLost}); }
 
@@ -317,7 +326,7 @@ MacWindow::~MacWindow() {
     if (queue_ >= 0) close(queue_);
 }
 
-bool MacWindow::open(const std::string &title, int logical_w, int logical_h, std::string &error) {
+bool MacWindow::open(const std::string &title, const WindowSize &size, std::string &error) {
     @autoreleasepool {
         [NSUserDefaults.standardUserDefaults registerDefaults:@{@"ApplePressAndHoldEnabled": @NO}]; // holding a key repeats it
         [NSApplication sharedApplication];
@@ -328,7 +337,9 @@ bool MacWindow::open(const std::string &title, int logical_w, int logical_h, std
         add_menus();
 
         const NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView;
-        window_ = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, logical_w, logical_h) styleMask:style backing:NSBackingStoreBuffered defer:NO];
+        const NSSize free = NSScreen.mainScreen ? NSScreen.mainScreen.visibleFrame.size : NSMakeSize(size.width, size.height); // the last screen may have been larger
+        const NSRect content = NSMakeRect(0, 0, std::min<CGFloat>(size.width, free.width), std::min<CGFloat>(size.height, free.height));
+        window_ = [[NSWindow alloc] initWithContentRect:content styleMask:style backing:NSBackingStoreBuffered defer:NO];
         if (!window_) { error = "cannot open a window"; return false; }
         window_.colorSpace = NSColorSpace.sRGBColorSpace; // as the frames; otherwise this process converts colors, with megabytes of tables
         window_.releasedWhenClosed = NO;
@@ -339,13 +350,15 @@ bool MacWindow::open(const std::string &title, int logical_w, int logical_h, std
         window_.contentMinSize = NSMakeSize(kMinLogicalWidth, kMinLogicalHeight);
         window_.delegate = delegate_;
         [window_ center];
-        view_ = [[MarkoView alloc] initWithFrame:NSMakeRect(0, 0, logical_w, logical_h)];
+        view_ = [[MarkoView alloc] initWithFrame:content];
         view_.owner = this;
         view_.wantsLayer = YES;
         view_.layer.opaque = YES;
         window_.contentView = view_;
         [window_ makeFirstResponder:view_];
         set_title(title);
+        floating_size_ = content.size;
+        if (size.maximized) [window_ zoom:nil];
         size_changed();
 
         queue_ = kqueue();
@@ -418,6 +431,12 @@ void MacWindow::size_changed() {
     if (!in_wait_ || !window_.inLiveResize || !callbacks_.run_once) return;
     frame_pending_ = false; // AppKit keeps control until the button is released
     callbacks_.run_once();
+}
+
+WindowSize MacWindow::size_to_restore() const {
+    const bool is_maximized = maximized();
+    const NSSize size = is_maximized ? floating_size_ : view_.frame.size;
+    return {.width = (int)std::lround(size.width), .height = (int)std::lround(size.height), .maximized = is_maximized};
 }
 
 NSPoint MacWindow::position_of(NSEvent *event) const {

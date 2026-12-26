@@ -51,6 +51,7 @@ class App {
 public:
     App(Fonts &fonts, Window *window) : fonts_(fonts), window_(window) {} // window is null when rendering off-screen
 
+    const WindowSize &load_session(); // before the window opens, which needs the size
     bool start(const std::string &path, std::string &error); // a file, a folder, or empty for the last session
     void finish();                                           // before the program ends
     void resize(int width, int height, float scale);
@@ -174,6 +175,7 @@ private:
     void update_watch();
     void restore_session(bool show_sidebar);
     void remember_session();
+    void remember_window_size();
     std::string tab_title(const Tab &tab) const;
 
     // app_files.cpp: the sidebar and choosing what to open

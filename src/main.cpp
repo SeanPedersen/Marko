@@ -11,7 +11,6 @@
 
 namespace {
 
-constexpr int kInitialWidth = 1280, kInitialHeight = 760;
 constexpr const char *kUsage =
     "usage:\n"
     "       marko             continue where you left off\n"
@@ -35,7 +34,7 @@ int run_window(Fonts &fonts, const std::string &path) {
     const std::unique_ptr<Window> window = make_window();
     App app(fonts, window.get());
     std::string error;
-    if (!window->open("marko", kInitialWidth, kInitialHeight, error)) return fail(error);
+    if (!window->open("marko", app.load_session(), error)) return fail(error);
     app.resize(window->width(), window->height(), window->scale());
     if (!app.start(path, error)) return fail(error);
     const auto handle_events = [&] { for (Event event; window->next_event(event);) app.handle(event); };

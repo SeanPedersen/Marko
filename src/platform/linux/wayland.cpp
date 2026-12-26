@@ -206,7 +206,7 @@ uint32_t WaylandWindow::bind(const Global &global, const char *interface, uint32
     return id;
 }
 
-bool WaylandWindow::open(const std::string &title, int logical_w, int logical_h, std::string &error) {
+bool WaylandWindow::open(const std::string &title, const WindowSize &size, std::string &error) {
     const char *display = getenv("WAYLAND_DISPLAY"), *runtime = getenv("XDG_RUNTIME_DIR");
     std::string path = display && *display ? display : "wayland-0";
     if (path[0] != '/') path = std::string(runtime ? runtime : "") + "/" + path;
@@ -221,8 +221,8 @@ bool WaylandWindow::open(const std::string &title, int logical_w, int logical_h,
     }
     signal(SIGPIPE, SIG_IGN); // clipboard readers may close early
 
-    logical_w_ = logical_w;
-    logical_h_ = logical_h;
+    logical_w_ = floating_w_ = size.width;
+    logical_h_ = floating_h_ = size.height;
     registry_ = new_id();
     send(Message(kDisplay, req::kGetRegistry).u32(registry_));
     if (!roundtrip()) { error = fatal_; return false; }
@@ -247,6 +247,7 @@ bool WaylandWindow::open(const std::string &title, int logical_w, int logical_h,
     send(Message(xdg_surface_, req::kGetToplevel).u32(toplevel_));
     send(Message(toplevel_, req::kSetAppId).str("marko"));
     send(Message(toplevel_, req::kSetMinSize).i32(kMinLogicalWidth).i32(kMinLogicalHeight));
+    if (size.maximized) send(Message(toplevel_, req::kSetMaximized));
     set_title(title);
     if (seat_) {
         data_manager_ = bind(data_global_, "wl_data_device_manager", 3);
@@ -342,11 +343,15 @@ void WaylandWindow::dispatch(uint32_t object, uint32_t opcode, Reader args) {
 
 void WaylandWindow::apply_configure(uint32_t serial) {
     send(Message(xdg_surface_, req::kAckConfigure).u32(serial));
-    const int w = pending_w_ > 0 ? pending_w_ : logical_w_, h = pending_h_ > 0 ? pending_h_ : logical_h_;
+    const int w = pending_w_ > 0 ? pending_w_ : floating_w_, h = pending_h_ > 0 ? pending_h_ : floating_h_; // 0: the window decides
     const bool changed = !configured_ || w != logical_w_ || h != logical_h_ || pending_maximized_ != maximized_;
     logical_w_ = w;
     logical_h_ = h;
     maximized_ = pending_maximized_;
+    if (!maximized_) {
+        floating_w_ = w;
+        floating_h_ = h;
+    }
     configured_ = true;
     geometry_dirty_ = true;
     if (changed) push_resize();

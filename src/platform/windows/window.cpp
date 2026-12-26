@@ -4,6 +4,7 @@
 #include "win.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <deque>
 #include <utility>
@@ -124,7 +125,7 @@ public:
         release_buffer();
     }
 
-    bool open(const std::string &title, int logical_w, int logical_h, std::string &error) override;
+    bool open(const std::string &title, const WindowSize &size, std::string &error) override;
     bool wait(int timeout_ms, std::span<Waitable> others) override;
     bool next_event(Event &out) override;
 
@@ -135,7 +136,8 @@ public:
     int width() const override { return width_; }
     int height() const override { return height_; }
     float scale() const override { return (float)GetDpiForWindow(window_) / kUsualDpi; }
-    bool maximized() const override { return IsZoomed(window_); }
+    bool maximized() const override { return shown_ ? IsZoomed(window_) : opens_maximized_; }
+    WindowSize size_to_restore() const override;
 
     void set_title(const std::string &title) override { SetWindowTextW(window_, wide(title).c_str()); }
     void set_cursor(Cursor cursor) override { if (cursor != cursor_) SetCursor(LoadCursorW(nullptr, cursor_name(cursor_ = cursor))); }
@@ -169,7 +171,7 @@ private:
     int width_ = 0, height_ = 0;
     Cursor cursor_ = Cursor::Default;
     WPARAM dragged_border_ = HTNOWHERE; // the user started to drag it; handed to Windows in the next `wait`
-    bool in_wait_ = false, in_modal_loop_ = false, shown_ = false, tracks_leaving_ = false;
+    bool in_wait_ = false, in_modal_loop_ = false, shown_ = false, opens_maximized_ = false, tracks_leaving_ = false;
     wchar_t high_surrogate_ = 0;
 
     HDC buffer_dc_ = nullptr;
@@ -327,7 +329,7 @@ bool WindowsWindow::next_event(Event &out) {
 
 // ---- Event loop ----
 
-bool WindowsWindow::open(const std::string &title, int logical_w, int logical_h, std::string &error) {
+bool WindowsWindow::open(const std::string &title, const WindowSize &size, std::string &error) {
     const HINSTANCE program = GetModuleHandleW(nullptr);
     WNDCLASSEXW kind{};
     kind.cbSize = sizeof(kind);
@@ -336,7 +338,7 @@ bool WindowsWindow::open(const std::string &title, int logical_w, int logical_h,
     kind.hIcon = LoadIconW(program, MAKEINTRESOURCEW(kIconResource));
     kind.lpszClassName = kClassName;
     RegisterClassExW(&kind);
-    if (!CreateWindowExW(0, kClassName, wide(title).c_str(), kStyle, CW_USEDEFAULT, CW_USEDEFAULT, logical_w, logical_h, nullptr, nullptr, program, this)) {
+    if (!CreateWindowExW(0, kClassName, wide(title).c_str(), kStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.width, size.height, nullptr, nullptr, program, this)) {
         error = "cannot open a window: " + last_windows_error().message();
         return false;
     }
@@ -347,15 +349,26 @@ bool WindowsWindow::open(const std::string &title, int logical_w, int logical_h,
     monitor.cbSize = sizeof(monitor);
     GetMonitorInfoW(MonitorFromWindow(window_, MONITOR_DEFAULTTONEAREST), &monitor);
     const RECT &free = monitor.rcWork;
-    const int w = std::min((int)((float)logical_w * scale()), (int)(free.right - free.left)), h = std::min((int)((float)logical_h * scale()), (int)(free.bottom - free.top));
+    const int w = std::min((int)std::lround((float)size.width * scale()), (int)(free.right - free.left)), h = std::min((int)std::lround((float)size.height * scale()), (int)(free.bottom - free.top));
     SetWindowPos(window_, nullptr, free.left + (free.right - free.left - w) / 2, free.top + (free.bottom - free.top - h) / 2, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     RECT inside;
     GetClientRect(window_, &inside); // WM_SIZE only comes once the window is shown, which waits for the first frame
+    opens_maximized_ = size.maximized;
+    if (opens_maximized_) inside = {0, 0, free.right - free.left, free.bottom - free.top}; // so the first frame already has the final size
     width_ = std::max<int>(inside.right, 1);
     height_ = std::max<int>(inside.bottom, 1);
     frame_timer_ = Handle(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_MANUAL_RESET | CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS));
     if (!frame_timer_) frame_timer_ = Handle(CreateWaitableTimerW(nullptr, TRUE, nullptr));
     return true;
+}
+
+WindowSize WindowsWindow::size_to_restore() const {
+    WINDOWPLACEMENT placement{};
+    placement.length = sizeof(placement);
+    GetWindowPlacement(window_, &placement);
+    const RECT &normal = placement.rcNormalPosition;
+    const bool minimized_from_maximized = IsIconic(window_) && (placement.flags & WPF_RESTORETOMAXIMIZED);
+    return {.width = (int)std::lround((float)(normal.right - normal.left) / scale()), .height = (int)std::lround((float)(normal.bottom - normal.top) / scale()), .maximized = maximized() || minimized_from_maximized};
 }
 
 // Windows keeps control until the button is released, and calls back for drawing meanwhile.
@@ -424,7 +437,7 @@ void WindowsWindow::paint(HDC target) const {
 void WindowsWindow::end_frame() {
     if (!shown_) { // only now, so it does not appear empty
         shown_ = true;
-        ShowWindow(window_, SW_SHOWNORMAL);
+        ShowWindow(window_, opens_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
         SetForegroundWindow(window_);
     }
     const HDC target = GetDC(window_);

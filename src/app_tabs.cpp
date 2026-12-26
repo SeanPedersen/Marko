@@ -308,6 +308,13 @@ void App::restore_session(bool show_sidebar) {
     show_tab();
 }
 
+// Only when the program ends, so resizing never writes anything. A window that was not resized leaves alone what another one saved.
+void App::remember_window_size() {
+    if (!window_) return;
+    const WindowSize size = window_->size_to_restore();
+    if (size != store_.data().window) store_.change([size](Session &s) { s.window = size; });
+}
+
 void App::remember_session() {
     if (!tree_.root().empty()) store_.change([root = tree_.root(), expanded = tree_.expanded(), pinned = tree_.pinned()](Session &s) {
         const auto replace = [&](auto &saved, const auto &current) { // other folders may belong to other windows

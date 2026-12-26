@@ -71,7 +71,7 @@ To open Markdown files with marko by default: `xdg-mime default marko.desktop te
     marko FOLDER    # show a folder in the sidebar
     marko FILE      # one file, with its folder in the sidebar; a name that does not exist yet starts an empty document
 
-Tabs, folder, scroll positions and settings are kept in `~/.local/state/marko/session` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`). A window opened for a single file leaves the saved tabs alone.
+Tabs, folder, scroll positions, settings and the size of the window are kept in `~/.local/state/marko/session` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`). A window opened for a single file leaves the saved tabs alone.
 
 Files open ready to edit; there is no separate reading mode. Changes are **saved automatically** 1.5 seconds after the last one and when the window loses focus.
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
