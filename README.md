@@ -2,6 +2,8 @@
 
 A small, low-memory Markdown, text and YAML editor for Linux (Wayland), Windows and macOS, for single files and whole folders of notes.
 
+![marko](marko.png)
+
 - **About 14 MB of RAM** on Linux with a typical document open, for reading and editing alike
 - One executable of 1.3 MB on Linux and 2.5 MB on Windows, with no GPU code, toolkit or bundled libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
@@ -11,7 +13,7 @@ A small, low-memory Markdown, text and YAML editor for Linux (Wayland), Windows 
 
 marko talks to each system directly: the Wayland protocol on Linux, Win32 on Windows, AppKit on macOS. It draws on the CPU and memory-maps the fonts already on your system.
 
-**State of the ports:** Linux is what marko is developed on. The Windows version has been tested under Wine, not yet on Windows itself. The macOS version has been compiled but **never run**.
+**State of the ports:** Linux is what marko is developed on. The Windows version has been tested under Wine, not yet on Windows itself. The macOS version runs, but has had little testing so far.
 
 ## Build
 

@@ -1,13 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>marko</title>
-  <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3985ab"/>
-      <stop offset="1" stop-color="#1f5673"/>
-    </linearGradient>
-  </defs>
-  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#background)"/>
-  <!-- the letter n, followed by a text cursor -->
-  <path d="M33 93V45M33 65C33 52 41 45 51 45S69 52 69 65V93" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="87" y="30" width="11" height="70" rx="5.5" fill="#ffb469"/>
+  <rect width="512" height="512" rx="102" fill="#181818"/>
+  <!-- three lines of text -->
+  <path d="M84 141H428V179H84ZM84 237H428V275H84ZM84 333H313V371H84Z" fill="#fff"/>
 </svg>
