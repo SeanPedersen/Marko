@@ -101,6 +101,17 @@ void links() {
     expect("a «b c» d", link("http://u"), "a [b c](http://u) d");
     expect("a wo^rd d", link(" note.md "), "a [word](note.md) d");
     expect("a **b «c» d** e", link("u"), "a **b [c](u) d** e");
+    const auto paste = [](const char *pasted) { return run([pasted](const EditContext &c) { const auto linked = paste_link(c, pasted); return linked ? linked : insert_text(c, pasted); }); };
+    expect("a «b c» d", paste("https://x.org/a_(b)\n"), "a [b c](https://x.org/a_(b)) d");
+    expect("a «b» d", paste("www.x.org"), "a [b](https://www.x.org) d");
+    expect("a **«b»** d", paste("mailto:a@x.org"), "a [**b**](mailto:a@x.org) d");
+    expect("| a |\n| --- |\n| «b» |", paste("http://u"), "| a |\n| --- |\n| [b](http://u) |");
+    expect("a [«b»](http://u) d", paste("http://v"), "a [b](http://v) d");
+    expect("a b^ d", paste("http://u"), "a bhttp://u d");
+    expect("a «b» d", paste("see http://u"), "a see http://u d");
+    expect("a «https://u.org» d", paste("https://v.org"), "a https://v.org d");
+    expect("```\na «b» d\n```", paste("http://u"), "```\na http://u d\n```");
+    expect("a «b» d", paste("http://u"), "a http://u d", "t.txt");
     expect("a «c» **d** e", seq(link("u"), style(kBold)), "a [**c**](u) **d** e");
     expect("# «T»itle", link("u"), "# [T](u)itle");
     expect("- [ ] «task»", link("u"), "- [ ] [task](u)");

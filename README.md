@@ -80,7 +80,7 @@ marko asks before discarding changes, or when another program has changed the fi
 - **File types:** Markdown is formatted; text, YAML, JSON, TOML, HTML, Mermaid and common programming languages are shown as source, with colours. HTML and Mermaid are not rendered. Other text files open from the command line.
 - **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys; right click or Ctrl+K changes its address.
 - **Formatting row:** the *Aa* button shows it. Its buttons are lit when the row at the caret is a heading, list item, task, quote or code block, and switch that on and off. With several rows selected they change all of them.
-- **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links.
+- **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links; pasting one over selected text links that text directly.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder, except in hidden folders and those named `node_modules`, `dist`, `build`, `target` or `venv`.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit, commit and push, or revert the open file.

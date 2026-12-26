@@ -755,6 +755,24 @@ EditResult set_link(const EditContext &c, std::string_view address) {
     return Edited{::apply(c.source, patches), c.caret_source};
 }
 
+bool is_web_address(std::string_view text) {
+    constexpr size_t kMaxAddressBytes = 2000;
+    const bool starts = text.starts_with("https://") || text.starts_with("http://") || text.starts_with("www.") || text.starts_with("mailto:");
+    return starts && text.size() <= kMaxAddressBytes && std::ranges::none_of(text, [](char ch) { return (unsigned char)ch <= ' '; });
+}
+
+EditResult paste_link(const EditContext &c, std::string_view pasted) {
+    if (c.selection.empty() || is_blank(pasted)) return {};
+    const size_t first = pasted.find_first_not_of(" \t\n"), last = pasted.find_last_not_of(" \t\n");
+    const std::string_view address = pasted.substr(first, last + 1 - first);
+    if (!is_web_address(address) || is_web_address(c.doc.slice(c.selection.begin, c.selection.end))) return {}; // one address replaces another
+    if (const auto link = link_in(c.doc, c.source, c.selection)) {
+        const bool inside = c.selection.begin >= link->text.begin && c.selection.end <= link->text.end;
+        if (!inside || !link->can_remove()) return {};
+    }
+    return set_link(c, address);
+}
+
 // ---- Styles ----
 
 EditResult toggle_style(const EditContext &c, Style style) {

@@ -20,6 +20,7 @@ right(X + 20, ONE); shot("menu_bold"); button(0); expect("and back", saved() == 
 right(X + 20, ONE); item(1); expect("copy", clipboard() == "needle", clipboard()); expect("the selection stays", saved() == TEXT)
 right(X + 20, ONE); item(0); expect("cut", saved().startswith("**bold**") or saved().startswith(" **bold**"), read("text.md")); key("z", CTRL); expect("undone", saved() == TEXT, read("text.md"))
 copy("https://example.com/x"); select(ONE, X - 2, X + 54); right(X + 20, ONE); button(4); shot("link"); d.key(ENTER); expect("a link to the copied address", saved().startswith("[needle](https://example.com/x) **bold**"), read("text.md"))
+key("z", CTRL); select(ONE, X - 2, X + 54); key("v", CTRL); shot("pasted_link"); expect("an address pasted over text links it", saved().startswith("[needle](https://example.com/x) **bold**"), read("text.md"))
 right(X + 20, ONE); shot("menu_link"); d.key(ESC); d.key(RIGHT)
 right(X + 20, ONE); shot("menu_on_link"); item(2, 0, False); typed("beta.md"); d.key(ENTER); expect("edit the address", saved().startswith("[needle](beta.md) **bold**"), read("text.md"))
 right(X + 20, ONE); item(4, 0, False); expect("remove the link", saved() == TEXT, read("text.md"))

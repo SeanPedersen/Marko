@@ -206,6 +206,6 @@ void App::paste() {
     if (pasted.empty()) return;
     dirty_ = true;
     goal_x_ = -1;
-    text().edit([&](const EditContext &c) { return insert_text(c, pasted); });
+    if (!edit_link([&](const EditContext &c) { return paste_link(c, pasted); })) text().edit([&](const EditContext &c) { return insert_text(c, pasted); });
     sync(true);
 }

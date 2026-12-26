@@ -229,6 +229,7 @@ private:
     std::vector<MenuItem> link_items(size_t link);
     void start_link();
     void apply_link(const std::string &address);
+    bool edit_link(const Editor::Operation &operation); // keeps the selection if the visible text stays the same
     void draw_link_window(Canvas &canvas);
 
     // app_board.cpp

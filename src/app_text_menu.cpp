@@ -7,12 +7,7 @@
 
 namespace {
 
-constexpr size_t kMaxSearchBytes = 200, kMaxAddressBytes = 2000;
-
-bool is_web_address(std::string_view text) {
-    const bool starts = text.starts_with("https://") || text.starts_with("http://") || text.starts_with("www.");
-    return starts && text.size() <= kMaxAddressBytes && std::ranges::none_of(text, [](char c) { return (unsigned char)c <= ' '; });
-}
+constexpr size_t kMaxSearchBytes = 200;
 
 std::string without_pictures(std::string text) {
     for (size_t at = text.find(kImageCharacter); at != text.npos; at = text.find(kImageCharacter, at)) text.erase(at, kImageCharacter.size());
@@ -105,15 +100,20 @@ void App::start_link() {
 
 void App::apply_link(const std::string &address) {
     if (field_ == Field::Link) field_ = Field::None;
+    edit_link([&](const EditContext &c) { return set_link(c, address); });
+    goal_x_ = -1;
+    sync(true);
+}
+
+bool App::edit_link(const Editor::Operation &operation) {
     const uint32_t anchor = text().anchor, focus = text().focus;
     const size_t length = text().doc.text.size();
-    const bool changed = text().edit([&](const EditContext &c) { return set_link(c, address); });
-    if (changed && text().doc.text.size() == length) { // only the markup is different
+    if (!text().edit(operation)) return false;
+    if (text().doc.text.size() == length) { // only the markup is different
         text().set_caret(anchor, false);
         if (focus != anchor) text().set_caret(focus, true);
     }
-    goal_x_ = -1;
-    sync(true);
+    return true;
 }
 
 void App::draw_link_window(Canvas &canvas) {

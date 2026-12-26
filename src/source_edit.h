@@ -54,6 +54,8 @@ std::optional<LinkSource> link_in(const Document &doc, std::string_view source, 
 TextRange word_at(const Document &doc, uint32_t text);
 bool can_link(const Document &doc, TextRange range); // within one paragraph or table cell
 EditResult set_link(const EditContext &c, std::string_view address); // of the selection or word; an empty address removes the link
+bool is_web_address(std::string_view text);
+EditResult paste_link(const EditContext &c, std::string_view pasted); // a web address pasted over text becomes its link; empty if it should replace the text instead
 
 EditResult toggle_task(const EditContext &c, size_t block);
 EditResult indent_item(const EditContext &c, bool outdent);
