@@ -1,6 +1,7 @@
 // Chooses the parser: Markdown is delegated to markdown.cpp, other formats become one block per source line.
 #include "document.h"
 #include "highlight.h"
+#include "paths.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -37,7 +38,7 @@ Document parse_document(const std::string &path, std::string source, const Parse
     Document out;
     std::string extension = fs::path(path).extension().generic_string();
     std::ranges::transform(extension, extension.begin(), [](unsigned char c) { return (char)tolower(c); });
-    if (extension == ".md" || extension == ".markdown" || extension == ".mdown") parse_markdown(source, fs::path(path).parent_path().generic_string(), options, out);
+    if (is_markdown(path)) parse_markdown(source, fs::path(path).parent_path().generic_string(), options, out);
     else if (extension.empty() || extension == ".txt" || extension == ".log") parse_source_lines(std::move(source), "", true, options.editable, out);
     else parse_source_lines(std::move(source), std::string_view(extension).substr(1), false, options.editable, out);
     out.text.shrink_to_fit();

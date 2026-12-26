@@ -13,12 +13,12 @@ namespace {
 
 constexpr size_t kMaxDirectories = 5000; // a click must not stall the window for long
 
-bool names(std::string_view path, std::string_view target) { // whole path components from the end, with or without the extension
+bool names(std::string_view path, std::string_view target) { // whole path components from the end, with the extension, which only notes may lack
     const auto ends_with_target = [&](std::string_view candidate) {
         if (candidate.size() <= target.size() || candidate[candidate.size() - target.size() - 1] != '/') return false;
         return equal_ignoring_ascii_case(candidate.substr(candidate.size() - target.size()), target);
     };
-    return ends_with_target(path) || ends_with_target(path.substr(0, path.size() - file_name(path).size() + file_stem(file_name(path)).size()));
+    return ends_with_target(path) || (is_note(path) && ends_with_target(path.substr(0, path.size() - file_name(path).size() + file_stem(file_name(path)).size())));
 }
 
 } // namespace

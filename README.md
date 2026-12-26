@@ -77,6 +77,7 @@ Files open ready to edit; there is no separate reading mode. Changes are **saved
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
 
 - **Sidebar:** click opens a file in the current tab, middle click in a new one. The pin on a row keeps it at the top of its folder. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
+- **File types:** Markdown is formatted; text, YAML, JSON, TOML, HTML, Mermaid and common programming languages are shown as source, with colours. HTML and Mermaid are not rendered. Other text files open from the command line.
 - **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys; right click or Ctrl+K changes its address.
 - **Formatting row:** the *Aa* button shows it. Its buttons are lit when the row at the caret is a heading, list item, task, quote or code block, and switch that on and off. With several rows selected they change all of them.
 - **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links.

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <initializer_list>
 
 namespace fs = std::filesystem;
 
@@ -25,6 +26,10 @@ size_t root_length(std::string_view path) {
     }
     if (kWindowsPaths && path.size() >= 3 && path[1] == ':' && is_separator(path[2])) return 3;
     return path.starts_with('/') ? 1 : 0;
+}
+
+bool has_extension(std::string_view name, std::initializer_list<std::string_view> extensions) {
+    return std::ranges::any_of(extensions, [&](std::string_view e) { return name.size() > e.size() && equal_ignoring_ascii_case(name.substr(name.size() - e.size()), e); });
 }
 
 } // namespace
@@ -85,9 +90,13 @@ std::string shortened_path(std::string_view path) {
     return out;
 }
 
+bool is_markdown(std::string_view name) { return has_extension(name, {".md", ".markdown", ".mdown", ".mkd"}); }
+bool is_note(std::string_view name) { return is_markdown(name) || has_extension(name, {".txt", ".log", ".yaml", ".yml"}); }
+
 bool is_document(std::string_view name) {
-    constexpr std::string_view kExtensions[] = {".md", ".markdown", ".mdown", ".mkd", ".txt", ".log", ".yaml", ".yml"};
-    return std::ranges::any_of(kExtensions, [&](std::string_view e) { return name.size() > e.size() && equal_ignoring_ascii_case(name.substr(name.size() - e.size()), e); });
+    return is_note(name) || has_extension(name, {
+        ".json", ".toml", ".ini", ".cfg", ".conf", ".csv", ".xml", ".html", ".htm", ".css", ".mmd",
+        ".js", ".jsx", ".ts", ".tsx", ".py", ".rs", ".go", ".c", ".h", ".cpp", ".hpp", ".java", ".rb", ".lua", ".sql", ".sh"});
 }
 
 std::string normal_path(const std::string &path) {

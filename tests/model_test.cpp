@@ -50,7 +50,9 @@ void test_paths() {
     check(moved_path("/a/b/c", "/a", "/x") == "/x/b/c" && !moved_path("/ab", "/a", "/x"), "moved_path");
     check(shortened_path("/home/me/work/a.md") == "/h/m/work/" && shortened_path("/a.md") == "/", "shortened_path");
     check(percent_decoded(percent_encoded("/ä b%,.md")) == "/ä b%,.md" && percent_decoded("100%") == "100%", "percent encoding");
-    check(is_document("A.MD") && !is_document("md") && !is_document("a.png"), "is_document");
+    check(is_document("A.MD") && !is_document("md") && !is_document("a.png") && is_document("a.JSON") && !is_document("json"), "is_document");
+    check(is_markdown("a.mkd") && !is_markdown("a.txt") && is_note("a.yml") && !is_note("a.json"), "kinds of documents");
+    check(!parse_document("/a.mkd", "# b").plain && parse_document("/a.json", "{}").plain, "only Markdown is formatted");
 }
 
 void test_tree(const std::string &root) {
@@ -169,6 +171,8 @@ void test_wiki_links(const std::string &root) {
     check(find_linked_note(root, "note", root + "/a/b/x.md") == root + "/a/b/Note.md" && find_linked_note(root, "Note", root + "/c/x.md") == root + "/a/Note.md", "nearest note first");
     check(find_linked_note(root, "b/note.md", root + "/x.md") == root + "/a/b/Note.md" && find_linked_note(root, "v1.2", root + "/x.md") == root + "/c/v1.2.md", "wiki link with folder or extension");
     check(!find_linked_note(root, "ther", root + "/x.md") && !find_linked_note(root, "", root + "/x.md") && !find_linked_note("", "other", root + "/x.md"), "no such note");
+    put(root + "/a/b/other.json", "");
+    check(find_linked_note(root, "other", root + "/a/b/x.md") == root + "/c/other.md" && find_linked_note(root, "other.json", root + "/x.md") == root + "/a/b/other.json", "source code is only linked by its full name");
 }
 
 void test_images(const std::string &root) {

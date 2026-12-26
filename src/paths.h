@@ -15,7 +15,9 @@ bool is_network_path(std::string_view path);         // "//server/share"; merely
 bool is_valid_file_name(std::string_view name);
 std::optional<std::string> moved_path(std::string_view path, std::string_view from, std::string_view to); // empty: `path` was not affected
 std::string shortened_path(std::string_view path);   // "/home/me/notes/work/a.md" -> "/h/m/n/work/"; directory part only
-bool is_document(std::string_view name);             // can be opened from the sidebar
+bool is_markdown(std::string_view name);
+bool is_note(std::string_view name);                 // Markdown, text or YAML: what a link without an extension can mean
+bool is_document(std::string_view name);             // a note or source code: can be opened from the sidebar
 
 std::string normal_path(const std::string &path);    // absolute, with symbolic links in the directory part resolved
 
