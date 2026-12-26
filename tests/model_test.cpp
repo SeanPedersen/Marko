@@ -1,0 +1,183 @@
+// Checks the parts of the interface that need no window: paths, tree, search, session, file operations and git.
+// Usage: model_test EMPTY_DIRECTORY (with XDG_DATA_HOME inside it)
+#include "../src/file_clipboard.h"
+#include "../src/file_ops.h"
+#include "../src/file_tree.h"
+#include "../src/folder_search.h"
+#include "../src/git.h"
+#include "../src/paths.h"
+#include "../src/picker.h"
+#include "../src/process.h"
+#include "../src/session.h"
+#include "../src/tabs.h"
+#include "../src/text_field.h"
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include <poll.h>
+
+namespace fs = std::filesystem;
+
+namespace {
+
+int failures = 0;
+void check(bool ok, const std::string &what) { if (!ok) { failures++; printf("FAIL %s\n", what.c_str()); } }
+void put(const std::string &path, const std::string &text) { std::ofstream(path) << text; }
+std::string get(const std::string &path) { std::ostringstream out; out << std::ifstream(path).rdbuf(); return out.str(); }
+
+int run(Process &process, const std::string &directory, const std::vector<std::string> &command) {
+    if (!process.start(directory, command)) return -1;
+    while (!process.finished()) { pollfd p{process.fd(), POLLIN, 0}; poll(&p, 1, 5000); }
+    return process.exit_code();
+}
+
+std::string names(const FileTree &tree) {
+    std::string out;
+    for (const TreeRow &row : tree.rows()) out += std::string(row.depth, '>') + std::string(row.name()) + ' ';
+    return out;
+}
+
+void test_paths() {
+    check(file_name("/a/b.md") == "b.md" && parent_path("/a/b.md") == "/a" && parent_path("/a") == "/" && join_path("/", "a") == "/a", "path parts");
+    check(file_stem("a.b.md") == "a.b" && file_stem(".rc") == ".rc", "stem");
+    check(is_inside("/a/b", "/a") && !is_inside("/ab", "/a") && is_inside("/ab", "/"), "is_inside");
+    check(moved_path("/a/b/c", "/a", "/x") == "/x/b/c" && !moved_path("/ab", "/a", "/x"), "moved_path");
+    check(shortened_path("/home/me/work/a.md") == "/h/m/work/" && shortened_path("/a.md") == "/", "shortened_path");
+    check(percent_decoded(percent_encoded("/ä b%,.md")) == "/ä b%,.md" && percent_decoded("100%") == "100%", "percent encoding");
+    check(is_document("A.MD") && !is_document("md") && !is_document("a.png"), "is_document");
+}
+
+void test_tree(const std::string &root) {
+    fs::create_directories(root + "/sub/deep");
+    put(root + "/b.md", "Needle needle"); put(root + "/A.md", "x"); put(root + "/.hidden.md", "needle"); put(root + "/sub/needle.txt", "x"); put(root + "/z.png", "needle");
+    FileTree tree;
+    tree.open(root, {}, {}, false);
+    check(names(tree) == "sub A.md b.md z.png ", "tree order: " + names(tree));
+    tree.toggle(root + "/sub");
+    check(names(tree) == "sub >deep >needle.txt A.md b.md z.png ", "open folder: " + names(tree));
+    check(tree.visible_directories().size() == 2, "visible directories");
+    tree.toggle_pin(root + "/b.md");
+    check(names(tree).contains("b.md A.md"), "pinned first");
+    fs::last_write_time(root + "/A.md", fs::file_time_type::clock::now() + std::chrono::hours(1));
+    tree.toggle_pin(root + "/b.md"); tree.toggle_sort();
+    check(names(tree).contains("A.md b.md") || names(tree).contains("A.md z.png"), "newest first: " + names(tree));
+    fs::rename(root + "/sub", root + "/moved"); tree.moved(root + "/sub", root + "/moved"); tree.refresh();
+    check(names(tree).starts_with("moved >deep"), "open folder stays open after a rename: " + names(tree));
+
+    FolderSearch search;
+    search.start(root, "NEEDLE");
+    while (search.running()) search.step(5);
+    check(search.by_name().size() == 1 && search.by_name()[0].path == root + "/moved/needle.txt", "search by name");
+    check(search.by_content().size() == 1 && search.by_content()[0].hits == 2, "search by content");
+}
+
+void test_files(const std::string &root) {
+    std::string error;
+    put(root + "/keep.md", "keep");
+    check(!create_file(root + "/keep.md", error) && get(root + "/keep.md") == "keep", "creating never empties an existing file");
+    check(create_file(root + "/new.md", error) && !rename_file(root + "/new.md", root + "/keep.md", error) && get(root + "/keep.md") == "keep", "renaming never overwrites");
+    check(rename_file(root + "/new.md", root + "/renamed.md", error) && fs::exists(root + "/renamed.md"), "rename");
+    check(free_name(root, "keep", ".md") == "keep 2.md", "free name");
+    fs::create_directories(root + "/into");
+    Process process;
+    check(run(process, "/", transfer_command(plan_paste({root + "/keep.md"}, root, false))) == 0 && get(root + "/keep copy.md") == "keep", "copy gets a free name");
+    check(run(process, "/", transfer_command(plan_paste({root + "/keep.md"}, root + "/into", true))) == 0 && get(root + "/into/keep.md") == "keep" && !fs::exists(root + "/keep.md"), "move");
+    check(plan_paste({root + "/into"}, root + "/into", false).empty() && plan_paste({root + "/gone"}, root, false).empty(), "impossible pastes are skipped");
+    check(trash_file(root + "/keep copy.md", error) && !fs::exists(root + "/keep copy.md"), "trash: " + error);
+    const std::string trash = xdg_directory("XDG_DATA_HOME", "") + "/Trash";
+    check(get(trash + "/files/keep copy.md") == "keep" && get(trash + "/info/keep copy.md.trashinfo").contains("keep%20copy.md\nDeletionDate=20"), "trash can be restored");
+}
+
+void test_session(const std::string &root) {
+    Session s;
+    s.settings.zoom = 1.21f; s.settings.typeface = Typeface::Mono; s.settings.sidebar_open = false; s.folder = "/ä b"; s.active_tab = 1;
+    s.tabs = {{"/a\tb.md", 7, 12.5f}, {"/c.md", 0, 0}}; s.recent_files = {"/x", "/y"}; s.pinned = {"/p"};
+    check(format_session(parse_session(format_session(s))) == format_session(s), "session round trip");
+    check(parse_session(format_session(s)).tabs[0].path == "/a\tb.md", "tab in a file name");
+    check(parse_session("zoom\t999999999\ntypeface\t77\nnonsense\ntab\tx").settings.zoom == kMaxZoom, "damaged session");
+    SessionStore first, second;
+    first.load(root + "/state/session"); second.load(root + "/state/session");
+    first.change([](Session &x) { touch_recent(x.recent_files, "/one", 9); }); second.change([](Session &x) { touch_recent(x.recent_files, "/two", 9); });
+    first.flush(); second.flush();
+    check(parse_session(get(root + "/state/session")).recent_files == std::vector<std::string>{"/two", "/one"}, "two windows keep each other's changes");
+}
+
+void test_git(const std::string &root) {
+    Process process;
+    fs::create_directories(root + "/notes/in");
+    const std::string note = root + "/notes/in/ä note.md", other = root + "/notes/other.md";
+    check(run(process, root, {"sh", "-c", "git init -q . && git config user.name t && git config user.email t@example.invalid && git config commit.gpgsign false"}) == 0, "git init: " + process.output());
+    put(note, "1\n"); put(other, "1\n");
+    const auto status = [&] { check(run(process, root + "/notes", git_status_command()) == 0, "git status"); return parse_git_status(process.output()); };
+    check(status()[note] == GitState::Untracked && status()[root + "/notes/in"] == GitState::Untracked, "untracked, also on its folder");
+    check(run(process, root, git_commit_command(note, "It's \"one\" $file")) == 0, "commit: " + process.output());
+    check(!status().contains(note) && status()[other] == GitState::Untracked, "only the chosen file is committed");
+    put(note, "2\n");
+    check(status()[note] == GitState::Modified, "modified");
+    check(run(process, root, git_revert_command(note)) == 0 && get(note) == "1\n" && !status().contains(note), "revert");
+}
+
+std::string order(const TabList &list) {
+    std::string out;
+    for (size_t i = 0; i < list.tabs.size(); i++) out += (i == list.active ? "*" : "") + list.tabs[i].path;
+    return out;
+}
+
+void test_tabs() {
+    TabList list;
+    list.open("/a", false); list.open("/b", true); list.open("/c", true); list.open("/a", true);
+    check(order(list) == "*/a/b/c", "open files are not opened twice: " + order(list));
+    list.move(0, 2); check(order(list) == "/b/c*/a", "move right: " + order(list));
+    list.move(0, 2); check(order(list) == "/c*/a/b", "move across the active tab: " + order(list));
+    list.open("/d", false); check(order(list) == "/c*/d/b" && list.step_history(false) && order(list) == "/c*/a/b" && list.step_history(true) && order(list) == "/c*/d/b" && !list.step_history(true), "back and forward");
+    list.moved("/d", "/e"); check(order(list) == "/c*/e/b", "rename");
+    list.close(0); check(order(list) == "*/e/b", "close before the active tab"); list.cycle(false); check(order(list) == "/e*/b", "cycle");
+    list.close(1); list.close(0); check(list.active == TabList::kHome && list.take_closed() == "/e" && list.take_closed() == "/b", "home after the last tab");
+}
+
+void test_field() {
+    TextField field;
+    for (const char32_t c : U"notes äb") if (c) field.key(c, {});
+    field.key(kKeyLeft, {}); field.key(kKeyBackspace, {});
+    check(field.text == "notes b", "typing in a field: " + field.text);
+    field.key(kKeyEnd, {}); field.key(kKeyBackspace, {.ctrl = true}); check(field.text == "notes ", "erase a word: " + field.text);
+    field.key('a', {.ctrl = true}); field.insert("x\ny"); check(field.text == "x" && field.caret == 1, "paste over a selection");
+}
+
+void test_clipboard() {
+    const CopiedFiles files{{"/ä b.md", "/c"}, true};
+    const auto items = format_copied_files(files);
+    const CopiedFiles gnome = parse_gnome_files(items[0].data), kde = parse_uri_list(items[1].data, items[2].data);
+    check(gnome.paths == files.paths && gnome.cut && kde.paths == files.paths && kde.cut, "copied files round trip");
+    check(parse_uri_list("# x\r\nhttps://a.b\r\nfile://host/c\r\n", "").paths == std::vector<std::string>{"/c"}, "uri list");
+}
+
+void test_picker(const std::string &root) {
+    fs::create_directories(root + "/Alpha/inner"); put(root + "/beta.md", ""); put(root + "/c.png", "");
+    Picker picker;
+    picker.open(false, root); check(picker.entries().size() == 2 && picker.path_of(0) == root + "/Alpha", "picker lists folders and documents");
+    picker.filter("BET"); check(picker.entries().size() == 1 && picker.path_of(0) == root + "/beta.md", "picker filter");
+    picker.filter(root + "/Alpha/i"); check(picker.path_of(0) == root + "/Alpha/inner", "typed path"); picker.filter(""); check(picker.directory() == root, "back to where it started");
+    picker.open(true, root); check(picker.entries().size() == 1, "folder picker hides files");
+}
+
+} // namespace
+
+int main(int, char **arguments) {
+    const std::string root = normal_path(arguments[1]);
+    for (const char *part : {"/tree", "/files", "/git", "/picker"}) fs::create_directories(root + part);
+    test_paths();
+    test_tabs();
+    test_field();
+    test_clipboard();
+    test_picker(root + "/picker");
+    test_tree(root + "/tree");
+    test_files(root + "/files");
+    test_session(root);
+    test_git(root + "/git");
+    printf("%s\n", failures ? "models: failed" : "models: ok");
+    return failures != 0;
+}

@@ -10,7 +10,8 @@
 
 struct stbtt_fontinfo;
 
-enum class Face : uint8_t { Sans, Bold, Italic, BoldItalic, Mono, MonoBold, Count };
+enum class Face : uint8_t { Sans, Bold, Italic, BoldItalic, Mono, MonoBold, Serif, SerifBold, SerifItalic, SerifBoldItalic, Count };
+enum class Typeface : uint8_t { Sans, Serif, Mono, Count }; // what a document is set in
 
 struct Glyph {
     Mask mask;
@@ -22,6 +23,7 @@ public:
     Fonts();
     ~Fonts();
     bool load(std::string &error);
+    void load_serif(); // on demand, to save memory for those who never use it
 
     // Advance of `cp` in pixels, including kerning against `previous` (0 = none).
     float advance(Face face, float size, char32_t cp, char32_t previous = 0);
@@ -30,13 +32,19 @@ public:
 
 private:
     struct File;
+    using FileIndex = std::unordered_map<std::string, std::string>; // file name -> path
     struct Resolved { uint8_t file; uint16_t glyph; uint16_t advance; };
     static constexpr size_t kAscii = 128, kFaces = (size_t)Face::Count;
 
+    int open_file(const char *name); // index in files_, -1 if missing
+    bool load_face(size_t face);
     Resolved resolve(Face face, char32_t cp);
     Resolved find(Face face, char32_t cp) const;
     int kerning(Face face, char32_t left, char32_t right);
 
+    FileIndex index_;
+    std::unordered_map<std::string, uint8_t> opened_;
+    bool serif_loaded_ = false;
     std::vector<std::unique_ptr<File>> files_;
     std::array<uint8_t, kFaces> primary_{};
     std::vector<uint8_t> fallback_, fallback_bold_;

@@ -1,22 +1,26 @@
 // A single Wayland toplevel window, spoken directly over the socket (no libwayland).
 #pragma once
 #include "canvas.h"
+#include "file_clipboard.h"
 #include "keymap.h"
 
 #include <array>
 #include <deque>
 #include <string>
+#include <span>
 #include <string_view>
 #include <vector>
 
+#include <poll.h>
+
 enum class Cursor : uint32_t {
-    Default = 1, Pointer = 4, Text = 9, ResizeE = 18, ResizeN = 19, ResizeNE = 20, ResizeNW = 21, ResizeS = 22, ResizeSE = 23, ResizeSW = 24, ResizeW = 25,
+    Default = 1, Pointer = 4, Text = 9, ResizeE = 18, ResizeN = 19, ResizeNE = 20, ResizeNW = 21, ResizeS = 22, ResizeSE = 23, ResizeSW = 24, ResizeW = 25, ResizeColumn = 30,
 };
 
 enum ResizeEdge : uint32_t { kEdgeNone = 0, kEdgeTop = 1, kEdgeBottom = 2, kEdgeLeft = 4, kEdgeRight = 8 };
 
 struct Event {
-    enum class Kind : uint8_t { Resize, Close, Key, PointerMove, PointerLeave, PointerDown, PointerUp, Scroll, FocusLost } kind;
+    enum class Kind : uint8_t { Resize, Close, Key, PointerMove, PointerLeave, PointerDown, PointerUp, Scroll, FocusGained, FocusLost } kind;
     float x = 0, y = 0;       // pointer position in physical pixels
     float delta = 0;          // Scroll: logical pixels, positive = down
     bool smooth_device = false; // Scroll: touchpad rather than wheel
@@ -33,8 +37,8 @@ public:
     ~Window();
 
     bool open(const std::string &title, int logical_w, int logical_h, std::string &error);
-    // Waits for socket or `extra_fd` activity and queues events. False when the connection is lost.
-    bool wait(int timeout_ms, int extra_fd, bool &extra_ready);
+    // Waits for the socket or one of `others` (negative ones are ignored) and queues events. False when the connection is lost.
+    bool wait(int timeout_ms, std::span<pollfd> others);
     bool next_event(Event &out);
 
     bool can_draw() const { return configured_ && !frame_pending_; }
@@ -53,7 +57,9 @@ public:
     void toggle_maximized();
     void minimize();
     void copy_text(std::string text);
+    void copy(std::vector<ClipboardItem> items); // the same content in several formats
     std::string clipboard_text();
+    std::string clipboard(std::string_view mime); // empty if it is not offered
 
 private:
     struct Buffer { uint32_t id = 0; uint32_t *data = nullptr; int w = 0, h = 0; bool busy = false; };
@@ -78,7 +84,8 @@ private:
     void apply_configure(uint32_t serial);
     void set_scale(int scale120);
     void push_resize();
-    void write_selection(int fd);
+    void write_selection(int fd, std::string_view content);
+    std::vector<std::string> clipboard_types() const;
     void on_data_device(uint32_t opcode, Reader &args);
     bool create_buffer(Buffer &buffer, int w, int h);
     void destroy_buffer(Buffer &buffer);
@@ -114,6 +121,6 @@ private:
     int repeat_rate_ = 25, repeat_delay_ms_ = 400;
     int64_t repeat_due_ms_ = 0;
     char32_t dead_key_ = 0;
-    std::string selection_;                          // text this window offers to others
-    struct Offer { uint32_t id = 0; std::string mime; } incoming_offer_, clipboard_offer_; // text others offer
+    std::vector<ClipboardItem> selection_;           // what this window offers to others
+    struct Offer { uint32_t id = 0; std::vector<std::string> types; } incoming_offer_, clipboard_offer_; // what others offer
 };

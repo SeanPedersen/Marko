@@ -1,17 +1,20 @@
 #!/bin/sh
-# Runs every test in parallel. Output goes to build/tests. The window tests need labwc, xkbcli and python3; wl-clipboard is used if present.
+# Runs every test in parallel. Output goes to build/tests. The window tests need labwc, xkbcli, wl-clipboard, git and python3.
 set -u
 cd "$(dirname "$0")/.."
 FTLC=${FTLC:-$(command -v ftlc || echo "$HOME/.ftlc/bin/ftlc")}
 out=build/tests; mkdir -p "$out"
 ./build.sh || exit 1
 { "$FTLC" tests/keymap_test.cpp src/keymap.cpp -o "$out/keymap_test" && "$out/keymap_test" <tests/keymap_numeric.txt; echo "exit $?"; } >"$out/keymap.log" 2>&1 &
+{ tests/model_test.sh "$out/model"; echo "exit $?"; } >"$out/model.log" 2>&1 &
 { tests/edit_test.sh "$out/edit" README.md; echo "exit $?"; } >"$out/edit.log" 2>&1 &
 { tests/window_test.sh "$out/reader"; echo "exit $?"; } >"$out/reader.log" 2>&1 &
+{ tests/window_test.sh "$out/folder" folder_window_test.py; echo "exit $?"; } >"$out/folder.log" 2>&1 &
+{ tests/window_test.sh "$out/menus" menu_window_test.py; echo "exit $?"; } >"$out/menus.log" 2>&1 &
 { tests/window_test.sh "$out/editor" edit_window_test.py; echo "exit $?"; } >"$out/editor.log" 2>&1 &
 wait
 status=0
-for name in keymap edit reader editor; do
+for name in keymap model edit reader editor folder menus; do
     if grep -qax 'exit 0' "$out/$name.log"; then echo "ok   $name"; else echo "FAIL $name, see $out/$name.log"; status=1; fi
 done
 exit $status

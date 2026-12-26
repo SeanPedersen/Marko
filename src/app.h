@@ -1,63 +1,227 @@
-// Application state and input handling. Drawing lives in view.cpp.
+// Application state and input handling. The app*.cpp files change it, the view*.cpp files draw it.
 #pragma once
 #include "editor.h"
+#include "file_ops.h"
+#include "file_tree.h"
+#include "file_watch.h"
+#include "folder_search.h"
 #include "font.h"
+#include "git.h"
+#include "icons.h"
 #include "images.h"
 #include "layout.h"
+#include "picker.h"
+#include "process.h"
+#include "session.h"
+#include "tabs.h"
+#include "text_field.h"
 #include "theme.h"
 #include "wayland.h"
 
+#include <array>
+#include <functional>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
-enum class Action : uint8_t { None, Outline, Find, Edit, Theme, Minimize, Maximize, Close, Heading, Link, Task, Command, FindField, ReplaceField, Replace, ReplaceAll, DialogButton };
+enum class Action : uint8_t {
+    None, Blocked, // Blocked: covers what lies below without doing anything
+    Outline, Find, Theme, Minimize, Maximize, Close, Heading, Fold, Link, Task, Command, FocusField, Replace, ReplaceAll, DialogButton,
+    Home, SelectTab, CloseTab, NewTab, Back, Forward, Reveal, Toolbar, ResetZoom, Settings, CloseSettings, Setting,
+    RecentFile, RecentFolder, ForgetFile, ForgetFolder,
+    Sidebar, SidebarArea, SidebarEdge, TreeRow, Unpin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
+    PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
+    MenuItem, CloseMenu, StartCommit, Commit, Revert, CancelField,
+};
 
 enum class Command : uint8_t {
     Bold, Italic, Strike, Code, Heading1, Heading2, Heading3, Bullet, Numbered, Task, Quote, CodeBlock, Table, Rule,
     RowAbove, RowBelow, DeleteRow, ColumnLeft, ColumnRight, DeleteColumn, AlignLeft, AlignCenter, AlignRight, Count
 };
 
-struct Hit { Action action = Action::None; uint32_t index = 0; Rect rect; }; // clickable area of the last frame
+enum class Field : uint8_t { None, Query, Replacement, Rename, Search, NewFile, Picker, Commit, Count }; // which text field takes the keyboard
+
+struct Hit { Action action = Action::None; uint32_t index = 0; Rect rect; std::string_view tip; }; // clickable area of the last frame
 
 class App {
 public:
+    static constexpr float kTouchpadSpeed = 1.8f; // pixels scrolled per unit the compositor reports
+
     App(Fonts &fonts, Window *window) : fonts_(fonts), window_(window) {} // window is null when rendering off-screen
 
-    bool open(const std::string &path, std::string &error); // a missing file is started in edit mode
-    void file_changed(); // the file on disk was written, possibly by us
+    bool start(const std::string &path, std::string &error); // a file, a folder, or empty for the last session
+    void finish();                                           // before the program ends
     void resize(int width, int height, float scale);
     void handle(const Event &event);
-    void tick(int64_t now_ms); // scroll animation, autosave, fading notices
-    int wait_ms(int64_t now_ms) const; // until the next tick is needed; -1: no timer is running
+    std::array<pollfd, 2> poll_fds() const;
+    void on_ready(std::span<const pollfd> fds);
+    void tick(int64_t now); // scroll animation and timers
+    int wait_ms(int64_t now) const; // until the next tick is needed; -1: no timer is running
     void draw(Canvas &canvas);
 
-    void set_theme(size_t index) { theme_ = index % kThemes.size(); relayout(); }
-    const std::string &path() const { return editor_.path(); }
+    void set_theme(size_t index);
+    void toggle_dark();
     bool dirty() const { return dirty_; }
-    bool animating() const { return scroll_ != scroll_target_; }
     bool should_quit() const { return quit_; }
-    void request_redraw() { dirty_ = true; }
 
 private:
-    enum class Leave : uint8_t { None, Quit, StopEditing, Reload, OpenPath }; // what to do once changes are dealt with
-    enum class Dialog : uint8_t { None, Unsaved, Conflict };
-    enum class Field : uint8_t { None, Query, Replacement }; // which part of the find bar takes the keyboard
+    enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert };
+    enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FolderRefresh, Search, GitStatus, Count };
+    enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar };
     static constexpr size_t kNone = SIZE_MAX;
+    struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; }; // separated: a line above it
+    struct Job { // an external program and what to do when it ends
+        enum class Kind : uint8_t { Status, Commit, Revert, Paste } kind = Kind::Status;
+        std::string directory;
+        std::vector<std::string> command;
+        std::vector<Transfer> transfers; // of a paste
+    };
 
-    // app.cpp
+    // app.cpp: lifecycle, geometry, scrolling and timers
     void relayout();
-    void press(const Event &event);
-    void key(const Event &event);
-    void find_key(const Event &event);
-    void open_find(Field field);
+    void scroll_to(float y, bool animate);
+    void arm(Timer timer, int64_t delay_ms);
+    void disarm(Timer timer) { timers_[(size_t)timer] = 0; }
+    bool armed(Timer timer) const { return timers_[(size_t)timer] != 0; }
+    bool held_back(Timer timer) const;
+    void fire(Timer timer);
+    void notify(std::string text);
+    void save_session_soon();
+    const Settings &settings() const { return store_.data().settings; }
+    void change_settings(const std::function<void(Settings &)> &change);
+    void choose_setting(uint32_t row, uint32_t option);
+    void zoom_by(float factor);
+    float px(float logical) const { return logical * scale_; }
+    const Theme &theme() const { return kThemes[settings().theme % kThemes.size()]; }
+    bool has_document() const { return tabs_.active != TabList::kHome; }
+    bool editing() const { return editor_.editing(); }
+    float sidebar_width() const;
+    // The part of the window that the sidebar does not cover. Text is placed by columns(), whatever covers its margins.
+    float content_left() const { return settings().sidebar_right ? 0 : sidebar_width(); }
+    float content_right() const { return (float)width_ - (settings().sidebar_right ? sidebar_width() : 0); }
+    float content_top() const;
+    float viewport_height() const { return (float)height_ - content_top(); }
+    struct Columns { float text_x = 0, text_width = 0, outline_x = 0, outline_width = 0; };
+    Columns columns() const; // the outline has no width while it is hidden
+    float max_scroll() const;
+    float to_document_y(float y) const;
+    float block_y(size_t block) const { return layout_.blocks[block].y; }
+    size_t current_heading() const;
 
-    // app_edit.cpp
-    void start_editing();
-    void request_leave(Leave leave, std::string path = {});
+    // app_input.cpp: pointer and keyboard
+    void press(const Event &event);
+    void drag(const Event &event);
+    void drag_tab(const Event &event);
+    void hover(const Event &event);
+    void hide_tooltip();
+    void wheel(const Event &event);
+    void run(const Hit &hit);
+    uint32_t resize_edge(float x, float y) const;
+    const Hit *hit_at(float x, float y) const;
+    bool needs_ctrl(const Hit &hit) const { return hit.action == Action::Link && editing(); }
+    void key(const Event &event);
+    bool shortcut(const Event &event);
+    void reading_key(const Event &event);
+    TextField &field(Field which) { return fields_[(size_t)which]; }
+    void focus(Field which);
+    void blur(); // drops what was being typed, except in the find bar
+    bool field_key(const Event &event);
+    void field_changed();
+    void submit_field(bool shift);
+    void cancel_field();
+    void copy_selection();
+    void select_word(uint32_t offset);
+
+    // app_find.cpp
+    void open_find(Field which);
+    void close_find();
+    void update_matches();
+    void show_match(size_t index);
+    void show_first_match();
+    void replace_match();
+    void replace_all();
+    void follow_link(const std::string &href);
+    void go_to_anchor(std::string_view anchor);
+
+    // app_tabs.cpp: opening, leaving and saving documents
+    bool load(const std::string &path, std::string &error); // for editing, or read-only if saving could damage the file
+    void leave_document(std::function<void()> next, bool ask = false); // runs `next` once nothing can be lost any more
     void finish_leave();
-    bool save(bool overwrite);
+    void discard_edits();
     void answer_dialog(size_t button);
+    bool save(bool overwrite, bool by_user);
+    void reload();
+    void file_changed(); // the file on disk was written, possibly by us
+    void park_tab();
+    void show_tab();
+    void switch_to(std::function<void()> change); // `change` picks the next tab
+    void open_path(const std::string &path, bool new_tab, const std::string &anchor = {});
+    void open_recent(const std::string &path);
+    void new_document();
+    void reopen_tab();
+    void close_tab(size_t index);
+    void close_other_tabs(size_t index, bool only_right);
+    void start_rename(size_t index);
+    void rename_tab(size_t index, std::string name);
+    void follow_move(const std::string &from, const std::string &to); // tabs keep pointing at a renamed file
+    void apply_moves();
+    void check_deleted();
+    std::string working_directory() const; // for new files
+    void reveal(const std::string &path) const;
+    void update_watch();
+    void restore_session(bool show_sidebar);
+    void remember_session();
+    std::string tab_title(const Tab &tab) const;
+
+    // app_files.cpp: the sidebar and choosing what to open
+    void open_folder(const std::string &path, bool show_sidebar = true);
+    void show_folder(const std::string &root);
+    void show_folder_of_document(); // unless a folder is open already
+    void close_folder();
+    void tree_changed();   // by the user
+    void folder_changed(); // on disk
+    void toggle_sort();
+    void open_tree_row(size_t index, bool new_tab);
+    void start_new_file(const std::string &directory);
+    void create_new_file(std::string name);
+    void open_search();
+    void close_search();
+    void search_changed();
+    void continue_search();
+    bool picking() const { return field_ == Field::Picker; }
+    void open_picker(bool for_folders);
+    void enter_picker_directory(const std::string &directory);
+    void choose_picker_entry(size_t index);
+    void accept_picker();
+    bool picker_key(const Event &event);
+
+    // app_menus.cpp
+    void open_menu(std::vector<MenuItem> items, float x, float y);
+    void choose_menu_item(size_t index);
+    void open_context_menu(const Hit &hit);
+    void open_folder_menu(const Rect &below);
+    std::vector<MenuItem> tab_menu(size_t index);
+    std::vector<MenuItem> tree_menu(const TreeRow &row);
+    std::vector<MenuItem> file_items(const std::string &path);
+    std::vector<MenuItem> folder_items(const std::string &path);
+    void copy_file(const std::string &path, bool cut);
+    void paste_files(const std::string &directory);
+    void trash(const std::string &path);
+
+    // app_jobs.cpp: git and copying files
+    void queue_job(Job job);
+    void start_job();
+    void finish_job();
+    void finish_all_jobs();
+    bool changing_files() const;
+    void refresh_git();
+    GitState git_state(const std::string &path) const;
+    void start_commit(); // of the current document
+    void commit(const std::string &message);
+    void revert();
+
+    // app_edit.cpp: keyboard editing and the caret
     bool edit_key(const Event &event); // true if the key was used
     void command(Command command);
     void sync(bool follow_caret); // after anything that may have changed the document
@@ -65,84 +229,116 @@ private:
     void move_vertically(bool down, bool extend, float distance = 0);
     void move_to_line_edge(bool end, bool extend);
     void paste();
-    void replace_match();
-    void replace_all();
-    void notify(std::string text);
     const Run *caret_run() const;
     std::optional<Rect> caret_rect(); // in document space
-    void drag(const Event &event);
-    void run(const Hit &hit);
-    void follow_link(const std::string &href);
-    void scroll_to(float y, bool animate);
-    void update_matches();
-    void show_match(size_t index);
-    void hover(const Event &event);
-    void copy_selection();
-    void select_word(uint32_t offset);
-    uint32_t resize_edge(float x, float y) const;
-    const Hit *hit_at(float x, float y) const;
-    bool editing() const { return editor_.editing(); }
-    float content_top() const { return px(kTitleBarHeight + (editing() ? kToolbarHeight : 0)); }
-    float viewport_height() const { return (float)height_ - content_top(); }
-    float sidebar_width() const;
-    float max_scroll() const;
-    float to_document_y(float y) const;
-    float block_y(size_t block) const { return layout_.blocks[block].y; }
-    size_t current_heading() const;
-    float px(float logical) const { return logical * scale_; }
-    const Theme &theme() const { return kThemes[theme_]; }
 
-    // view.cpp
+    // view.cpp: the document
     void draw_document(Canvas &canvas);
     void draw_highlight(Canvas &canvas, const Run &run, TextRange range, Role role, float origin);
     void draw_run(Canvas &canvas, const Run &run, float origin);
-    void draw_scrollbar(Canvas &canvas);
-    void draw_outline(Canvas &canvas);
-    void draw_title_bar(Canvas &canvas);
-    void draw_find_bar(Canvas &canvas);
+    void add_document_hit(Action action, uint32_t index, const Rect &area);
     void draw_caret(Canvas &canvas, float origin);
-    void draw_toolbar(Canvas &canvas);
-    void draw_notice(Canvas &canvas);
-    void draw_dialog(Canvas &canvas);
-    float label_width(std::string_view text, Face face, float size);
-    float text_button(Canvas &canvas, std::string_view label, float x, float y, float height, const Hit &hit, bool active, Face face = Face::Sans);
-    float draw_label(Canvas &canvas, std::string_view text, float x, float baseline, float max_width, Face face, float size, Color color);
-    void button(Canvas &canvas, const Rect &rect, Action action, bool active);
+    void draw_scrollbar(Canvas &canvas);
 
-    static constexpr float kToolbarHeight = 36;
-    static constexpr float kTitleBarHeight = 40, kSidebarWidth = 240, kMinWidthForSidebar = 700, kPagePadding = 36, kResizeBorder = 6, kScrollbarWidth = 12;
+    // view_widgets.cpp
+    float label_width(std::string_view text, Face face, float size);
+    float draw_label(Canvas &canvas, std::string_view text, float x, float baseline, float max_width, Face face, float size, Color color);
+    void draw_label_in(Canvas &canvas, std::string_view text, const Rect &area, Face face, float size, Color color); // vertically centered
+    float text_button(Canvas &canvas, std::string_view label, float x, float y, float height, const Hit &hit, bool active, Face face = Face::Sans);
+    struct IconButton { Icon icon; Action action; std::string_view tip; uint32_t index = 0; bool active = false, enabled = true, danger = false; };
+    void icon_button(Canvas &canvas, const Rect &rect, const IconButton &button);
+    void draw_field(Canvas &canvas, Field which, const Rect &area, std::string_view hint);
+    Color git_color(GitState state) const;
+    void draw_popup(Canvas &canvas, const Rect &area, float radius); // background of menus, dialogs and the like
+    void cover(Action when_clicked); // nothing drawn so far can be clicked any more
+    bool hovered(const Rect &rect) const { return rect.contains(mouse_x_, mouse_y_); }
+
+    // view_bars.cpp
+    void draw_title_bar(Canvas &canvas);
+    void draw_tabs(Canvas &canvas, float left, float right);
+    void draw_tab(Canvas &canvas, size_t index, const Rect &area);
+    void draw_header(Canvas &canvas);
+    void draw_path(Canvas &canvas, const Rect &area);
+    void draw_toolbar(Canvas &canvas);
+    void draw_find_bar(Canvas &canvas);
+
+    // view_panels.cpp
+    void draw_outline(Canvas &canvas);
+    void draw_home(Canvas &canvas);
+    float draw_cards(Canvas &canvas, std::string_view title, const std::vector<std::string> &paths, bool folders, const Rect &area, float y);
+
+    // view_sidebar.cpp
+    void draw_sidebar(Canvas &canvas);
+    void draw_no_folder(Canvas &canvas, const Rect &area);
+    void draw_sidebar_header(Canvas &canvas, const Rect &area);
+    float draw_tree(Canvas &canvas, const Rect &area);
+    void draw_tree_row(Canvas &canvas, size_t index, const Rect &area, float indent);
+    float draw_found(Canvas &canvas, const Rect &area);
+
+    // view_overlays.cpp
+    void draw_notice(Canvas &canvas);
+    void draw_tooltip(Canvas &canvas);
+    void draw_dialog(Canvas &canvas);
+    void draw_settings(Canvas &canvas);
+    void draw_picker(Canvas &canvas);
+    void draw_menu(Canvas &canvas);
+    void draw_commit(Canvas &canvas);
+
+    static constexpr float kTitleBarHeight = 40, kHeaderHeight = 32, kToolbarHeight = 36, kPagePadding = 36, kResizeBorder = 6, kScrollbarWidth = 12;
+    static constexpr float kOutlineWidth = 220, kOutlineGap = 20, kSidebarGap = 12, kMinWidthForOutline = 640, kOutlineRowHeight = 26, kUiTextSize = 13;
+    static constexpr float kMinWidthForSidebar = 520, kPickerRowHeight = 28, kPickerListHeight = 308;
 
     Fonts &fonts_;
     Window *window_;
-    Editor editor_;
+    SessionStore store_;
+    TabList tabs_;
+    Editor editor_;                // the document of the active tab
+    std::string read_only_reason_; // empty while the document can be edited
     Layout layout_;
     ImageCache images_;
+    FileWatch watch_;
+    std::vector<std::pair<std::string, std::string>> moves_; // seen by watch_, not yet applied
+    FileTree tree_;                  // without a root while no folder is open
+    FolderSearch search_;
+    std::string searched_;           // the query `search_` is working on
+    std::string new_file_directory_;
+    Picker picker_;
+    std::vector<MenuItem> menu_; // empty while no menu is open
+    float menu_x_ = 0, menu_y_ = 0;
+    Process process_;
+    Job job_;                    // the one that is running
+    std::vector<Job> jobs_;      // waiting
+    GitStatus git_;
     std::vector<uint32_t> headings_; // block indices
+    std::set<std::string> folded_;   // headings closed in the outline, by their text
     std::vector<Hit> hits_;
 
     int width_ = 0, height_ = 0;
-    float scale_ = 1, zoom_ = 1;
-    size_t theme_ = 0;
-    bool outline_open_ = true, find_open_ = false, dirty_ = true, quit_ = false;
+    float scale_ = 1;
+    bool dirty_ = true, quit_ = false;
+    bool keeps_session_ = false; // windows opened for a single file do not replace the saved tabs
+    bool find_open_ = false, settings_open_ = false, search_open_ = false, tooltip_shown_ = false;
 
-    float scroll_ = 0, scroll_target_ = 0, outline_scroll_ = 0;
+    float scroll_ = 0, scroll_target_ = 0, outline_scroll_ = 0, home_scroll_ = 0, sidebar_scroll_ = 0, picker_scroll_ = 0;
+    float dragged_sidebar_width_ = 0; // logical pixels; 0: use the setting
     int64_t last_tick_ms_ = 0;
+    std::array<int64_t, (size_t)Timer::Count> timers_{}; // when they fire; 0: not running
 
     float mouse_x_ = -1, mouse_y_ = -1;
-    enum class Drag : uint8_t { None, Select, Scrollbar } drag_ = Drag::None;
+    Drag drag_ = Drag::None;
     float drag_offset_ = 0;
+    size_t drag_tab_ = 0;
     uint32_t last_click_ms_ = 0;
 
     uint32_t laid_out_revision_ = 0;
     float goal_x_ = -1; // column that Up and Down try to keep
-    int64_t now_ms_ = 0, autosave_at_ms_ = 0, notice_until_ms_ = 0; // 0: not running
     std::string notice_;
     Dialog dialog_ = Dialog::None;
-    Leave leave_ = Leave::None;
-    std::string leave_path_;
+    std::function<void()> after_leave_;
 
     Field field_ = Field::None;
-    std::string query_, replacement_;
+    std::array<TextField, (size_t)Field::Count> fields_;
+    size_t renaming_tab_ = 0;
     std::vector<uint32_t> matches_; // text offsets
     size_t match_ = kNone;
 };

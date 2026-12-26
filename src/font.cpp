@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <limits>
+#include <utility>
 
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -71,6 +72,10 @@ const Candidates kFaceFiles[] = {
     {"NotoSans-BoldItalic.ttf", "DejaVuSans-BoldOblique.ttf", "LiberationSans-BoldItalic.ttf", "Ubuntu-BI.ttf"},
     {"NotoSansMono-Regular.ttf", "DejaVuSansMono.ttf", "LiberationMono-Regular.ttf", "UbuntuMono-R.ttf"},
     {"NotoSansMono-Bold.ttf", "DejaVuSansMono-Bold.ttf", "LiberationMono-Bold.ttf", "UbuntuMono-B.ttf"},
+    {"NotoSerif-Regular.ttf", "DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"},
+    {"NotoSerif-Bold.ttf", "DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"},
+    {"NotoSerif-Italic.ttf", "DejaVuSerif-Italic.ttf", "LiberationSerif-Italic.ttf"},
+    {"NotoSerif-BoldItalic.ttf", "DejaVuSerif-BoldItalic.ttf", "LiberationSerif-BoldItalic.ttf"},
 };
 const Candidates kFallbackFiles = {"NotoSansCJK-Regular.ttc", "NotoSansSymbols-Regular.ttf", "NotoSansSymbols2-Regular.ttf", "NotoSansMath-Regular.ttf", "DejaVuSans.ttf"};
 const Candidates kFallbackBoldFiles = {"NotoSansCJK-Bold.ttc"};
@@ -95,7 +100,7 @@ FontIndex index_font_files() {
     return index;
 }
 
-bool is_bold(Face f) { return f == Face::Bold || f == Face::BoldItalic || f == Face::MonoBold; }
+bool is_bold(Face f) { return f == Face::Bold || f == Face::BoldItalic || f == Face::MonoBold || f == Face::SerifBold || f == Face::SerifBoldItalic; }
 bool is_mono(Face f) { return f == Face::Mono || f == Face::MonoBold; }
 
 } // namespace
@@ -103,32 +108,43 @@ bool is_mono(Face f) { return f == Face::Mono || f == Face::MonoBold; }
 Fonts::Fonts() = default;
 Fonts::~Fonts() = default;
 
+int Fonts::open_file(const char *name) {
+    const auto path = index_.find(name);
+    if (path == index_.end()) return -1;
+    if (const auto it = opened_.find(name); it != opened_.end()) return it->second;
+    auto file = File::open(path->second, kNotoCjkSimplifiedChinese);
+    if (!file) return -1;
+    files_.push_back(std::move(file));
+    return opened_[name] = (uint8_t)(files_.size() - 1);
+}
+
+bool Fonts::load_face(size_t face) {
+    int found = -1;
+    for (const char *name : kFaceFiles[face]) if ((found = open_file(name)) >= 0) break;
+    primary_[face] = found >= 0 ? (uint8_t)found : primary_[0];
+    return found >= 0;
+}
+
 bool Fonts::load(std::string &error) {
-    const FontIndex index = index_font_files();
-    std::unordered_map<std::string, uint8_t> opened;
-    auto open_file = [&](const char *name) -> int {
-        const auto path = index.find(name);
-        if (path == index.end()) return -1;
-        if (const auto it = opened.find(name); it != opened.end()) return it->second;
-        auto file = File::open(path->second, kNotoCjkSimplifiedChinese);
-        if (!file) return -1;
-        files_.push_back(std::move(file));
-        return opened[name] = (uint8_t)(files_.size() - 1);
-    };
-    for (size_t face = 0; face < kFaces; face++) {
-        int found = -1;
-        for (const char *name : kFaceFiles[face]) if ((found = open_file(name)) >= 0) break;
-        if (found < 0 && face == 0) {
-            error = "no usable font found; install noto-fonts or ttf-dejavu";
-            return false;
-        }
-        primary_[face] = found >= 0 ? (uint8_t)found : primary_[0];
+    index_ = index_font_files();
+    for (size_t face = 0; face < (size_t)Face::Serif; face++) {
+        if (load_face(face) || face > 0) continue;
+        error = "no usable font found; install noto-fonts or ttf-dejavu";
+        return false;
     }
     for (const char *name : kFallbackBoldFiles) if (const int f = open_file(name); f >= 0) fallback_bold_.push_back((uint8_t)f);
     for (const char *name : kFallbackFiles) if (const int f = open_file(name); f >= 0) fallback_.push_back((uint8_t)f);
-    for (size_t face = 0; face < kFaces; face++)
+    for (size_t face = 0; face < (size_t)Face::Serif; face++)
         for (char32_t cp = 0; cp < kAscii; cp++) ascii_[face][cp] = find((Face)face, cp);
     return true;
+}
+
+void Fonts::load_serif() {
+    if (std::exchange(serif_loaded_, true)) return;
+    for (size_t face = (size_t)Face::Serif; face < kFaces; face++) {
+        load_face(face);
+        for (char32_t cp = 0; cp < kAscii; cp++) ascii_[face][cp] = find((Face)face, cp);
+    }
 }
 
 Fonts::Resolved Fonts::find(Face face, char32_t cp) const {

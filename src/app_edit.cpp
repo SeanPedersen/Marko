@@ -1,112 +1,16 @@
-// Edit mode: keyboard editing, caret movement, saving, and the prompts that protect unsaved changes.
+// Keyboard editing and the caret.
 #include "app.h"
-#include "file_store.h"
 #include "text.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <utility>
 
 namespace {
 
-constexpr int64_t kAutosaveDelayMs = 1500, kNoticeMs = 2500;
+constexpr int64_t kAutosaveDelayMs = 1500;
 
 } // namespace
-
-// ---- Entering, leaving and saving ----
-
-void App::start_editing() {
-    std::string error;
-    const float position = scroll_;
-    const std::string path = editor_.path();
-    const uint32_t before = editor_.focus;
-    if (!editor_.begin_editing(path, error)) return notify(error);
-    sync(false);
-    scroll_to(position, false);
-    // Start where the reader clicked or, failing that, at the top of the visible page.
-    const float top = scroll_ - px(kPagePadding);
-    place_caret(before ? before : offset_at(editor_.doc, layout_, fonts_, 0, std::max(0.0f, top + px(theme().text_size))), false);
-}
-
-void App::request_leave(Leave leave, std::string path) {
-    leave_ = leave;
-    leave_path_ = std::move(path);
-    dirty_ = true;
-    if (editor_.dirty()) dialog_ = Dialog::Unsaved;
-    else finish_leave();
-}
-
-void App::finish_leave() {
-    const Leave leave = std::exchange(leave_, Leave::None);
-    const std::string path = leave == Leave::OpenPath ? leave_path_ : editor_.path();
-    const float position = scroll_;
-    std::string error;
-    autosave_at_ms_ = 0;
-    dialog_ = Dialog::None;
-    dirty_ = true;
-    switch (leave) {
-        case Leave::None: return;
-        case Leave::Quit: quit_ = true; return;
-        case Leave::OpenPath: if (!open(path, error)) notify(error); return;
-        case Leave::StopEditing: editor_.stop_editing(); sync(false); return scroll_to(position, false);
-        case Leave::Reload: {
-            const bool was_editing = editing();
-            if (!file_exists(path)) return;
-            if (was_editing ? !editor_.begin_editing(path, error) : !editor_.open(path, error)) return notify(error);
-            images_.clear();
-            sync(false);
-            return scroll_to(position, false);
-        }
-    }
-}
-
-bool App::save(bool overwrite) {
-    std::string error;
-    autosave_at_ms_ = 0;
-    dirty_ = true;
-    if (!editor_.dirty() && file_exists(editor_.path())) return true;
-    switch (editor_.save(overwrite, error)) {
-        case Editor::SaveResult::Saved: return true;
-        case Editor::SaveResult::ChangedOnDisk: dialog_ = Dialog::Conflict; return false;
-        case Editor::SaveResult::Failed: notify(error); return false; // tried again after the next edit
-    }
-    return false;
-}
-
-void App::file_changed() {
-    if (!editing()) {
-        leave_ = Leave::Reload;
-        return finish_leave();
-    }
-    if (!editor_.changed_on_disk()) return; // our own save
-    if (editor_.dirty()) { dialog_ = Dialog::Conflict; dirty_ = true; return; }
-    leave_ = Leave::Reload;
-    finish_leave();
-}
-
-// Buttons: 0 keeps the edits, 1 drops them, 2 decides later.
-void App::answer_dialog(size_t button) {
-    const Dialog dialog = std::exchange(dialog_, Dialog::None);
-    dirty_ = true;
-    if (button == 2) { leave_ = Leave::None; return; }
-    if (button == 0) { if (save(dialog == Dialog::Conflict)) finish_leave(); return; }
-    if (dialog == Dialog::Conflict && leave_ == Leave::None) leave_ = Leave::Reload;
-    finish_leave();
-}
-
-void App::notify(std::string text) {
-    notice_ = std::move(text);
-    notice_until_ms_ = now_ms_ + kNoticeMs;
-    dirty_ = true;
-}
-
-int App::wait_ms(int64_t now) const {
-    int64_t next = INT64_MAX;
-    if (notice_until_ms_) next = notice_until_ms_;
-    if (autosave_at_ms_ && dialog_ == Dialog::None) next = std::min(next, autosave_at_ms_);
-    return next == INT64_MAX ? -1 : (int)std::max<int64_t>(0, next - now);
-}
 
 // ---- Caret ----
 
@@ -120,7 +24,8 @@ void App::sync(bool follow_caret) {
         const size_t match = match_;
         update_matches();
         if (match < matches_.size()) match_ = match;
-        autosave_at_ms_ = editor_.dirty() ? now_ms_ + kAutosaveDelayMs : 0;
+        if (editor_.dirty()) arm(Timer::Autosave, kAutosaveDelayMs);
+        else disarm(Timer::Autosave);
     }
     if (!follow_caret) return;
     const auto caret = caret_rect();
@@ -186,7 +91,7 @@ bool App::edit_key(const Event &e) {
     const auto edited = [&](bool) { goal_x_ = -1; sync(true); return true; };
     if (ctrl) {
         switch (e.key < kKeyEscape ? e.key | 0x20 : 0) {
-            case 's': if (save(false) && dialog_ == Dialog::None) notify("Saved"); return true;
+            case 's': if (save(false, true) && dialog_ == Dialog::None) notify("Saved"); return true;
             case 'z': return edited(shift ? editor_.redo() : editor_.undo());
             case 'y': return edited(editor_.redo());
             case 'v': paste(); return true;
@@ -197,7 +102,6 @@ bool App::edit_key(const Event &e) {
             default: break;
         }
     }
-    if (field_ != Field::None) return false;
     if (e.mods.alt && cell_at(editor_.doc, editor_.focus)) { // table shortcuts
         if (e.key == kKeyDown) { command(shift ? Command::RowAbove : Command::RowBelow); return true; }
         if (e.key == kKeyUp) { command(shift ? Command::DeleteRow : Command::RowAbove); return true; }
@@ -250,7 +154,6 @@ bool App::edit_key(const Event &e) {
         case kKeyEscape:
             if (find_open_) return false;
             if (!editor_.selection().empty()) place_caret(editor_.focus, false);
-            else request_leave(Leave::StopEditing);
             return true;
         default: break;
     }
@@ -284,30 +187,7 @@ void App::paste() {
     const std::string text = decode_text(window_->clipboard_text(), format); // normalizes line ends
     if (text.empty()) return;
     dirty_ = true;
-    if (field_ != Field::None) {
-        (field_ == Field::Query ? query_ : replacement_) += text.substr(0, text.find('\n'));
-        return update_matches();
-    }
     goal_x_ = -1;
     editor_.edit([&](const EditContext &c) { return insert_text(c, text); });
     sync(true);
-}
-
-// ---- Replace ----
-
-void App::replace_match() {
-    if (matches_.empty()) return;
-    const size_t index = match_ < matches_.size() ? match_ : 0;
-    editor_.replace_ranges({{matches_[index], matches_[index] + (uint32_t)query_.size()}}, replacement_);
-    sync(false);
-    if (!matches_.empty()) show_match(std::min(index, matches_.size() - 1));
-}
-
-void App::replace_all() {
-    std::vector<TextRange> ranges;
-    for (const uint32_t at : matches_) ranges.push_back({at, at + (uint32_t)query_.size()});
-    const size_t count = ranges.size();
-    if (!editor_.replace_ranges(ranges, replacement_)) return;
-    sync(false);
-    notify("Replaced " + std::to_string(count));
 }

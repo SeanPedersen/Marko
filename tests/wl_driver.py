@@ -33,8 +33,8 @@ class Driver:
         while not any(e[0] == c for e in self.events): self.pump()
     def t(self): return int(time.monotonic() * 1000) & 0xFFFFFFFF
     def move(self, x, y): self.send(self.pointer, 1, struct.pack("IIIII", self.t(), int(x), int(y), 1280, 720)); self.send(self.pointer, 4); self.sync()
-    def button(self, down): self.send(self.pointer, 2, struct.pack("III", self.t(), 0x110, down)); self.send(self.pointer, 4); self.sync()
-    def click(self, x, y): self.move(x, y); self.button(1); self.button(0)
+    def button(self, down, code=0x110): self.send(self.pointer, 2, struct.pack("III", self.t(), code, down)); self.send(self.pointer, 4); self.sync()
+    def click(self, x, y, code=0x110): self.move(x, y); self.button(1, code); self.button(0, code)
     def wheel(self, notches):
         self.send(self.pointer, 5, struct.pack("I", 0)); self.send(self.pointer, 7, struct.pack("IIii", self.t(), 0, int(notches * 15 * 256), notches)); self.send(self.pointer, 4); self.sync()
     def keyboard(self, keymap):

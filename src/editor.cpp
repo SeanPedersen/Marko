@@ -51,11 +51,14 @@ bool Editor::begin_editing(const std::string &path, std::string &error) {
     return true;
 }
 
-void Editor::stop_editing() {
-    std::string source = std::move(saved_), path = std::move(path_);
-    reset();
-    path_ = std::move(path);
-    doc = parse_document(path_, std::move(source));
+void Editor::close() { reset(); }
+
+Editor::Parked Editor::park() { return {caret_source_, disk_hash_, on_disk_, std::move(undo_), std::move(redo_)}; }
+
+void Editor::restore(Parked parked) {
+    if (!editing_) return;
+    if (parked.disk_hash == disk_hash_) { undo_ = std::move(parked.undo); redo_ = std::move(parked.redo); }
+    set_caret(text_from_source(doc, std::min(parked.caret, source_.size())), false);
 }
 
 bool Editor::changed_on_disk() const {

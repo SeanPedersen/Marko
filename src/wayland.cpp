@@ -1,5 +1,6 @@
 // Wayland wire protocol: messages are {object, size<<16|opcode, args...}; opcodes follow the protocol XML order.
 #include "wayland.h"
+#include "clock.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -8,7 +9,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <ctime>
 #include <optional>
 
 #include <fcntl.h>
@@ -46,12 +46,6 @@ enum DataSource { kOffer, kSourceDestroy };
 enum DataDevice { kSetSelection = 1 };
 enum DataOffer { kReceive = 1, kOfferDestroy = 2 };
 } // namespace req
-
-int64_t now_ms() {
-    timespec ts{};
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return ts.tv_sec * 1000ll + ts.tv_nsec / 1000000;
-}
 
 } // namespace
 
@@ -326,7 +320,10 @@ void Window::dispatch(uint32_t object, uint32_t opcode, Reader args) {
     if (object == pointer_ && pointer_) return on_pointer(opcode, args);
     if (object == keyboard_ && keyboard_) return on_keyboard(opcode, args);
     if (object == data_source_ && data_source_) {
-        if (opcode == 1) write_selection(take_fd());
+        if (opcode == 1) {
+            const auto item = std::ranges::find(selection_, args.str(), &ClipboardItem::mime);
+            write_selection(take_fd(), item == selection_.end() ? std::string_view() : std::string_view(item->data));
+        }
         if (opcode == 2) {
             send(Message(data_source_, req::kSourceDestroy));
             data_source_ = 0;
@@ -336,9 +333,7 @@ void Window::dispatch(uint32_t object, uint32_t opcode, Reader args) {
     }
     if (object == data_device_ && data_device_) return on_data_device(opcode, args);
     if (object == incoming_offer_.id && object) {
-        const std::string_view mime = opcode == 0 ? args.str() : std::string_view{};
-        const bool preferred = mime == kTextMimeTypes[0];
-        if (preferred || (incoming_offer_.mime.empty() && std::ranges::contains(kTextMimeTypes, mime))) incoming_offer_.mime = mime;
+        if (opcode == 0) incoming_offer_.types.emplace_back(args.str());
         return;
     }
     for (Buffer &b : buffers_) if (b.id == object && b.id) b.busy = false;
@@ -424,6 +419,7 @@ void Window::on_keyboard(uint32_t opcode, Reader &args) {
             load_keymap(take_fd(), args.u32());
             return;
         }
+        case kEnter: events_.push_back({.kind = Event::Kind::FocusGained}); return;
         case kLeave: repeat_code_ = 0; dead_key_ = 0; events_.push_back({.kind = Event::Kind::FocusLost}); return;
         case kKey: {
             input_serial_ = args.u32();
@@ -477,10 +473,11 @@ int Window::next_timeout(int timeout_ms) const {
     return timeout_ms < 0 ? until_repeat : std::min(timeout_ms, until_repeat);
 }
 
-bool Window::wait(int timeout_ms, int extra_fd, bool &extra_ready) {
-    pollfd fds[] = {{socket_, POLLIN, 0}, {extra_fd, POLLIN, 0}};
-    const int ready = poll(fds, 2, events_.empty() ? next_timeout(timeout_ms) : 0);
-    extra_ready = ready > 0 && (fds[1].revents & POLLIN);
+bool Window::wait(int timeout_ms, std::span<pollfd> others) {
+    std::vector<pollfd> fds{{socket_, POLLIN, 0}};
+    fds.insert(fds.end(), others.begin(), others.end());
+    const int ready = poll(fds.data(), fds.size(), events_.empty() ? next_timeout(timeout_ms) : 0);
+    std::copy(fds.begin() + 1, fds.end(), others.begin());
     if (ready > 0 && (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) && !read_socket()) {
         if (!fatal_.empty()) fprintf(stderr, "marko: %s\n", fatal_.c_str());
         return false;
@@ -565,18 +562,25 @@ void Window::toggle_maximized() { send(Message(toplevel_, maximized_ ? (uint32_t
 void Window::minimize() { send(Message(toplevel_, req::kSetMinimized)); }
 
 void Window::copy_text(std::string text) {
-    if (!data_device_ || text.empty()) return;
+    if (text.empty()) return;
+    std::vector<ClipboardItem> items;
+    for (const char *mime : kTextMimeTypes) items.push_back({mime, text});
+    copy(std::move(items));
+}
+
+void Window::copy(std::vector<ClipboardItem> items) {
+    if (!data_device_) return;
     if (data_source_) send(Message(data_source_, req::kSourceDestroy));
-    selection_ = std::move(text);
+    selection_ = std::move(items);
     data_source_ = new_id();
     send(Message(data_manager_, req::kCreateSource).u32(data_source_));
-    for (const char *mime : kTextMimeTypes) send(Message(data_source_, req::kOffer).str(mime));
+    for (const ClipboardItem &item : selection_) send(Message(data_source_, req::kOffer).str(item.mime));
     send(Message(data_device_, req::kSetSelection).u32(data_source_).u32(input_serial_));
 }
 
 void Window::on_data_device(uint32_t opcode, Reader &args) {
     enum { kDataOffer, kEnter, kLeave, kMotion, kDrop, kSelection };
-    if (opcode == kDataOffer) { incoming_offer_ = {.id = args.u32(), .mime = {}}; return; }
+    if (opcode == kDataOffer) { incoming_offer_ = {.id = args.u32(), .types = {}}; return; }
     if (opcode == kEnter && incoming_offer_.id) { // drag and drop is not supported
         send(Message(incoming_offer_.id, req::kOfferDestroy));
         incoming_offer_ = {};
@@ -587,13 +591,29 @@ void Window::on_data_device(uint32_t opcode, Reader &args) {
     incoming_offer_ = {};
 }
 
+std::vector<std::string> Window::clipboard_types() const {
+    if (!data_source_) return clipboard_offer_.types;
+    std::vector<std::string> types;
+    for (const ClipboardItem &item : selection_) types.push_back(item.mime);
+    return types;
+}
+
 std::string Window::clipboard_text() {
+    const auto offered = clipboard_types();
+    for (const char *mime : kTextMimeTypes) if (std::ranges::contains(offered, mime)) return clipboard(mime);
+    return {};
+}
+
+std::string Window::clipboard(std::string_view mime) {
     constexpr int kStallTimeoutMs = 1000;
     constexpr size_t kMaxBytes = 64u << 20;
-    if (data_source_) return selection_; // our own; asking the compositor would deadlock
+    if (data_source_) { // our own; asking the compositor would deadlock
+        const auto item = std::ranges::find(selection_, mime, &ClipboardItem::mime);
+        return item == selection_.end() ? std::string() : item->data;
+    }
     int ends[2];
-    if (!clipboard_offer_.id || clipboard_offer_.mime.empty() || pipe2(ends, O_CLOEXEC) != 0) return {};
-    send(Message(clipboard_offer_.id, req::kReceive).str(clipboard_offer_.mime), ends[1]);
+    if (!clipboard_offer_.id || !std::ranges::contains(clipboard_offer_.types, mime) || pipe2(ends, O_CLOEXEC) != 0) return {};
+    send(Message(clipboard_offer_.id, req::kReceive).str(mime), ends[1]);
     close(ends[1]);
     std::string out;
     char buffer[16384];
@@ -609,12 +629,12 @@ std::string Window::clipboard_text() {
 }
 
 // Gives up on readers that stall, so a broken client cannot freeze the window.
-void Window::write_selection(int fd) {
+void Window::write_selection(int fd, std::string_view content) {
     constexpr int kStallTimeoutMs = 1000;
     if (fd < 0) return;
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
-    for (size_t at = 0; at < selection_.size();) {
-        const ssize_t n = write(fd, selection_.data() + at, selection_.size() - at);
+    for (size_t at = 0; at < content.size();) {
+        const ssize_t n = write(fd, content.data() + at, content.size() - at);
         if (n > 0) { at += (size_t)n; continue; }
         if (n < 0 && errno == EINTR) continue;
         pollfd p{fd, POLLOUT, 0};

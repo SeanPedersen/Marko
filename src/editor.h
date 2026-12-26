@@ -1,4 +1,4 @@
-// The open document with its selection, plus source, undo history and saving while it is being edited.
+// The open document with its selection, plus source, undo history and saving unless it is read-only.
 #pragma once
 #include "document.h"
 #include "source_edit.h"
@@ -12,16 +12,19 @@ class Editor {
 public:
     enum class SaveResult : uint8_t { Saved, ChangedOnDisk, Failed };
 
-    bool open(const std::string &path, std::string &error);         // for reading
+    bool open(const std::string &path, std::string &error);         // read-only
     bool begin_editing(const std::string &path, std::string &error); // a missing file starts empty
-    void stop_editing();
+    void close(); // no document at all
     SaveResult save(bool overwrite, std::string &error);
     bool changed_on_disk() const;
 
     bool editing() const { return editing_; }
     bool dirty() const { return editing_ && source_ != saved_; }
+    bool on_disk() const { return on_disk_; } // the file existed when it was opened or last saved
     const std::string &path() const { return path_; }
+    void set_path(std::string path) { path_ = std::move(path); } // after the file was renamed
     const std::string &source() const { return source_; }
+    size_t caret_source() const { return caret_source_; }
 
     using Operation = std::function<EditResult(const EditContext &)>;
     bool edit(const Operation &operation); // applies, records undo and parses again; false if nothing changed
@@ -37,12 +40,18 @@ public:
     uint32_t next_word(uint32_t text, bool forward) const;
     TextRange selection() const { return {std::min(anchor, focus), std::max(anchor, focus)}; }
 
+    struct Parked; // what brings an unchanged file back exactly as it was left
+    Parked park();                // nothing may be unsaved; call open or begin_editing next
+    void restore(Parked parked);  // the undo history only if the file is still the same
+
     Document doc;
     uint32_t anchor = 0, focus = 0;
     uint32_t revision = 0; // changes whenever `doc` does
 
-private:
     struct Change { size_t at = 0; std::string removed, inserted; size_t caret_before = 0, caret_after = 0; bool typing = false; };
+    struct Parked { size_t caret = 0, disk_hash = 0; bool on_disk = false; std::vector<Change> undo, redo; };
+
+private:
 
     EditContext context() const { return {doc, source_, selection(), focus, caret_source_}; }
     void commit(Edited edited, bool typing);

@@ -37,6 +37,7 @@ struct Layout {
 struct LayoutStyle {
     float x = 0, width = 0;   // text column
     float text_size = 0, line_height = 0;
+    Typeface typeface = Typeface::Sans;
     float unit = 1;           // physical pixels per logical pixel, including zoom
 };
 

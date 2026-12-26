@@ -1,0 +1,93 @@
+// Find, replace and links.
+#include "app.h"
+#include "file_store.h"
+#include "paths.h"
+#include "process.h"
+#include "text.h"
+
+#include <algorithm>
+#include <filesystem>
+
+namespace {
+
+constexpr float kMatchContext = 0.3f; // a found match is placed at this fraction of the viewport
+
+} // namespace
+
+void App::open_find(Field which) {
+    TextField &query = field(Field::Query);
+    find_open_ = true;
+    const std::string selected(editor_.doc.slice(editor_.selection().begin, editor_.selection().end));
+    if (!selected.empty() && !selected.contains('\n')) query.set(selected);
+    query.select(0, query.text.size());
+    focus(query.text.empty() ? Field::Query : which);
+    update_matches();
+}
+
+void App::close_find() {
+    find_open_ = false;
+    field_ = Field::None;
+    update_matches();
+    dirty_ = true;
+}
+
+void App::update_matches() {
+    matches_.clear();
+    match_ = kNone;
+    const std::string &query = field(Field::Query).text;
+    if (!find_open_ || query.empty()) return;
+    const std::string_view text = editor_.doc.text;
+    for (size_t at = find_ignoring_ascii_case(text, query, 0); at != text.npos; at = find_ignoring_ascii_case(text, query, at + query.size())) matches_.push_back((uint32_t)at);
+}
+
+void App::show_match(size_t index) {
+    if (matches_.empty()) return;
+    match_ = index == kNone || index == kNone - 1 ? matches_.size() - 1 : index % matches_.size();
+    const auto run = std::ranges::partition_point(layout_.runs, [&](const Run &r) { return r.end <= matches_[match_]; });
+    dirty_ = true;
+    if (run == layout_.runs.end()) return;
+    const float top = run->top + px(kPagePadding);
+    const bool visible = top >= scroll_target_ + px(kTitleBarHeight) && top + run->height <= scroll_target_ + viewport_height();
+    if (!visible) scroll_to(top - viewport_height() * kMatchContext, true);
+}
+
+// Continues from the visible position.
+void App::show_first_match() {
+    for (size_t i = 0; i < matches_.size(); i++) {
+        const auto run = std::ranges::partition_point(layout_.runs, [&](const Run &r) { return r.end <= matches_[i]; });
+        if (run != layout_.runs.end() && run->top >= scroll_) return show_match(i);
+    }
+    show_match(0);
+}
+
+void App::replace_match() {
+    if (matches_.empty()) return;
+    const size_t index = match_ < matches_.size() ? match_ : 0;
+    editor_.replace_ranges({{matches_[index], matches_[index] + (uint32_t)field(Field::Query).text.size()}}, field(Field::Replacement).text);
+    sync(false);
+    if (!matches_.empty()) show_match(std::min(index, matches_.size() - 1));
+}
+
+void App::replace_all() {
+    std::vector<TextRange> ranges;
+    for (const uint32_t at : matches_) ranges.push_back({at, at + (uint32_t)field(Field::Query).text.size()});
+    const size_t count = ranges.size();
+    if (!editor_.replace_ranges(ranges, field(Field::Replacement).text)) return;
+    sync(false);
+    notify("Replaced " + std::to_string(count));
+}
+
+// Web links go to the browser and text documents open here. Other local files are ignored, so a document cannot launch programs.
+void App::follow_link(const std::string &href) {
+    if (href.starts_with("http://") || href.starts_with("https://") || href.starts_with("mailto:")) return run_detached({"xdg-open", href});
+    const size_t hash = href.find('#');
+    const std::string file = percent_decoded(href.substr(0, hash)), anchor = hash == href.npos ? "" : href.substr(hash + 1);
+    if (file.empty()) return go_to_anchor(anchor);
+    const std::string target = normal_path((std::filesystem::path(parent_path(editor_.path())) / file).string());
+    if (is_document(target) && file_exists(target)) open_path(target, false, anchor);
+}
+
+void App::go_to_anchor(std::string_view anchor) {
+    if (anchor.empty()) return;
+    for (const uint32_t block : headings_) if (anchor_slug(editor_.doc.block_text(editor_.doc.blocks[block])) == anchor) return scroll_to(block_y(block), true);
+}

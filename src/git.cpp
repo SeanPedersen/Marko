@@ -1,0 +1,54 @@
+// See git.h.
+#include "git.h"
+#include "paths.h"
+
+#include <algorithm>
+
+namespace {
+
+constexpr const char *kEnvironment = "export GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0; "; // never wait for input nobody can give
+
+GitState state_of(char index, char worktree) {
+    if (index == '?') return GitState::Untracked;
+    if (index == 'U' || worktree == 'U' || (index == 'A' && worktree == 'A') || (index == 'D' && worktree == 'D')) return GitState::Conflicted;
+    if (index == 'D' || worktree == 'D') return GitState::Deleted;
+    if (index == 'A') return GitState::Added;
+    if (index == 'R' || index == 'C') return worktree == 'M' ? GitState::Modified : GitState::Renamed;
+    return GitState::Modified;
+}
+
+} // namespace
+
+char git_letter(GitState state) { return " RDUAMC"[(size_t)state]; }
+
+std::vector<std::string> git_status_command() {
+    return {"sh", "-c", std::string(kEnvironment) + "git rev-parse --show-toplevel 2>/dev/null && exec git status --porcelain=v1 -z --untracked-files=all -- . 2>/dev/null"};
+}
+
+std::vector<std::string> git_commit_command(const std::string &path, const std::string &message) {
+    return {"sh", "-c", std::string(kEnvironment) + "git --literal-pathspecs add -- \"$1\" && exec git --literal-pathspecs commit --quiet -m \"$2\" -- \"$1\"", "sh", path, message};
+}
+
+std::vector<std::string> git_revert_command(const std::string &path) {
+    return {"sh", "-c", std::string(kEnvironment) + "exec git --literal-pathspecs checkout --quiet HEAD -- \"$1\"", "sh", path};
+}
+
+GitStatus parse_git_status(std::string_view output) {
+    GitStatus status;
+    const size_t line_end = output.find('\n');
+    if (line_end == output.npos) return status;
+    const std::string top(output.substr(0, line_end));
+    output.remove_prefix(line_end + 1);
+    while (!output.empty()) {
+        const std::string_view entry = output.substr(0, output.find('\0'));
+        output.remove_prefix(std::min(entry.size() + 1, output.size()));
+        if (entry.size() < 4) continue;
+        if (entry[0] == 'R' || entry[0] == 'C') output.remove_prefix(std::min(output.find('\0'), output.size() - 1) + 1); // the old name follows
+        const GitState state = state_of(entry[0], entry[1]);
+        for (std::string path = join_path(top, entry.substr(3)); path.size() > top.size(); path = parent_path(path)) {
+            GitState &known = status[path];
+            known = std::max(known, state);
+        }
+    }
+    return status;
+}

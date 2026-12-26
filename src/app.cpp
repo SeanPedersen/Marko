@@ -1,47 +1,59 @@
-// Input, scrolling, selection, search and navigation.
+// Lifecycle, geometry, scrolling, settings and timers.
 #include "app.h"
-#include "file_store.h"
-#include "text.h"
+#include "clock.h"
+#include "paths.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <filesystem>
 
-#include <spawn.h>
-#include <sys/wait.h>
-#include <unistd.h>
-
-namespace fs = std::filesystem;
-
 namespace {
 
-constexpr uint32_t kLeftButton = 0x110;
-constexpr uint32_t kDoubleClickMs = 400;
-constexpr float kWheelLines = 3, kWheelStep = 15; // compositors report 15 per wheel notch
-constexpr float kScrollTimeConstantMs = 55;
-constexpr float kMinZoom = 0.5f, kMaxZoom = 3.0f, kZoomStep = 1.1f;
-constexpr float kMatchContext = 0.3f; // a found match is placed at this fraction of the viewport
+constexpr float kScrollTimeConstantMs = 35;
+constexpr int64_t kNoticeMs = 2500;
+constexpr float kMinColumn = 80;
 
-// Detaches through an intermediate shell so no zombie is left behind.
-void open_externally(const std::string &url) {
-    pid_t pid = 0;
-    const char *arguments[] = {"sh", "-c", "xdg-open \"$1\" >/dev/null 2>&1 &", "sh", url.c_str(), nullptr};
-    if (posix_spawn(&pid, "/bin/sh", nullptr, nullptr, const_cast<char **>(arguments), environ) == 0) waitpid(pid, nullptr, 0);
+float column_limit(ColumnWidth width, const Theme &theme) {
+    constexpr float kCompact = 600, kWide = 900, kUnlimited = 1e6f;
+    switch (width) {
+        case ColumnWidth::Compact: return kCompact;
+        case ColumnWidth::Wide: return kWide;
+        case ColumnWidth::Full: return kUnlimited;
+        default: return theme.column_width;
+    }
 }
-
-bool is_word_char(char32_t cp) { return cp == '_' || (cp >= '0' && cp <= '9') || (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= 0xC0 && cp < 0x2000); }
 
 } // namespace
 
-bool App::open(const std::string &path, std::string &error) {
-    if (file_exists(path) ? !editor_.open(path, error) : !editor_.begin_editing(path, error)) return false;
-    images_.clear();
-    scroll_ = scroll_target_ = outline_scroll_ = 0;
-    drag_ = Drag::None;
-    autosave_at_ms_ = 0;
-    sync(false);
-    if (window_) window_->set_title(fs::path(path).filename().string() + " - marko");
+// ---- Lifecycle ----
+
+bool App::start(const std::string &path, std::string &error) {
+    if (window_) store_.load(xdg_directory("XDG_STATE_HOME", ".local/state") + "/marko/session");
+    if (settings().typeface == Typeface::Serif) fonts_.load_serif();
+    if (path.empty()) {
+        keeps_session_ = true;
+        restore_session(false);
+        return true;
+    }
+    const std::string target = normal_path(path);
+    if (std::error_code ec; std::filesystem::is_directory(target, ec)) {
+        keeps_session_ = true;
+        const bool continued = store_.data().folder == target;
+        store_.change([target, continued](Session &s) { s.folder = target; if (!continued) s.tabs.clear(); });
+        restore_session(true);
+        return true;
+    }
+    if (!load(target, error)) return false; // reported on the terminal instead of in the window
+    tabs_.open(target, true);
+    show_tab();
     return true;
+}
+
+void App::finish() {
+    finish_all_jobs();
+    remember_session();
+    store_.flush();
 }
 
 void App::resize(int width, int height, float scale) {
@@ -51,8 +63,44 @@ void App::resize(int width, int height, float scale) {
     relayout();
 }
 
+std::array<pollfd, 2> App::poll_fds() const { return {{{watch_.fd(), POLLIN, 0}, {process_.fd(), POLLIN, 0}}}; }
+
+void App::on_ready(std::span<const pollfd> fds) {
+    constexpr int64_t kFolderRefreshDelayMs = 200; // saving causes several events
+    if (fds[1].revents) finish_job();
+    if (!fds[0].revents) return;
+    FileWatch::Changes changes = watch_.read();
+    if (changes.file) file_changed();
+    moves_.insert(moves_.end(), changes.moved.begin(), changes.moved.end());
+    if (changes.folders) arm(Timer::FolderRefresh, kFolderRefreshDelayMs);
+}
+
+// ---- Geometry ----
+
 float App::sidebar_width() const {
-    return outline_open_ && !headings_.empty() && width_ >= px(kMinWidthForSidebar) ? px(kSidebarWidth) : 0;
+    if (!settings().sidebar_open || (float)width_ < px(kMinWidthForSidebar)) return 0;
+    return std::round(px(dragged_sidebar_width_ > 0 ? dragged_sidebar_width_ : settings().sidebar_width));
+}
+
+float App::content_top() const {
+    if (!has_document()) return px(kTitleBarHeight);
+    return px(kTitleBarHeight + kHeaderHeight + (settings().toolbar_open && editing() ? kToolbarHeight : 0));
+}
+
+// The text is centered in the window, and the sidebar and outline lie in its margins. It moves aside or gets narrower only where they would not fit.
+App::Columns App::columns() const {
+    const float unit = scale_ * settings().zoom, padding = px(kPagePadding), window = (float)width_;
+    const bool outlined = settings().outline_open && !headings_.empty() && content_right() - content_left() >= px(kMinWidthForOutline);
+    const float outline = outlined ? px(kOutlineWidth + kOutlineGap) : 0, sidebar = sidebar_width() > 0 ? sidebar_width() + px(kSidebarGap) : 0;
+    const float left = std::max(padding + (settings().outline_right ? 0 : outline), settings().sidebar_right ? 0 : sidebar);
+    const float right = window - std::max(padding + (settings().outline_right ? outline : 0), settings().sidebar_right ? sidebar : 0);
+    Columns c;
+    c.text_width = std::floor(std::max(std::min(right - left, column_limit(settings().column_width, theme()) * unit), px(kMinColumn)));
+    c.text_x = std::round(std::max(left, std::min((window - c.text_width) / 2, right - c.text_width)));
+    if (!outlined) return c;
+    c.outline_width = px(kOutlineWidth);
+    c.outline_x = settings().outline_right ? c.text_x + c.text_width + px(kOutlineGap) : c.text_x - outline;
+    return c;
 }
 
 float App::max_scroll() const { return std::max(0.0f, layout_.height + 2 * px(kPagePadding) - viewport_height()); }
@@ -66,11 +114,10 @@ void App::relayout() {
     const bool anchored = anchor < layout_.blocks.size() && scroll_ > 0;
     const float within = anchored ? scroll_ - block_y(anchor) : 0;
 
-    const float unit = scale_ * zoom_, left = sidebar_width(), available = (float)width_ - left - 2 * px(kPagePadding);
-    const float column = std::max(std::min(available, theme().column_width * unit), px(80));
-    const float size = theme().text_size * unit;
+    const Columns column = columns();
+    const float unit = scale_ * settings().zoom, size = (settings().text_size ? (float)settings().text_size : theme().text_size) * unit;
     layout_ = {}; // release before building the replacement
-    layout_ = layout_document(editor_.doc, fonts_, {.x = std::round(left + ((float)width_ - left - column) / 2), .width = std::floor(column), .text_size = size, .line_height = std::round(size * theme().line_height), .unit = unit});
+    layout_ = layout_document(editor_.doc, fonts_, {.x = column.text_x, .width = column.text_width, .text_size = size, .line_height = std::round(size * theme().line_height), .typeface = settings().typeface, .unit = unit});
     scroll_to(anchored ? block_y(anchor) + within : scroll_, false);
 }
 
@@ -80,260 +127,105 @@ void App::scroll_to(float y, bool animate) {
     dirty_ = true;
 }
 
-void App::tick(int64_t now_ms) {
-    const float elapsed = std::clamp((float)(now_ms - last_tick_ms_), 1.0f, 50.0f);
-    last_tick_ms_ = now_ms_ = now_ms;
-    if (notice_until_ms_ && now_ms >= notice_until_ms_) { notice_until_ms_ = 0; dirty_ = true; }
-    if (autosave_at_ms_ && now_ms >= autosave_at_ms_ && dialog_ == Dialog::None) save(false);
-    if (!animating()) return;
-    scroll_ += (scroll_target_ - scroll_) * (1 - std::exp(-elapsed / kScrollTimeConstantMs));
-    if (std::abs(scroll_target_ - scroll_) < 0.5f) scroll_ = scroll_target_;
-    dirty_ = true;
-}
-
 size_t App::current_heading() const {
     const float line = scroll_ + viewport_height() * 0.15f;
     const auto after = std::ranges::partition_point(headings_, [&](uint32_t block) { return block_y(block) <= line; });
     return after == headings_.begin() ? 0 : (size_t)(after - headings_.begin()) - 1;
 }
 
-// ---- Pointer ----
+// ---- Settings ----
 
-const Hit *App::hit_at(float x, float y) const {
-    for (auto hit = hits_.rbegin(); hit != hits_.rend(); ++hit) if (hit->rect.contains(x, y)) return &*hit; // topmost first
-    return nullptr;
+void App::change_settings(const std::function<void(Settings &)> &change) {
+    store_.change([change](Session &session) { change(session.settings); });
+    save_session_soon();
+    relayout();
 }
 
-uint32_t App::resize_edge(float x, float y) const {
-    if (!window_ || window_->maximized()) return kEdgeNone;
-    const float border = px(kResizeBorder);
-    return (y < border ? kEdgeTop : y >= height_ - border ? kEdgeBottom : 0u) | (x < border ? kEdgeLeft : x >= width_ - border ? kEdgeRight : 0u);
+// Remembers the theme being left if it is of the other kind, so toggle_dark comes back to it.
+void App::set_theme(size_t index) {
+    const auto next = (uint32_t)(index % kThemes.size());
+    const bool other_kind = kThemes[next].dark() != theme().dark();
+    change_settings([next, other_kind](Settings &s) {
+        if (other_kind) s.other_theme = s.theme;
+        s.theme = next;
+    });
 }
 
-void App::hover(const Event &e) {
-    const Hit *before = hit_at(mouse_x_, mouse_y_);
-    const Hit *now = hit_at(e.x, e.y);
-    mouse_x_ = e.x;
-    mouse_y_ = e.y;
-    if (before != now) dirty_ = true;
-    if (!window_) return;
-    constexpr std::pair<uint32_t, Cursor> kEdgeCursors[] = {
-        {kEdgeTop, Cursor::ResizeN}, {kEdgeBottom, Cursor::ResizeS}, {kEdgeLeft, Cursor::ResizeW}, {kEdgeRight, Cursor::ResizeE}, {kEdgeTop | kEdgeLeft, Cursor::ResizeNW},
-        {kEdgeTop | kEdgeRight, Cursor::ResizeNE}, {kEdgeBottom | kEdgeLeft, Cursor::ResizeSW}, {kEdgeBottom | kEdgeRight, Cursor::ResizeSE}};
-    const uint32_t edge = resize_edge(e.x, e.y);
-    for (const auto &[mask, cursor] : kEdgeCursors) if (mask == edge) return window_->set_cursor(cursor);
-    const bool over_text = e.y > content_top() && e.x > sidebar_width() && e.x < width_ - px(kScrollbarWidth);
-    const bool clickable = now && !(now->action == Action::Link && editing() && !e.mods.ctrl);
-    window_->set_cursor(clickable ? Cursor::Pointer : over_text ? Cursor::Text : Cursor::Default);
+void App::toggle_dark() {
+    constexpr size_t kWhite = 0, kNight = 3;
+    const bool dark = theme().dark();
+    const size_t other = settings().other_theme;
+    set_theme(other < kThemes.size() && kThemes[other].dark() != dark ? other : dark ? kWhite : kNight);
 }
 
-void App::handle(const Event &e) {
-    using Kind = Event::Kind;
-    switch (e.kind) {
-        case Kind::Resize: if (window_) resize(window_->width(), window_->height(), window_->scale()); return;
-        case Kind::Close: return request_leave(Leave::Quit);
-        case Kind::FocusLost: if (editor_.dirty() && dialog_ == Dialog::None) save(false); return;
-        case Kind::Key: return key(e);
-        case Kind::PointerMove: hover(e); if (drag_ != Drag::None) drag(e); return;
-        case Kind::PointerLeave: mouse_x_ = mouse_y_ = -1; dirty_ = true; return;
-        case Kind::PointerDown: if (e.button == kLeftButton) press(e); return;
-        case Kind::PointerUp: drag_ = Drag::None; dirty_ = true; return;
-        case Kind::Scroll: {
-            const float line = theme().text_size * theme().line_height;
-            const float amount = px(e.smooth_device ? e.delta : e.delta / kWheelStep * kWheelLines * line);
-            if (e.x < sidebar_width()) { outline_scroll_ = std::max(0.0f, outline_scroll_ + amount); dirty_ = true; return; }
-            return scroll_to(scroll_target_ + amount, !e.smooth_device);
+void App::zoom_by(float factor) {
+    const float zoom = factor == 0 ? 1 : std::clamp(settings().zoom * factor, kMinZoom, kMaxZoom);
+    change_settings([zoom](Settings &s) { s.zoom = zoom; });
+}
+
+void App::choose_setting(uint32_t row, uint32_t option) {
+    if (row == 0) return set_theme(option);
+    const auto theme_size = (uint32_t)theme().text_size;
+    if (row == 2 && (Typeface)option == Typeface::Serif) fonts_.load_serif();
+    change_settings([row, option, theme_size](Settings &s) {
+        const uint32_t size = s.text_size ? s.text_size : theme_size;
+        switch (row) {
+            case 1: s.column_width = (ColumnWidth)option; return;
+            case 2: s.typeface = (Typeface)option; return;
+            case 3: s.text_size = option == 2 ? 0 : std::clamp(option == 0 ? size - 1 : size + 1, kMinTextSize, kMaxTextSize); return;
+            case 4: s.sidebar_right = option == 1; return;
+            case 5: s.outline_right = option == 1; return;
+            default: return;
         }
+    });
+}
+
+// ---- Timers ----
+
+void App::arm(Timer timer, int64_t delay_ms) { timers_[(size_t)timer] = now_ms() + delay_ms; }
+
+bool App::held_back(Timer timer) const { return timer == Timer::Autosave && (dialog_ != Dialog::None || changing_files()); }
+
+void App::fire(Timer timer) {
+    switch (timer) {
+        case Timer::Notice: dirty_ = true; return;
+        case Timer::Tooltip: tooltip_shown_ = dirty_ = true; return;
+        case Timer::Autosave: save(false, false); return;
+        case Timer::SessionSave: remember_session(); return store_.flush();
+        case Timer::FolderRefresh: return folder_changed();
+        case Timer::GitStatus: return refresh_git();
+        case Timer::Search: return continue_search();
+        case Timer::Count: return;
     }
 }
 
-void App::press(const Event &e) {
-    const bool double_click = e.time_ms - last_click_ms_ < kDoubleClickMs;
-    last_click_ms_ = double_click ? 0 : e.time_ms;
-    if (const uint32_t edge = resize_edge(e.x, e.y)) return window_->start_resize(edge);
-    const Hit *hit = hit_at(e.x, e.y);
-    if (dialog_ != Dialog::None) { if (hit && hit->action == Action::DialogButton) run(Hit(*hit)); return; }
-    if (hit && !(hit->action == Action::Link && editing() && !e.mods.ctrl)) return run(Hit(*hit)); // while editing, links need Ctrl
-    if (e.y < content_top() && e.y >= px(kTitleBarHeight)) return;
-    if (e.y < content_top()) {
-        if (!window_) return;
-        return double_click ? window_->toggle_maximized() : window_->start_move();
-    }
-    if (e.x < sidebar_width()) return;
-    if (e.x >= width_ - px(kScrollbarWidth) && max_scroll() > 0) {
-        const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
-        const float top = content_top() + scroll_ / max_scroll() * (viewport_height() - thumb);
-        drag_ = Drag::Scrollbar;
-        drag_offset_ = e.y >= top && e.y < top + thumb ? e.y - top : thumb / 2;
-        return drag(e);
-    }
-    field_ = Field::None;
-    goal_x_ = -1;
-    if (editing() && !e.mods.shift && to_document_y(e.y) > layout_.height) { editor_.set_caret_at_end(); return sync(true); }
-    const uint32_t offset = offset_at(editor_.doc, layout_, fonts_, e.x, to_document_y(e.y));
-    drag_ = Drag::Select;
-    dirty_ = true;
-    if (double_click) { drag_ = Drag::None; return select_word(offset); }
-    place_caret(offset, e.mods.shift);
+void App::save_session_soon() {
+    constexpr int64_t kDelayMs = 500;
+    arm(Timer::SessionSave, kDelayMs);
 }
 
-void App::drag(const Event &e) {
-    dirty_ = true;
-    if (drag_ == Drag::Scrollbar) {
-        const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
-        return scroll_to((e.y - drag_offset_ - content_top()) / std::max(1.0f, viewport_height() - thumb) * max_scroll(), false);
-    }
-    place_caret(offset_at(editor_.doc, layout_, fonts_, e.x, to_document_y(e.y)), true);
-    if (e.y > height_) scroll_to(scroll_ + (e.y - height_), false);
-    if (e.y < content_top()) scroll_to(scroll_ + (e.y - content_top()), false);
-}
-
-void App::select_word(uint32_t offset) {
-    uint32_t begin = offset, end = offset;
-    const std::string_view text = editor_.doc.text;
-    while (begin > 0 && is_word_char(decode_utf8(text, previous_char(text, begin)).cp)) begin = (uint32_t)previous_char(text, begin);
-    while (end < text.size() && is_word_char(decode_utf8(text, end).cp)) end += decode_utf8(text, end).length;
-    place_caret(begin, false);
-    place_caret(end, true);
-}
-
-void App::run(const Hit &hit) {
-    dirty_ = true;
-    switch (hit.action) {
-        case Action::Outline: outline_open_ = !outline_open_; return relayout();
-        case Action::Find:
-            if (find_open_) { find_open_ = false; field_ = Field::None; return update_matches(); }
-            return open_find(Field::Query);
-        case Action::Edit: return editing() ? request_leave(Leave::StopEditing) : start_editing();
-        case Action::Task: editor_.edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
-        case Action::Command: return command((Command)hit.index);
-        case Action::FindField: field_ = Field::Query; return;
-        case Action::ReplaceField: field_ = Field::Replacement; return;
-        case Action::Replace: return replace_match();
-        case Action::ReplaceAll: return replace_all();
-        case Action::DialogButton: return answer_dialog(hit.index);
-        case Action::Theme: return set_theme(theme_ + 1);
-        case Action::Minimize: if (window_) window_->minimize(); return;
-        case Action::Maximize: if (window_) window_->toggle_maximized(); return;
-        case Action::Close: return request_leave(Leave::Quit);
-        case Action::Heading: return scroll_to(block_y(hit.index), true);
-        case Action::Link: return follow_link(std::string(editor_.doc.links[hit.index]));
-        case Action::None: return;
-    }
-}
-
-// Web links go to the browser and text documents open here. Other local files are ignored, so a document cannot launch programs.
-void App::follow_link(const std::string &href) {
-    if (href.starts_with("http://") || href.starts_with("https://") || href.starts_with("mailto:")) return open_externally(href);
-    const size_t hash = href.find('#');
-    const std::string file = href.substr(0, hash), anchor = hash == href.npos ? "" : href.substr(hash + 1);
-    if (!file.empty()) {
-        const fs::path target = fs::path(editor_.path()).parent_path() / file;
-        const std::string extension = target.extension().string();
-        const bool readable = std::ranges::contains(std::initializer_list<std::string_view>{".md", ".markdown", ".txt", ".yaml", ".yml"}, std::string_view(extension));
-        std::string error;
-        if (!readable || !file_exists(target.string())) return;
-        if (editor_.dirty()) return request_leave(Leave::OpenPath, target.string());
-        if (!open(target.string(), error)) return notify(error);
-    }
-    for (const uint32_t block : headings_) if (!anchor.empty() && anchor_slug(editor_.doc.block_text(editor_.doc.blocks[block])) == anchor) return scroll_to(block_y(block), true);
-}
-
-// ---- Keyboard ----
-
-void App::key(const Event &e) {
-    if (dialog_ != Dialog::None) { if (e.key == kKeyReturn) answer_dialog(0); if (e.key == kKeyEscape) answer_dialog(2); return; }
-    if (edit_key(e)) return;
-    const float page = viewport_height() * 0.9f, line = px(theme().text_size * theme().line_height);
-    if (e.mods.ctrl) {
-        switch (e.key | 0x20) { // letters regardless of Shift
-            case 'e': return run({.action = Action::Edit});
-            case 'f': return open_find(Field::Query);
-            case 'h': return editing() ? open_find(Field::Replacement) : (void)0;
-            case 'b': return run({.action = Action::Outline});
-            case 't': return run({.action = Action::Theme});
-            case 'r': return request_leave(Leave::Reload);
-            case 'a': place_caret(0, false); return place_caret((uint32_t)editor_.doc.text.size(), true);
-            case 'c': return copy_selection();
-            case 'q':
-            case 'w': return request_leave(Leave::Quit);
-            default: break;
-        }
-        if (e.key == '0') zoom_ = 1;
-        else if (e.key == '+' || e.key == '=') zoom_ = std::min(zoom_ * kZoomStep, kMaxZoom);
-        else if (e.key == '-') zoom_ = std::max(zoom_ / kZoomStep, kMinZoom);
-        else return;
-        return relayout();
-    }
-    if (e.key == kKeyF3) return show_match(e.mods.shift ? match_ - 1 : match_ + 1);
-    if (field_ != Field::None && (e.key < kKeyEscape || e.key == kKeyEscape || e.key == kKeyReturn || e.key == kKeyBackspace || e.key == kKeyTab)) return find_key(e);
-    switch (e.key) {
-        case kKeyEscape: if (find_open_) return run({.action = Action::Find}); editor_.anchor = editor_.focus; dirty_ = true; return;
-        case kKeyHome: return scroll_to(0, true);
-        case kKeyEnd: return scroll_to(max_scroll(), true);
-        case kKeyPageUp: return scroll_to(scroll_target_ - page, true);
-        case kKeyPageDown: return scroll_to(scroll_target_ + page, true);
-        case ' ': return scroll_to(scroll_target_ + (e.mods.shift ? -page : page), true);
-        case kKeyUp:
-        case 'k': return scroll_to(scroll_target_ - 2 * line, true);
-        case kKeyDown:
-        case 'j': return scroll_to(scroll_target_ + 2 * line, true);
-        default: return;
-    }
-}
-
-void App::open_find(Field field) {
-    find_open_ = true;
-    field_ = field;
-    const std::string selected(editor_.doc.slice(editor_.selection().begin, editor_.selection().end));
-    if (!selected.empty() && !selected.contains('\n')) query_ = selected;
-    if (query_.empty()) field_ = Field::Query;
-    update_matches();
+void App::notify(std::string text) {
+    notice_ = std::move(text);
+    arm(Timer::Notice, kNoticeMs);
     dirty_ = true;
 }
 
-void App::find_key(const Event &e) {
-    dirty_ = true;
-    if (e.key == kKeyEscape) return run({.action = Action::Find});
-    if (e.key == kKeyTab) { if (editing()) field_ = field_ == Field::Query ? Field::Replacement : Field::Query; return; }
-    if (e.key == kKeyReturn && field_ == Field::Replacement) return replace_match();
-    if (e.key == kKeyReturn) return show_match(e.mods.shift ? match_ - 1 : match_ + 1);
-    std::string &text = field_ == Field::Query ? query_ : replacement_;
-    if (e.key == kKeyBackspace) text.resize(previous_char(text, text.size()));
-    else append_utf8(text, e.key);
-    if (field_ == Field::Replacement) return;
-    update_matches();
-    const float top = scroll_;
-    for (size_t i = 0; i < matches_.size(); i++) { // continue from the visible position
-        const auto run = std::ranges::partition_point(layout_.runs, [&](const Run &r) { return r.end <= matches_[i]; });
-        if (run != layout_.runs.end() && run->top >= top) return show_match(i);
+void App::tick(int64_t now) {
+    const float elapsed = std::clamp((float)(now - last_tick_ms_), 1.0f, 50.0f);
+    last_tick_ms_ = now;
+    for (size_t i = 0; i < timers_.size(); i++) {
+        if (!timers_[i] || now < timers_[i] || held_back((Timer)i)) continue;
+        timers_[i] = 0;
+        fire((Timer)i);
     }
-    show_match(0);
-}
-
-void App::update_matches() {
-    matches_.clear();
-    match_ = kNone;
-    if (!find_open_ || query_.empty()) return;
-    const std::string_view text = editor_.doc.text;
-    for (uint32_t at = 0; at + query_.size() <= text.size();) {
-        if (equal_ignoring_ascii_case(text.substr(at, query_.size()), query_)) { matches_.push_back(at); at += (uint32_t)query_.size(); }
-        else at++;
-    }
-}
-
-void App::show_match(size_t index) {
-    if (matches_.empty()) return;
-    match_ = index == kNone || index == kNone - 1 ? matches_.size() - 1 : index % matches_.size();
-    const auto run = std::ranges::partition_point(layout_.runs, [&](const Run &r) { return r.end <= matches_[match_]; });
+    if (scroll_ == scroll_target_) return;
+    scroll_ += (scroll_target_ - scroll_) * (1 - std::exp(-elapsed / kScrollTimeConstantMs));
+    if (std::abs(scroll_target_ - scroll_) < 0.5f) scroll_ = scroll_target_;
     dirty_ = true;
-    if (run == layout_.runs.end()) return;
-    const float top = run->top + px(kPagePadding);
-    const bool visible = top >= scroll_target_ + px(kTitleBarHeight) && top + run->height <= scroll_target_ + viewport_height();
-    if (!visible) scroll_to(top - viewport_height() * kMatchContext, true);
 }
 
-void App::copy_selection() {
-    const TextRange r = editor_.selection();
-    if (window_ && !r.empty()) window_->copy_text(std::string(editor_.doc.slice(r.begin, r.end)));
+int App::wait_ms(int64_t now) const {
+    int64_t next = INT64_MAX;
+    for (size_t i = 0; i < timers_.size(); i++) if (timers_[i] && !held_back((Timer)i)) next = std::min(next, timers_[i]);
+    return next == INT64_MAX ? -1 : (int)std::clamp<int64_t>(next - now, 0, INT_MAX);
 }

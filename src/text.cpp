@@ -173,3 +173,11 @@ bool forbids_line_start(char32_t cp) {
 bool equal_ignoring_ascii_case(std::string_view a, std::string_view b) {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) { return lower(x) == lower(y); });
 }
+
+size_t find_ignoring_ascii_case(std::string_view text, std::string_view wanted, size_t from) {
+    if (wanted.empty()) return std::string_view::npos;
+    const char first = lower(wanted[0]);
+    for (size_t at = from; at + wanted.size() <= text.size(); at++)
+        if (lower(text[at]) == first && equal_ignoring_ascii_case(text.substr(at, wanted.size()), wanted)) return at;
+    return std::string_view::npos;
+}

@@ -15,8 +15,8 @@ CTRL, SHIFT = 4, 1; KEY = dict(f=33, q=16, n=49, e=18, d=32, esc=1, enter=28, ho
 shots = {"start": shot("start")}; rss("start")
 def step(name, action, differs_from="start"): action(); shots[name] = shot(name); return expect(name, shots[name] != shots[differs_from])
 d.move(700, 400); shots["start"] = shot("start")
-ok = [step("wheel", lambda: d.wheel(5)), step("home", lambda: d.key(KEY["home"]), "wheel"), step("end", lambda: d.key(KEY["end"]), "home"), step("theme", lambda: d.key(KEY["t"], CTRL), "end")]
-d.key(KEY["home"]); step("top", lambda: None, "theme")
+ok = [step("wheel", lambda: d.wheel(5)), step("home", lambda: d.key(KEY["home"], CTRL), "wheel"), step("end", lambda: d.key(KEY["end"], CTRL), "home"), step("theme", lambda: d.key(KEY["t"], CTRL), "end")]
+d.key(KEY["home"], CTRL); step("top", lambda: None, "theme")
 ok += [step("outline_off", lambda: d.key(KEY["b"], CTRL), "top"), step("outline_on", lambda: d.key(KEY["b"], CTRL), "outline_off"), step("zoom", lambda: d.key(KEY["plus"], CTRL), "outline_on")]
 d.key(KEY["z0"], CTRL); time.sleep(.2)
 def find():

@@ -108,9 +108,9 @@ private:
             if (done) out_.boxes.push_back({{left + side * 0.3f, top + side * 0.3f, side * 0.4f, side * 0.4f}, side, Role::Canvas});
             return;
         }
-        const float width = measure(b.marker_begin, b.marker_end, Face::Sans, em);
-        out_.runs.push_back({.begin = b.marker_begin, .end = b.marker_end, .x = x - width - em * 0.45f, .baseline = y_ + fonts_.baseline(Face::Sans, em, style_.line_height),
-                             .width = width, .size = em, .top = y_, .height = style_.line_height, .role = Role::Muted, .marker = true});
+        const float width = measure(b.marker_begin, b.marker_end, face(false, false), em);
+        out_.runs.push_back({.begin = b.marker_begin, .end = b.marker_end, .x = x - width - em * 0.45f, .baseline = y_ + fonts_.baseline(face(false, false), em, style_.line_height),
+                             .width = width, .size = em, .top = y_, .height = style_.line_height, .face = face(false, false), .role = Role::Muted, .marker = true});
     }
 
     void quote_bars(const Block &b, const BlockLayout &place, bool first) {
@@ -189,11 +189,16 @@ private:
         return width;
     }
 
-    static Face face_of(const Span &s, bool bold) {
+    Face face(bool bold, bool italic) const {
+        static constexpr Face kFaces[][4] = { // regular, bold, italic, both
+            {Face::Sans, Face::Bold, Face::Italic, Face::BoldItalic}, {Face::Serif, Face::SerifBold, Face::SerifItalic, Face::SerifBoldItalic}, {Face::Mono, Face::MonoBold, Face::Mono, Face::MonoBold}};
+        return kFaces[(size_t)style_.typeface][(italic ? 2 : 0) + (bold ? 1 : 0)];
+    }
+
+    Face face_of(const Span &s, bool bold) const {
         bold |= (s.style & kBold) != 0;
         if (s.style & kCode) return bold ? Face::MonoBold : Face::Mono;
-        if (s.style & kItalic) return bold ? Face::BoldItalic : Face::Italic;
-        return bold ? Face::Bold : Face::Sans;
+        return face(bold, (s.style & kItalic) != 0);
     }
 
     static Role role_of(const Span &s, const TextStyle &text) {
@@ -225,7 +230,7 @@ private:
                 r.x += x + shift;
                 r.top = y;
                 r.height = text.line_height;
-                r.baseline = y + fonts_.baseline(Face::Sans, text.size, text.line_height);
+                r.baseline = y + fonts_.baseline(face(false, false), text.size, text.line_height);
             }
             y += text.line_height;
         }

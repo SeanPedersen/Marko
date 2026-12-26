@@ -1,4 +1,4 @@
-"""End-to-end check of edit mode with real key presses (German layout). Usage: see window_test.sh."""
+"""End-to-end check of editing with real key presses (German layout). Usage: see window_test.sh."""
 import os, subprocess, sys, time
 from wl_driver import Driver
 out = sys.argv[1]; root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,8 +22,7 @@ def saved(name, wanted):
     key(KEYS["s"], CTRL); time.sleep(0.15); got = read(); expect(name, got == wanted, f"wanted {wanted!r}\ngot    {got!r}")
 def rss(): return int(next(l for l in open(f"/proc/{p.pid}/status") if l.startswith("VmRSS")).split()[1]) / 1024
 
-print(f"reading: {rss():.1f} MB")
-key(KEYS["e"], CTRL); time.sleep(0.2); shot("edit_start"); print(f"editing: {rss():.1f} MB")
+shot("edit_start"); print(f"editing: {rss():.1f} MB")
 key(HOME, CTRL); key(END); typed(" Größe"); text = START.replace("# Title", "# Title Größe")
 time.sleep(1.9); expect("autosave after a pause", read() == text, read()); expect("file mode kept", os.stat(doc).st_mode & 0o777 == 0o640)
 key(DOWN); key(END); typed("\nneu *hier* ok"); text = text.replace("text.\n", "text.\n\nneu *hier* ok\n"); saved("new paragraph with typed italics", text)
@@ -45,4 +44,6 @@ except subprocess.TimeoutExpired: p.kill(); code = "timeout"
 expect("save and quit", code == 0 and "mineX" in read(), f"{code} {read()!r}")
 new = out + f"/new-{os.getpid()}.md"; p = subprocess.Popen([root + "/marko", new]); time.sleep(.5); typed("# Neu\ntext"); key(KEYS["s"], CTRL); time.sleep(.2); expect("new file", os.path.exists(new) and read(new) == "# Neu\n\ntext", os.path.exists(new) and read(new)); shot("edit_new")
 key(KEYS["q"], CTRL); time.sleep(.3); expect("clean quit without a question", p.poll() == 0); p.poll() is None and p.kill()
+latin = out + "/latin1.txt"; original = "Größe\n".encode("latin-1"); open(latin, "wb").write(original); p = subprocess.Popen([root + "/marko", latin]); time.sleep(.5); typed("x"); key(KEYS["s"], CTRL); time.sleep(.2); shot("edit_read_only")
+expect("a file that saving could damage stays read-only", open(latin, "rb").read() == original); key(KEYS["q"], CTRL); time.sleep(.3); expect("read-only quits cleanly", p.poll() == 0); p.poll() is None and p.kill()
 sys.exit(not all(results))

@@ -1,17 +1,18 @@
 # marko
 
-A small, low-memory Markdown, text and YAML reader and editor for Wayland.
+A small, low-memory Markdown, text and YAML editor for Wayland, for single files and whole folders of notes.
 
-- **About 13 MB of RAM** with a typical document open, for reading and editing alike
-- One static executable of about 600 KB, with no GPU, toolkit or shared libraries
+- **About 14 MB of RAM** with a typical document open, for reading and editing alike
+- One static executable of about 900 KB, with no GPU, toolkit or shared libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
 - Tables, task lists, coloured code, PNG/JPEG images, outline, find and replace, five themes, live reload
+- Folder sidebar with search, tabs, and git status, commit and revert for single files
 
 marko speaks the Wayland protocol directly, draws on the CPU into shared memory, and memory-maps the fonts already on your system.
 
 ## Build
 
-marko is C++23 and is built with [ftlc](https://github.com/rysana-os/ftlc), which compiles the whole project in about half a second.
+marko is C++23 and is built with [ftlc](https://github.com/rysana-os/ftlc), which compiles the whole project in about a second.
 
 1. Install ftlc (it goes to `~/.ftlc`):
 
@@ -31,22 +32,35 @@ ftlc links static executables only and cannot use prebuilt libraries. That is wh
 
 ## Use
 
-    marko FILE      # a file name that does not exist yet starts an empty document
+    marko           # continue with the last folder and tabs, or start at the home page
+    marko FOLDER    # show a folder in the sidebar
+    marko FILE      # one file, with its folder in the sidebar; a name that does not exist yet starts an empty document
 
-Files open for reading. While editing, changes are **saved automatically** 1.5 seconds after the last one and when the window loses focus.
-marko asks before discarding changes, or when another program has changed the file.
+Tabs, folder, scroll positions and settings are kept in `~/.local/state/marko/session`. A window opened for a single file leaves the saved tabs alone.
+
+Files open ready to edit; there is no separate reading mode. Changes are **saved automatically** 1.5 seconds after the last one and when the window loses focus.
+marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
+
+- **Sidebar:** click opens a file in the current tab, middle click in a new one. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
+- **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
+- **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
+- **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.
 
 | Key | Action |
 |---|---|
-| Ctrl+E, Esc | start, stop editing |
 | Ctrl+S | save |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+F, Ctrl+H | find, replace; Enter / Shift+Enter / F3 step, Tab switches fields |
 | Ctrl+Shift+B / I / K / X | bold, italic, code, strikethrough |
 | Tab, Shift+Tab | indent list item, next / previous table cell |
 | Alt+arrows, with Shift | in a table: add, delete rows and columns |
-| Ctrl+click | follow a link while editing |
-| Ctrl+B, Ctrl+T, Ctrl + / - / 0 | outline, theme, zoom |
+| Ctrl+click | follow a link |
+| Ctrl+O, Ctrl+Shift+O, Ctrl+N | open file, open folder, new file |
+| Ctrl+W, Ctrl+Shift+T, Ctrl+Tab | close tab, reopen it, next tab |
+| Alt+Left / Right | back, forward (outside tables) |
+| Ctrl+Shift+F | search the folder |
+| Ctrl+D, Ctrl+B | sidebar, outline |
+| Ctrl+T, Ctrl + / - / 0, Ctrl+, | light / dark, zoom, settings |
 | Ctrl+A / C / X / V | select all, copy, cut, paste |
 | Ctrl+R, Ctrl+Q | reload, quit |
 
@@ -56,6 +70,7 @@ Markdown typed by hand works too: `# `, `- `, `1. `, `> `, `- [ ] `, `**bold**`,
 
 - No input methods (Chinese, Japanese or Korean typing), colour emoji, SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
 - Wayland only
+- Git needs the `git` command; pull and push are left to it
 - Files that are not UTF-8 or UTF-16, or that mix line endings, open read-only, because saving could damage them
 
 ## Code
@@ -63,13 +78,17 @@ Markdown typed by hand works too: `# `, `- `, `1. `, `> `, `- [ ] `, `**bold**`,
 | Files in `src/` | Purpose |
 |---|---|
 | `main` | event loop |
-| `app`, `app_edit`, `view` | state and input, edit mode, drawing a frame |
+| `app`, `app_*` | state and timers; input, editing, find, tabs, folder, menus, background jobs |
+| `view`, `view_*`, `icons` | drawing a frame: document, bars, sidebar, outline and home page, dialogs |
+| `tabs`, `text_field`, `picker` | open files, one-line input, choosing files and folders |
+| `file_tree`, `folder_search`, `file_ops` | the sidebar's rows, searching a folder, creating, moving and trashing files |
+| `session`, `git`, `process` | what is remembered, reading git's output, running external programs |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
 | `editor`, `source_edit`, `line_prefix` | open file, caret and undo; the pure editing rules |
 | `file_store`, `file_watch`, `text` | atomic saving, live reload, encodings |
 | `canvas`, `font`, `images`, `theme` | pixels, glyph cache, pictures, colours |
-| `wayland`, `keymap` | window, input and clipboard over the raw protocol |
+| `wayland`, `keymap`, `file_clipboard` | window, input and clipboard over the raw protocol |
 
 **How editing works:** the file's text is the only model. The parser records which source bytes every rendered character came from (`Document::map`).
 `source_edit` turns an action into a small change of those bytes, and the result is parsed again.
@@ -78,8 +97,8 @@ Markdown typed by hand works too: `# `, `- `, `1. `, `> `, `- [ ] `, `**bold**`,
 
     tests/run_all.sh
 
-This covers keyboard layouts, the editing rules (including random edits that must undo cleanly), and real windows in a private, headless `labwc` session.
-The window tests need `labwc`, `xkbcli` and `python3`.
+This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), and real windows in a private, headless `labwc` session.
+The window tests need `labwc`, `xkbcli`, `wl-clipboard`, `git` and `python3`, and never touch your own session or trash.
 
 To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 README.md`
 

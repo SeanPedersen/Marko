@@ -26,3 +26,4 @@ bool is_zero_width(char32_t cp);
 bool breaks_anywhere(char32_t cp);  // CJK: a line may break before it
 bool forbids_line_start(char32_t cp); // closing CJK punctuation
 bool equal_ignoring_ascii_case(std::string_view a, std::string_view b);
+size_t find_ignoring_ascii_case(std::string_view text, std::string_view wanted, size_t from); // npos if absent

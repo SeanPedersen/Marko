@@ -1,0 +1,393 @@
+// Pointer, keyboard shortcuts and text fields.
+#include "app.h"
+#include "paths.h"
+#include "text.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+constexpr uint32_t kLeftButton = 0x110, kRightButton = 0x111, kMiddleButton = 0x112, kSideButton = 0x113, kExtraButton = 0x114;
+constexpr uint32_t kDoubleClickMs = 400;
+constexpr int64_t kTooltipDelayMs = 600;
+constexpr float kWheelLines = 5, kWheelStep = 15; // compositors report 15 per wheel notch
+constexpr float kZoomStep = 1.1f;
+constexpr float kDragThreshold = 5;
+
+bool is_word_char(char32_t cp) { return cp == '_' || (cp >= '0' && cp <= '9') || (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= 0xC0 && cp < 0x2000); }
+
+} // namespace
+
+// ---- Pointer ----
+
+const Hit *App::hit_at(float x, float y) const {
+    for (auto hit = hits_.rbegin(); hit != hits_.rend(); ++hit) if (hit->rect.contains(x, y)) return &*hit; // topmost first
+    return nullptr;
+}
+
+uint32_t App::resize_edge(float x, float y) const {
+    if (!window_ || window_->maximized()) return kEdgeNone;
+    const float border = px(kResizeBorder);
+    return (y < border ? kEdgeTop : y >= height_ - border ? kEdgeBottom : 0u) | (x < border ? kEdgeLeft : x >= width_ - border ? kEdgeRight : 0u);
+}
+
+void App::hide_tooltip() {
+    disarm(Timer::Tooltip);
+    if (tooltip_shown_) dirty_ = true;
+    tooltip_shown_ = false;
+}
+
+void App::hover(const Event &e) {
+    const Hit *before = hit_at(mouse_x_, mouse_y_);
+    const Hit *now = hit_at(e.x, e.y);
+    mouse_x_ = e.x;
+    mouse_y_ = e.y;
+    if (before != now) {
+        dirty_ = true;
+        hide_tooltip();
+        if (now && !now->tip.empty()) arm(Timer::Tooltip, kTooltipDelayMs);
+    }
+    if (!window_) return;
+    constexpr std::pair<uint32_t, Cursor> kEdgeCursors[] = {
+        {kEdgeTop, Cursor::ResizeN}, {kEdgeBottom, Cursor::ResizeS}, {kEdgeLeft, Cursor::ResizeW}, {kEdgeRight, Cursor::ResizeE}, {kEdgeTop | kEdgeLeft, Cursor::ResizeNW},
+        {kEdgeTop | kEdgeRight, Cursor::ResizeNE}, {kEdgeBottom | kEdgeLeft, Cursor::ResizeSW}, {kEdgeBottom | kEdgeRight, Cursor::ResizeSE}};
+    const uint32_t edge = resize_edge(e.x, e.y);
+    for (const auto &[mask, cursor] : kEdgeCursors) if (mask == edge) return window_->set_cursor(cursor);
+    if (drag_ == Drag::Sidebar || (now && now->action == Action::SidebarEdge)) return window_->set_cursor(Cursor::ResizeColumn);
+    if (now && now->action == Action::FocusField) return window_->set_cursor(Cursor::Text);
+    if (now && !(needs_ctrl(*now) && !e.mods.ctrl)) return window_->set_cursor(now->action == Action::Blocked || now->action == Action::SidebarArea ? Cursor::Default : Cursor::Pointer);
+    const bool over_text = has_document() && e.y > content_top() && e.x > content_left() && e.x < content_right() - px(kScrollbarWidth);
+    window_->set_cursor(over_text ? Cursor::Text : Cursor::Default);
+}
+
+void App::handle(const Event &e) {
+    using Kind = Event::Kind;
+    switch (e.kind) {
+        case Kind::Resize: if (window_) resize(window_->width(), window_->height(), window_->scale()); return;
+        case Kind::Close: return leave_document([this] { quit_ = true; }, true);
+        case Kind::FocusGained: arm(Timer::FolderRefresh, 0); return;
+        case Kind::FocusLost: if (editor_.dirty() && dialog_ == Dialog::None) save(false, false); return;
+        case Kind::Key: hide_tooltip(); return key(e);
+        case Kind::PointerMove: hover(e); if (drag_ != Drag::None) drag(e); return;
+        case Kind::PointerLeave: mouse_x_ = mouse_y_ = -1; hide_tooltip(); dirty_ = true; return;
+        case Kind::PointerDown: hide_tooltip(); return press(e);
+        case Kind::PointerUp:
+            if (dragged_sidebar_width_ > 0) change_settings([width = dragged_sidebar_width_](Settings &s) { s.sidebar_width = width; });
+            dragged_sidebar_width_ = 0;
+            drag_ = Drag::None;
+            dirty_ = true;
+            return;
+        case Kind::Scroll: return wheel(e);
+    }
+}
+
+void App::wheel(const Event &e) {
+    const float line = theme().text_size * theme().line_height;
+    const float amount = px(e.smooth_device ? e.delta * kTouchpadSpeed : e.delta / kWheelStep * kWheelLines * line);
+    dirty_ = true;
+    if (dialog_ != Dialog::None || settings_open_ || !menu_.empty() || field_ == Field::Commit) return;
+    if (picking()) { picker_scroll_ += amount; return; }
+    if (e.y > px(kTitleBarHeight) && (e.x < content_left() || e.x >= content_right())) { sidebar_scroll_ += amount; return; }
+    const Columns column = columns();
+    if (!has_document()) { home_scroll_ += amount; return; } // limited when drawing
+    if (column.outline_width > 0 && e.x >= column.outline_x && e.x < column.outline_x + column.outline_width && e.y > content_top()) { outline_scroll_ += amount; return; }
+    scroll_to(scroll_target_ + amount, !e.smooth_device);
+}
+
+void App::press(const Event &e) {
+    dirty_ = true;
+    if (e.button == kSideButton || e.button == kExtraButton) return dialog_ == Dialog::None && !picking() && !settings_open_ && menu_.empty() ? run({.action = e.button == kSideButton ? Action::Back : Action::Forward}) : (void)0;
+    const Hit *const under = hit_at(e.x, e.y);
+    const Hit hit = under ? *under : Hit{}; // running it may redraw and invalidate the list
+    if (e.button == kMiddleButton) {
+        if (hit.action == Action::SelectTab || hit.action == Action::CloseTab) close_tab(hit.index);
+        if (hit.action == Action::TreeRow) open_tree_row(hit.index, true);
+        if (hit.action == Action::FoundName) open_path(std::string(search_.by_name()[hit.index].path), true);
+        if (hit.action == Action::FoundContent) open_path(std::string(search_.by_content()[hit.index].path), true);
+        return;
+    }
+    if (e.button == kRightButton) {
+        menu_.clear();
+        if (field_ != Field::None && !picking()) blur();
+        return open_context_menu(hit);
+    }
+    if (e.button != kLeftButton) return;
+
+    const bool double_click = e.time_ms - last_click_ms_ < kDoubleClickMs;
+    last_click_ms_ = double_click ? 0 : e.time_ms;
+    if (const uint32_t edge = resize_edge(e.x, e.y)) return window_->start_resize(edge);
+    const bool keeps_field = picking() || field_ == Field::Commit || hit.action == Action::FocusField;
+    if (field_ != Field::None && !keeps_field) blur();
+    if (hit.action == Action::SelectTab) {
+        if (double_click) return start_rename(hit.index);
+        drag_ = Drag::Tab;
+        drag_tab_ = hit.index;
+        drag_offset_ = e.x;
+    }
+    if (under && !(needs_ctrl(hit) && !e.mods.ctrl)) return run(hit);
+    if (e.y < px(kTitleBarHeight)) {
+        if (!window_) return;
+        return double_click ? window_->toggle_maximized() : window_->start_move();
+    }
+    if (!has_document() || e.y < content_top() || e.x < content_left() || e.x >= content_right()) return;
+    if (e.x >= content_right() - px(kScrollbarWidth) && max_scroll() > 0) {
+        const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
+        const float top = content_top() + scroll_ / max_scroll() * (viewport_height() - thumb);
+        drag_ = Drag::Scrollbar;
+        drag_offset_ = e.y >= top && e.y < top + thumb ? e.y - top : thumb / 2;
+        return drag(e);
+    }
+    field_ = Field::None;
+    goal_x_ = -1;
+    if (editing() && !e.mods.shift && to_document_y(e.y) > layout_.height) { editor_.set_caret_at_end(); return sync(true); }
+    const uint32_t offset = offset_at(editor_.doc, layout_, fonts_, e.x, to_document_y(e.y));
+    if (double_click) return select_word(offset);
+    drag_ = Drag::Select;
+    place_caret(offset, e.mods.shift);
+}
+
+void App::drag(const Event &e) {
+    dirty_ = true;
+    switch (drag_) {
+        case Drag::None: return;
+        case Drag::Sidebar:
+            dragged_sidebar_width_ = std::clamp((settings().sidebar_right ? (float)width_ - e.x : e.x) / scale_, kMinSidebarWidth, kMaxSidebarWidth);
+            return relayout();
+        case Drag::Tab: return drag_tab(e);
+        case Drag::Scrollbar: {
+            const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
+            return scroll_to((e.y - drag_offset_ - content_top()) / std::max(1.0f, viewport_height() - thumb) * max_scroll(), false);
+        }
+        case Drag::Select:
+            place_caret(offset_at(editor_.doc, layout_, fonts_, e.x, to_document_y(e.y)), true);
+            if (e.y > height_) scroll_to(scroll_ + (e.y - height_), false);
+            if (e.y < content_top()) scroll_to(scroll_ + (e.y - content_top()), false);
+            return;
+    }
+}
+
+// Moves the tab once the pointer has passed the middle of its neighbour, so tabs of different width do not flicker.
+void App::drag_tab(const Event &e) {
+    if (std::abs(e.x - drag_offset_) < px(kDragThreshold)) return;
+    for (const Hit &hit : hits_) {
+        if (hit.action != Action::SelectTab || hit.index == drag_tab_ || e.x < hit.rect.x || e.x >= hit.rect.x + hit.rect.w) continue;
+        const float middle = hit.rect.x + hit.rect.w / 2;
+        if (hit.index > drag_tab_ ? e.x < middle : e.x > middle) return;
+        tabs_.move(drag_tab_, hit.index);
+        drag_tab_ = hit.index;
+        return save_session_soon();
+    }
+}
+
+void App::select_word(uint32_t offset) {
+    uint32_t begin = offset, end = offset;
+    const std::string_view text = editor_.doc.text;
+    while (begin > 0 && is_word_char(decode_utf8(text, previous_char(text, begin)).cp)) begin = (uint32_t)previous_char(text, begin);
+    while (end < text.size() && is_word_char(decode_utf8(text, end).cp)) end += decode_utf8(text, end).length;
+    place_caret(begin, false);
+    place_caret(end, true);
+}
+
+void App::run(const Hit &hit) {
+    dirty_ = true;
+    switch (hit.action) {
+        case Action::None:
+        case Action::Blocked: return;
+        case Action::Outline: return change_settings([](Settings &s) { s.outline_open = !s.outline_open; });
+        case Action::Toolbar: return change_settings([](Settings &s) { s.toolbar_open = !s.toolbar_open; });
+        case Action::Find: return find_open_ ? close_find() : open_find(Field::Query);
+        case Action::Task: editor_.edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
+        case Action::Command: return command((Command)hit.index);
+        case Action::FocusField: if (field_ != (Field)hit.index) focus((Field)hit.index); return;
+        case Action::Replace: return replace_match();
+        case Action::ReplaceAll: return replace_all();
+        case Action::DialogButton: return answer_dialog(hit.index);
+        case Action::Theme: return toggle_dark();
+        case Action::Settings: settings_open_ = true; return;
+        case Action::CloseSettings: settings_open_ = false; return;
+        case Action::Setting: return choose_setting(hit.index >> 8, hit.index & 0xFF);
+        case Action::ResetZoom: return zoom_by(0);
+        case Action::Minimize: if (window_) window_->minimize(); return;
+        case Action::Maximize: if (window_) window_->toggle_maximized(); return;
+        case Action::Close: return leave_document([this] { quit_ = true; }, true);
+        case Action::Heading: return scroll_to(block_y(hit.index), true);
+        case Action::Fold: {
+            const std::string text = editor_.doc.block_text(editor_.doc.blocks[hit.index]);
+            if (!folded_.erase(text)) folded_.insert(text);
+            return;
+        }
+        case Action::Link: return follow_link(std::string(editor_.doc.links[hit.index]));
+        case Action::Home: return switch_to([this] { tabs_.active = TabList::kHome; });
+        case Action::SelectTab: { const size_t index = hit.index; if (index != tabs_.active) switch_to([this, index] { tabs_.active = index; }); return; }
+        case Action::CloseTab: return close_tab(hit.index);
+        case Action::NewTab: return new_document();
+        case Action::Back:
+        case Action::Forward: {
+            const bool forward = hit.action == Action::Forward;
+            const Tab *tab = tabs_.current();
+            if (tab && !(forward ? tab->forward : tab->back).empty()) switch_to([this, forward] { tabs_.step_history(forward); });
+            return;
+        }
+        case Action::Reveal: return reveal(editor_.path());
+        case Action::RecentFile: return open_recent(store_.data().recent_files[hit.index]);
+        case Action::RecentFolder: return open_folder(std::string(store_.data().recent_folders[hit.index]));
+        case Action::Sidebar: return change_settings([](Settings &s) { s.sidebar_open = !s.sidebar_open; });
+        case Action::SidebarArea: return;
+        case Action::SidebarEdge: drag_ = Drag::Sidebar; return;
+        case Action::TreeRow: return open_tree_row(hit.index, false);
+        case Action::Unpin: tree_.toggle_pin(std::string(tree_.rows()[hit.index].path)); return tree_changed();
+        case Action::SortTree: return toggle_sort();
+        case Action::SearchTree: return search_open_ ? close_search() : open_search();
+        case Action::NewTreeFile: return start_new_file(tree_.root());
+        case Action::FolderMenu: return open_folder_menu(hit.rect);
+        case Action::FoundName: return open_path(std::string(search_.by_name()[hit.index].path), false);
+        case Action::FoundContent: return open_path(std::string(search_.by_content()[hit.index].path), false);
+        case Action::PickFile: return open_picker(false);
+        case Action::PickFolder: return open_picker(true);
+        case Action::PickerEntry: return choose_picker_entry(hit.index);
+        case Action::PickerUp: return enter_picker_directory(std::string(parent_path(picker_.directory())));
+        case Action::PickerAccept: return accept_picker();
+        case Action::ClosePicker:
+        case Action::CancelField: return blur();
+        case Action::MenuItem: return choose_menu_item(hit.index);
+        case Action::CloseMenu: menu_.clear(); return;
+        case Action::StartCommit: return start_commit();
+        case Action::Commit: return commit(field(Field::Commit).text);
+        case Action::Revert: dialog_ = Dialog::Revert; return;
+        case Action::ForgetFile: { const std::string path = store_.data().recent_files[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_files, path); }); return save_session_soon(); }
+        case Action::ForgetFolder: { const std::string path = store_.data().recent_folders[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_folders, path); }); return save_session_soon(); }
+    }
+}
+
+// ---- Keyboard ----
+
+void App::key(const Event &e) {
+    dirty_ = true;
+    if (dialog_ != Dialog::None) { if (e.key == kKeyReturn) answer_dialog(0); if (e.key == kKeyEscape) answer_dialog(2); return; }
+    if (!menu_.empty()) { menu_.clear(); return; }
+    if (settings_open_) { if (e.key == kKeyEscape) settings_open_ = false; return; }
+    if (picking()) { if (!picker_key(e)) field_key(e); return; }
+    if (field_ == Field::Commit) { field_key(e); return; }
+    if (field_ != Field::None && field_key(e)) return;
+    if (shortcut(e) || edit_key(e)) return;
+    if (has_document()) reading_key(e);
+}
+
+// Shortcuts that work everywhere; those that change the text are in edit_key.
+bool App::shortcut(const Event &e) {
+    const bool shift = e.mods.shift, in_table = editing() && cell_at(editor_.doc, editor_.focus);
+    if (e.mods.alt && !e.mods.ctrl && !in_table && (e.key == kKeyLeft || e.key == kKeyRight)) { run({.action = e.key == kKeyLeft ? Action::Back : Action::Forward}); return true; }
+    if (e.key == kKeyF3) { show_match(shift ? match_ - 1 : match_ + 1); return true; }
+    if (!e.mods.ctrl) return false;
+    if (e.key == kKeyTab) { if (tabs_.tabs.size() > (has_document() ? 1u : 0u)) switch_to([this, shift] { tabs_.cycle(!shift); }); return true; }
+    switch (e.key < kKeyEscape ? e.key | 0x20 : 0) { // letters regardless of Shift
+        case 'd': run({.action = Action::Sidebar}); return true;
+        case 'o': open_picker(shift); return true;
+        case 'f': if (shift) { open_search(); return true; } if (has_document()) open_find(Field::Query); return true;
+        case 'h': if (editing()) open_find(Field::Replacement); return true;
+        case 'b': if (shift) return false; run({.action = Action::Outline}); return true;
+        case 't': if (shift) reopen_tab(); else run({.action = Action::Theme}); return true;
+        case 'n': new_document(); return true;
+        case 'w': if (has_document()) close_tab(tabs_.active); else run({.action = Action::Close}); return true;
+        case 'q': run({.action = Action::Close}); return true;
+        case 'r': if (has_document()) leave_document([this] { reload(); }, true); return true;
+        case ',': settings_open_ = true; return true;
+        case '0': zoom_by(0); return true;
+        case '+':
+        case '=': zoom_by(kZoomStep); return true;
+        case '-': zoom_by(1 / kZoomStep); return true;
+        default: return false;
+    }
+}
+
+// What is left for the document itself; most of it only matters when it is read-only.
+void App::reading_key(const Event &e) {
+    const float page = viewport_height() * 0.9f, line = px(theme().text_size * theme().line_height);
+    if (e.mods.ctrl) {
+        if ((e.key | 0x20) == 'a') { place_caret(0, false); place_caret((uint32_t)editor_.doc.text.size(), true); }
+        if ((e.key | 0x20) == 'c') copy_selection();
+        return;
+    }
+    switch (e.key) {
+        case kKeyEscape: if (find_open_) return close_find(); editor_.anchor = editor_.focus; return;
+        case kKeyHome: return scroll_to(0, true);
+        case kKeyEnd: return scroll_to(max_scroll(), true);
+        case kKeyPageUp: return scroll_to(scroll_target_ - page, true);
+        case kKeyPageDown: return scroll_to(scroll_target_ + page, true);
+        case ' ': return scroll_to(scroll_target_ + (e.mods.shift ? -page : page), true);
+        case kKeyUp:
+        case 'k': return scroll_to(scroll_target_ - 2 * line, true);
+        case kKeyDown:
+        case 'j': return scroll_to(scroll_target_ + 2 * line, true);
+        default: return;
+    }
+}
+
+void App::copy_selection() {
+    const TextRange r = editor_.selection();
+    if (window_ && !r.empty()) window_->copy_text(std::string(editor_.doc.slice(r.begin, r.end)));
+}
+
+// ---- Text fields ----
+
+void App::focus(Field which) {
+    if (field_ != which) blur();
+    field_ = which;
+    dirty_ = true;
+}
+
+void App::blur() {
+    if (field_ == Field::Rename || field_ == Field::NewFile) field(field_).set("");
+    field_ = Field::None;
+    dirty_ = true;
+}
+
+bool App::field_key(const Event &e) {
+    TextField &active = field(field_);
+    if (e.key == kKeyEscape) { cancel_field(); return true; }
+    if (e.key == kKeyReturn) { submit_field(e.mods.shift); return true; }
+    if (e.key == kKeyTab && !e.mods.ctrl) {
+        if (editing() && field_ == Field::Query) focus(Field::Replacement);
+        else if (field_ == Field::Replacement) focus(Field::Query);
+        return true;
+    }
+    const char32_t letter = e.mods.ctrl && e.key < kKeyEscape ? e.key | 0x20 : 0;
+    if ((letter == 'c' || letter == 'x') && window_) window_->copy_text(std::string(active.selected()));
+    if (letter == 'x') active.insert("");
+    if (letter == 'v') {
+        TextFormat format;
+        if (window_) active.insert(decode_text(window_->clipboard_text(), format));
+    }
+    if (letter == 'v' || letter == 'x') field_changed();
+    if (letter == 'c' || letter == 'x' || letter == 'v' || letter == 'z' || letter == 'y') return true;
+    const TextField::Result result = active.key(e.key, e.mods);
+    if (result == TextField::Result::Changed) field_changed();
+    return result != TextField::Result::Ignored;
+}
+
+void App::field_changed() {
+    if (field_ == Field::Search) return search_changed();
+    if (picking()) { picker_.filter(field(Field::Picker).text); picker_scroll_ = 0; return; }
+    if (field_ != Field::Query) return;
+    update_matches();
+    show_first_match();
+}
+
+void App::submit_field(bool shift) {
+    switch (field_) {
+        case Field::Query: return show_match(shift ? match_ - 1 : match_ + 1);
+        case Field::Replacement: return replace_match();
+        case Field::Rename: { const std::string name = field(field_).text; blur(); return rename_tab(renaming_tab_, name); }
+        case Field::NewFile: { const std::string name = field(field_).text; blur(); return create_new_file(name); }
+        case Field::Commit: return commit(std::string(field(field_).text));
+        case Field::Picker: return choose_picker_entry(picker_.selected());
+        default: return;
+    }
+}
+
+void App::cancel_field() {
+    if (field_ == Field::Search) return close_search();
+    if (field_ == Field::Query || field_ == Field::Replacement) return close_find();
+    blur();
+}

@@ -4,8 +4,8 @@
 set -eu
 mkdir -p "$1"
 out=$(realpath "$1"); here=$(dirname "$(realpath "$0")")
-export XDG_RUNTIME_DIR="$out/run" XDG_CONFIG_HOME="$out/config" WLR_BACKENDS=headless WLR_RENDERER=pixman
-mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME/labwc"; chmod 700 "$XDG_RUNTIME_DIR"
+export XDG_RUNTIME_DIR="$out/run" XDG_CONFIG_HOME="$out/config" XDG_STATE_HOME="$out/state" XDG_DATA_HOME="$out/data" WLR_BACKENDS=headless WLR_RENDERER=pixman
+rm -rf "$out/state" "$out/data"; mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME/labwc"; chmod 700 "$XDG_RUNTIME_DIR"
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 labwc -C "$XDG_CONFIG_HOME/labwc" >"$out/labwc.log" 2>&1 &
 compositor=$!
