@@ -8,6 +8,7 @@
 enum Style : uint16_t { kBold = 1, kItalic = 2, kCode = 4, kStrike = 8, kMuted = 16, kString = 32, kNumber = 64, kKeyword = 128 };
 
 constexpr uint16_t kNoLink = 0xFFFF;
+constexpr std::string_view kWikiScheme = "wiki:"; // starts the address of [[links]]
 
 struct Span { uint32_t begin = 0, end = 0; uint16_t style = 0, link = kNoLink; };
 
@@ -57,6 +58,7 @@ constexpr size_t kNoCaret = SIZE_MAX;
 
 struct ParseOptions {
     bool editable = false;    // record Document::map
+    bool wiki_links = false;  // [[file]] and [[file|label]]
     size_t caret = kNoCaret;  // keeps blank paragraphs and trailing spaces at the caret visible
 };
 

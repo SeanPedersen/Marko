@@ -14,6 +14,7 @@ public:
 
     bool open(const std::string &path, std::string &error);         // read-only
     bool begin_editing(const std::string &path, std::string &error); // a missing file starts empty
+    void begin_text(std::string path, std::string source); // text that is not a file of its own; it must not be saved
     void close(); // no document at all
     SaveResult save(bool overwrite, std::string &error);
     bool changed_on_disk() const;
@@ -59,6 +60,7 @@ private:
     void parse(size_t caret);
     void trim_history();
     void reset();
+    void start(std::string source);
 
     std::string path_, source_, saved_;
     TextFormat format_;

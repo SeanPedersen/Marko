@@ -24,6 +24,7 @@ struct Event {
     float x = 0, y = 0;       // pointer position in physical pixels
     float delta = 0;          // Scroll: logical pixels, positive = down
     bool smooth_device = false; // Scroll: touchpad rather than wheel
+    bool horizontal = false;    // Scroll: sideways, positive = right
     uint32_t button = 0;      // evdev button code
     uint32_t time_ms = 0;
     char32_t key = 0;

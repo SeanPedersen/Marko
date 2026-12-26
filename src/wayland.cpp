@@ -399,8 +399,8 @@ void Window::on_pointer(uint32_t opcode, Reader &args) {
         }
         case kAxis: {
             args.u32();
-            if (args.u32() != 0) return; // vertical only
             Event e = pointer_event(Event::Kind::Scroll);
+            e.horizontal = args.u32() == 1;
             e.delta = args.fixed();
             e.smooth_device = !wheel_source_;
             events_.push_back(e);

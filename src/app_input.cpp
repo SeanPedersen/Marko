@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 
@@ -56,8 +57,9 @@ void App::hover(const Event &e) {
     for (const auto &[mask, cursor] : kEdgeCursors) if (mask == edge) return window_->set_cursor(cursor);
     if (drag_ == Drag::Sidebar || (now && now->action == Action::SidebarEdge)) return window_->set_cursor(Cursor::ResizeColumn);
     if (now && now->action == Action::FocusField) return window_->set_cursor(Cursor::Text);
+    if (now && now->action == Action::CardText) return window_->set_cursor(Cursor::Text);
     if (now && !(needs_ctrl(*now) && !e.mods.ctrl)) return window_->set_cursor(now->action == Action::Blocked || now->action == Action::SidebarArea ? Cursor::Default : Cursor::Pointer);
-    const bool over_text = has_document() && e.y > content_top() && e.x > content_left() && e.x < content_right() - px(kScrollbarWidth);
+    const bool over_text = has_document() && !showing_board() && e.y > content_top() && e.x > content_left() && e.x < content_right() - px(kScrollbarWidth);
     window_->set_cursor(over_text ? Cursor::Text : Cursor::Default);
 }
 
@@ -67,7 +69,7 @@ void App::handle(const Event &e) {
         case Kind::Resize: if (window_) resize(window_->width(), window_->height(), window_->scale()); return;
         case Kind::Close: return leave_document([this] { quit_ = true; }, true);
         case Kind::FocusGained: arm(Timer::FolderRefresh, 0); return;
-        case Kind::FocusLost: if (editor_.dirty() && dialog_ == Dialog::None) save(false, false); return;
+        case Kind::FocusLost: if ((editor_.dirty() || card_changed()) && dialog_ == Dialog::None) save(false, false); return;
         case Kind::Key: hide_tooltip(); return key(e);
         case Kind::PointerMove: hover(e); if (drag_ != Drag::None) drag(e); return;
         case Kind::PointerLeave: mouse_x_ = mouse_y_ = -1; hide_tooltip(); dirty_ = true; return;
@@ -76,6 +78,7 @@ void App::handle(const Event &e) {
             if (dragged_sidebar_width_ > 0) change_settings([width = dragged_sidebar_width_](Settings &s) { s.sidebar_width = width; });
             dragged_sidebar_width_ = 0;
             drag_ = Drag::None;
+            drop_card();
             dirty_ = true;
             return;
         case Kind::Scroll: return wheel(e);
@@ -87,8 +90,10 @@ void App::wheel(const Event &e) {
     const float amount = px(e.smooth_device ? e.delta * kTouchpadSpeed : e.delta / kWheelStep * kWheelLines * line);
     dirty_ = true;
     if (dialog_ != Dialog::None || settings_open_ || !menu_.empty() || field_ == Field::Commit) return;
-    if (picking()) { picker_scroll_ += amount; return; }
-    if (e.y > px(kTitleBarHeight) && (e.x < content_left() || e.x >= content_right())) { sidebar_scroll_ += amount; return; }
+    if (picking()) { if (!e.horizontal) picker_scroll_ += amount; return; }
+    if (e.y > px(kTitleBarHeight) && (e.x < content_left() || e.x >= content_right())) { if (!e.horizontal) sidebar_scroll_ += amount; return; }
+    if (has_document() && showing_board() && board_wheel(e, amount)) return;
+    if (e.horizontal) return;
     const Columns column = columns();
     if (!has_document()) { home_scroll_ += amount; return; } // limited when drawing
     if (column.outline_width > 0 && e.x >= column.outline_x && e.x < column.outline_x + column.outline_width && e.y > content_top()) { outline_scroll_ += amount; return; }
@@ -103,6 +108,7 @@ void App::press(const Event &e) {
     if (e.button == kMiddleButton) {
         if (hit.action == Action::SelectTab || hit.action == Action::CloseTab) close_tab(hit.index);
         if (hit.action == Action::TreeRow) open_tree_row(hit.index, true);
+        if (hit.action == Action::CardLink) follow_link(std::string(board_.links[hit.index]), true);
         if (hit.action == Action::FoundName) open_path(std::string(search_.by_name()[hit.index].path), true);
         if (hit.action == Action::FoundContent) open_path(std::string(search_.by_content()[hit.index].path), true);
         return;
@@ -118,6 +124,8 @@ void App::press(const Event &e) {
     last_click_ms_ = double_click ? 0 : e.time_ms;
     if (const uint32_t edge = resize_edge(e.x, e.y)) return window_->start_resize(edge);
     const bool keeps_field = picking() || field_ == Field::Commit || hit.action == Action::FocusField;
+    const bool in_card = hit.action == Action::CardText || hit.action == Action::Link || hit.action == Action::Task;
+    if (board_.open && !board_.open->window && !in_card) close_card(true);
     if (field_ != Field::None && !keeps_field) blur();
     if (hit.action == Action::SelectTab) {
         if (double_click) return start_rename(hit.index);
@@ -125,12 +133,20 @@ void App::press(const Event &e) {
         drag_tab_ = hit.index;
         drag_offset_ = e.x;
     }
-    if (under && !(needs_ctrl(hit) && !e.mods.ctrl)) return run(hit);
-    if (e.y < px(kTitleBarHeight)) {
+    if (hit.action == Action::CardLink && e.mods.ctrl) return follow_link(std::string(board_.links[hit.index]), true);
+    if (hit.action == Action::Card) {
+        drag_ = Drag::Card;
+        board_.drag = CardDrag{.card = card_place(hit.index), .start_x = e.x, .start_y = e.y};
+        return;
+    }
+    const bool places_caret = hit.action == Action::CardText || (needs_ctrl(hit) && !e.mods.ctrl);
+    if (under && !places_caret) return run(hit);
+    if (!board_.open && e.y < px(kTitleBarHeight)) {
         if (!window_) return;
         return double_click ? window_->toggle_maximized() : window_->start_move();
     }
-    if (!has_document() || e.y < content_top() || e.x < content_left() || e.x >= content_right()) return;
+    if (!has_document() || (showing_board() && !board_.open)) return;
+    if (!board_.open && (e.y < content_top() || e.x < content_left() || e.x >= content_right())) return;
     if (e.x >= content_right() - px(kScrollbarWidth) && max_scroll() > 0) {
         const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
         const float top = content_top() + scroll_ / max_scroll() * (viewport_height() - thumb);
@@ -140,8 +156,8 @@ void App::press(const Event &e) {
     }
     field_ = Field::None;
     goal_x_ = -1;
-    if (editing() && !e.mods.shift && to_document_y(e.y) > layout_.height) { editor_.set_caret_at_end(); return sync(true); }
-    const uint32_t offset = offset_at(editor_.doc, layout_, fonts_, e.x, to_document_y(e.y));
+    if (editing() && !e.mods.shift && to_text_y(e.y) > text_layout().height) { text().set_caret_at_end(); return sync(true); }
+    const uint32_t offset = offset_at(text().doc, text_layout(), fonts_, to_text_x(e.x), to_text_y(e.y));
     if (double_click) return select_word(offset);
     drag_ = Drag::Select;
     place_caret(offset, e.mods.shift);
@@ -155,12 +171,14 @@ void App::drag(const Event &e) {
             dragged_sidebar_width_ = std::clamp((settings().sidebar_right ? (float)width_ - e.x : e.x) / scale_, kMinSidebarWidth, kMaxSidebarWidth);
             return relayout();
         case Drag::Tab: return drag_tab(e);
+        case Drag::Card: if (board_.drag) drag_card(e); return;
         case Drag::Scrollbar: {
             const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
             return scroll_to((e.y - drag_offset_ - content_top()) / std::max(1.0f, viewport_height() - thumb) * max_scroll(), false);
         }
         case Drag::Select:
-            place_caret(offset_at(editor_.doc, layout_, fonts_, e.x, to_document_y(e.y)), true);
+            place_caret(offset_at(text().doc, text_layout(), fonts_, to_text_x(e.x), to_text_y(e.y)), true);
+            if (board_.open) return sync(true);
             if (e.y > height_) scroll_to(scroll_ + (e.y - height_), false);
             if (e.y < content_top()) scroll_to(scroll_ + (e.y - content_top()), false);
             return;
@@ -182,9 +200,9 @@ void App::drag_tab(const Event &e) {
 
 void App::select_word(uint32_t offset) {
     uint32_t begin = offset, end = offset;
-    const std::string_view text = editor_.doc.text;
-    while (begin > 0 && is_word_char(decode_utf8(text, previous_char(text, begin)).cp)) begin = (uint32_t)previous_char(text, begin);
-    while (end < text.size() && is_word_char(decode_utf8(text, end).cp)) end += decode_utf8(text, end).length;
+    const std::string_view content = text().doc.text;
+    while (begin > 0 && is_word_char(decode_utf8(content, previous_char(content, begin)).cp)) begin = (uint32_t)previous_char(content, begin);
+    while (end < content.size() && is_word_char(decode_utf8(content, end).cp)) end += decode_utf8(content, end).length;
     place_caret(begin, false);
     place_caret(end, true);
 }
@@ -197,7 +215,7 @@ void App::run(const Hit &hit) {
         case Action::Outline: return change_settings([](Settings &s) { s.outline_open = !s.outline_open; });
         case Action::Toolbar: return change_settings([](Settings &s) { s.toolbar_open = !s.toolbar_open; });
         case Action::Find: return find_open_ ? close_find() : open_find(Field::Query);
-        case Action::Task: editor_.edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
+        case Action::Task: text().edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
         case Action::Command: return command((Command)hit.index);
         case Action::FocusField: if (field_ != (Field)hit.index) focus((Field)hit.index); return;
         case Action::Replace: return replace_match();
@@ -217,7 +235,7 @@ void App::run(const Hit &hit) {
             if (!folded_.erase(text)) folded_.insert(text);
             return;
         }
-        case Action::Link: return follow_link(std::string(editor_.doc.links[hit.index]));
+        case Action::Link: return follow_link(std::string(text().doc.links[hit.index]));
         case Action::Home: return switch_to([this] { tabs_.active = TabList::kHome; });
         case Action::SelectTab: { const size_t index = hit.index; if (index != tabs_.active) switch_to([this, index] { tabs_.active = index; }); return; }
         case Action::CloseTab: return close_tab(hit.index);
@@ -250,6 +268,19 @@ void App::run(const Hit &hit) {
         case Action::PickerAccept: return accept_picker();
         case Action::ClosePicker:
         case Action::CancelField: return blur();
+        case Action::NewBoard: return create_board(working_directory());
+        case Action::BoardText: return toggle_board_text();
+        case Action::Card:
+        case Action::CardText: return; // see press
+        case Action::CardLink: return follow_link(std::string(board_.links[hit.index]));
+        case Action::CardDetails: return open_card(card_place(hit.index), true);
+        case Action::CloseCard: return close_card(true);
+        case Action::DeleteCard: board_.deleting = card_place(hit.index); dialog_ = Dialog::DeleteCard; return;
+        case Action::NewCard: return start_new_card(hit.index, false);
+        case Action::NewCardOnTop: return start_new_card(hit.index, true);
+        case Action::NewColumn: return start_new_column();
+        case Action::CollapseColumn: edit_board([&](std::string_view source) { return toggle_collapsed(source, hit.index); }); return;
+        case Action::DeleteColumn: board_.deleting = {hit.index, 0}; dialog_ = Dialog::DeleteColumn; return;
         case Action::MenuItem: return choose_menu_item(hit.index);
         case Action::CloseMenu: menu_.clear(); return;
         case Action::StartCommit: return start_commit();
@@ -269,6 +300,7 @@ void App::key(const Event &e) {
     if (settings_open_) { if (e.key == kKeyEscape) settings_open_ = false; return; }
     if (picking()) { if (!picker_key(e)) field_key(e); return; }
     if (field_ == Field::Commit) { field_key(e); return; }
+    if (board_.open && card_key(e)) return;
     if (field_ != Field::None && field_key(e)) return;
     if (shortcut(e) || edit_key(e)) return;
     if (has_document()) reading_key(e);
@@ -276,7 +308,7 @@ void App::key(const Event &e) {
 
 // Shortcuts that work everywhere; those that change the text are in edit_key.
 bool App::shortcut(const Event &e) {
-    const bool shift = e.mods.shift, in_table = editing() && cell_at(editor_.doc, editor_.focus);
+    const bool shift = e.mods.shift, in_table = editing() && cell_at(text().doc, text().focus);
     if (e.mods.alt && !e.mods.ctrl && !in_table && (e.key == kKeyLeft || e.key == kKeyRight)) { run({.action = e.key == kKeyLeft ? Action::Back : Action::Forward}); return true; }
     if (e.key == kKeyF3) { show_match(shift ? match_ - 1 : match_ + 1); return true; }
     if (!e.mods.ctrl) return false;
@@ -305,7 +337,7 @@ bool App::shortcut(const Event &e) {
 void App::reading_key(const Event &e) {
     const float page = viewport_height() * 0.9f, line = px(theme().text_size * theme().line_height);
     if (e.mods.ctrl) {
-        if ((e.key | 0x20) == 'a') { place_caret(0, false); place_caret((uint32_t)editor_.doc.text.size(), true); }
+        if ((e.key | 0x20) == 'a') { place_caret(0, false); place_caret((uint32_t)text().doc.text.size(), true); }
         if ((e.key | 0x20) == 'c') copy_selection();
         return;
     }
@@ -325,8 +357,8 @@ void App::reading_key(const Event &e) {
 }
 
 void App::copy_selection() {
-    const TextRange r = editor_.selection();
-    if (window_ && !r.empty()) window_->copy_text(std::string(editor_.doc.slice(r.begin, r.end)));
+    const TextRange r = text().selection();
+    if (window_ && !r.empty()) window_->copy_text(std::string(text().doc.slice(r.begin, r.end)));
 }
 
 // ---- Text fields ----
@@ -338,9 +370,12 @@ void App::focus(Field which) {
 }
 
 void App::blur() {
-    if (field_ == Field::Rename || field_ == Field::NewFile) field(field_).set("");
-    field_ = Field::None;
+    const Field left = std::exchange(field_, Field::None);
     dirty_ = true;
+    if (left == Field::Rename || left == Field::NewFile) field(left).set("");
+    if (left != Field::NewCard && left != Field::NewColumn) return;
+    const std::string typed = std::exchange(field(left).text, {}); // like leaving a card, this keeps what was typed
+    edit_board([&](std::string_view source) { return left == Field::NewCard ? add_card(source, board_.new_card_column, board_.new_card_on_top, typed) : add_column(source, typed); });
 }
 
 bool App::field_key(const Event &e) {
@@ -368,6 +403,7 @@ bool App::field_key(const Event &e) {
 
 void App::field_changed() {
     if (field_ == Field::Search) return search_changed();
+    if (field_ == Field::CardTitle) return sync_card(false);
     if (picking()) { picker_.filter(field(Field::Picker).text); picker_scroll_ = 0; return; }
     if (field_ != Field::Query) return;
     update_matches();
@@ -379,6 +415,8 @@ void App::submit_field(bool shift) {
         case Field::Query: return show_match(shift ? match_ - 1 : match_ + 1);
         case Field::Replacement: return replace_match();
         case Field::Rename: { const std::string name = field(field_).text; blur(); return rename_tab(renaming_tab_, name); }
+        case Field::NewCard:
+        case Field::NewColumn: return blur();
         case Field::NewFile: { const std::string name = field(field_).text; blur(); return create_new_file(name); }
         case Field::Commit: return commit(std::string(field(field_).text));
         case Field::Picker: return choose_picker_entry(picker_.selected());
@@ -388,6 +426,7 @@ void App::submit_field(bool shift) {
 
 void App::cancel_field() {
     if (field_ == Field::Search) return close_search();
+    if (field_ == Field::NewCard || field_ == Field::NewColumn) field(field_).set("");
     if (field_ == Field::Query || field_ == Field::Replacement) return close_find();
     blur();
 }

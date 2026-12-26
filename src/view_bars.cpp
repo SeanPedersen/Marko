@@ -73,7 +73,7 @@ void App::draw_tabs(Canvas &canvas, float left, float right) {
 
 void App::draw_tab(Canvas &canvas, size_t index, const Rect &area) {
     const Tab &tab = tabs_.tabs[index];
-    const bool active = index == tabs_.active, over = hovered(area), unsaved = active && editor_.dirty();
+    const bool active = index == tabs_.active, over = hovered(area), unsaved = active && (editor_.dirty() || card_changed());
     const auto id = (uint32_t)index;
     if (active || over) canvas.fill_round(area, px(8), theme()[active ? Role::Hover : Role::CodeBackground]);
     if (field_ == Field::Rename && renaming_tab_ == index) return draw_field(canvas, Field::Rename, {area.x + px(10), area.y, area.w - px(20), area.h}, "");
@@ -107,8 +107,15 @@ void App::draw_header(Canvas &canvas) {
         x += side + px(b.action == Action::Back ? 0 : 6);
     }
     float end = column.text_x + column.text_width - side;
-    icon_button(canvas, {end, y, side, side}, {.icon = Icon::Search, .action = Action::Find, .tip = "Find  Ctrl+F", .active = find_open_});
-    if (editing()) {
+    if (board_model_) {
+        const std::string_view label = board_as_text_ ? "Board" : "Text";
+        end += side - label_width(label, Face::Sans, px(kUiTextSize)) - px(18);
+        text_button(canvas, label, end, y, side, {.action = Action::BoardText, .tip = board_as_text_ ? "Show the board" : "Edit as text"}, true);
+        end -= side + px(6);
+    }
+    if (showing_board()) end += side + px(2);
+    else icon_button(canvas, {end, y, side, side}, {.icon = Icon::Search, .action = Action::Find, .tip = "Find  Ctrl+F", .active = find_open_});
+    if (editing() && !showing_board()) {
         end -= side + px(2);
         icon_button(canvas, {end, y, side, side}, {.icon = Icon::Format, .action = Action::Toolbar, .tip = "Formatting", .active = settings().toolbar_open});
     }

@@ -12,9 +12,9 @@ expect("commit", wait_for(lambda: git("log", "-1", "--format=%s").strip() == "fi
 time.sleep(.6); typed("Bad "); key("s", CTRL); time.sleep(.8); click(RIGHT_EDGE - 26 * 2 - 12 - 13, 56); shot("revert"); d.key(ENTER); time.sleep(.3); expect("Enter keeps the changes", "Bad" in read("alpha.md"))
 click(RIGHT_EDGE - 26 * 2 - 12 - 13, 56); click((WINDOW_WIDTH - 430) // 2 + 16 + 118 + 30, 285 + 150 - 31); shot("reverted"); expect("revert", wait_for(lambda: "Bad" not in read("alpha.md")), read("alpha.md"))
 typed("Q"); key("s", CTRL); time.sleep(.3); expect("the reverted text is what is edited", "Bad" not in read("alpha.md") and "Q" in read("alpha.md"), read("alpha.md"))
-menu(80, row(2), 4, 1, "tree_menu"); menu(80, row(0), 5, 1); expect("copy and paste into a folder", wait_for(lambda: exists("sub/beta.md")) and exists("beta.md"), os.listdir(folder + "/sub")); time.sleep(.5); shot("pasted")
+menu(80, row(2), 4, 1, "tree_menu"); menu(80, row(0), 6, 1); expect("copy and paste into a folder", wait_for(lambda: exists("sub/beta.md")) and exists("beta.md"), os.listdir(folder + "/sub")); time.sleep(.5); shot("pasted")
 # rows: sub, deep, beta, gamma, alpha, beta, photo
-menu(80, row(4), 3, 1); menu(80, row(1), 5, 1); expect("cut and paste moves", wait_for(lambda: exists("sub/deep/alpha.md") and not exists("alpha.md")), os.listdir(folder)); expect_tabs("the tab follows", "sub/deep/alpha.md")
+menu(80, row(4), 3, 1); menu(80, row(1), 6, 1); expect("cut and paste moves", wait_for(lambda: exists("sub/deep/alpha.md") and not exists("alpha.md")), os.listdir(folder)); expect_tabs("the tab follows", "sub/deep/alpha.md")
 typed("Z"); key("s", CTRL); time.sleep(.3); expect("and is saved in the new place", "Z" in read("sub/deep/alpha.md") and not exists("alpha.md"))
 # rows: sub, deep, alpha, beta, gamma, beta, photo
 click(80, row(5), MIDDLE_BUTTON); click(80, row(4), MIDDLE_BUTTON); expect_tabs("three tabs", "sub/deep/alpha.md", "beta.md", "sub/gamma.md")

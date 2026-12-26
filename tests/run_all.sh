@@ -11,10 +11,13 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/reader"; echo "exit $?"; } >"$out/reader.log" 2>&1 &
 { tests/window_test.sh "$out/folder" folder_window_test.py; echo "exit $?"; } >"$out/folder.log" 2>&1 &
 { tests/window_test.sh "$out/menus" menu_window_test.py; echo "exit $?"; } >"$out/menus.log" 2>&1 &
+{ "$FTLC" -O1 -g -fsanitize=undefined tests/kanban_test.cpp src/kanban.cpp src/line_prefix.cpp -o "$out/kanban_test" && "$out/kanban_test"; echo "exit $?"; } >"$out/kanban.log" 2>&1 &
+{ tests/window_test.sh "$out/board" board_window_test.py; echo "exit $?"; } >"$out/board.log" 2>&1 &
+{ tests/window_test.sh "$out/boardfile" board_file_window_test.py; echo "exit $?"; } >"$out/boardfile.log" 2>&1 &
 { tests/window_test.sh "$out/editor" edit_window_test.py; echo "exit $?"; } >"$out/editor.log" 2>&1 &
 wait
 status=0
-for name in keymap model edit reader editor folder menus; do
+for name in keymap model kanban edit reader editor folder menus board boardfile; do
     if grep -qax 'exit 0' "$out/$name.log"; then echo "ok   $name"; else echo "FAIL $name, see $out/$name.log"; status=1; fi
 done
 exit $status

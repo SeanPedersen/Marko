@@ -84,7 +84,7 @@ float App::sidebar_width() const {
 
 float App::content_top() const {
     if (!has_document()) return px(kTitleBarHeight);
-    return px(kTitleBarHeight + kHeaderHeight + (settings().toolbar_open && editing() ? kToolbarHeight : 0));
+    return px(kTitleBarHeight + kHeaderHeight + (toolbar_visible() ? kToolbarHeight : 0));
 }
 
 // The text is centered in the window, and the sidebar and outline lie in its margins. It moves aside or gets narrower only where they would not fit.
@@ -103,13 +103,16 @@ App::Columns App::columns() const {
     return c;
 }
 
-float App::max_scroll() const { return std::max(0.0f, layout_.height + 2 * px(kPagePadding) - viewport_height()); }
-float App::to_document_y(float y) const { return y - content_top() - px(kPagePadding) + scroll_; }
+float App::max_scroll() const { return showing_board() ? 0 : std::max(0.0f, layout_.height + 2 * px(kPagePadding) - viewport_height()); }
 
 // Keeps the first visible block in place, whatever changed.
 void App::relayout() {
     dirty_ = true;
     if (width_ <= 0) return;
+    if (showing_board()) {
+        layout_ = {};
+        return layout_board();
+    }
     const size_t anchor = layout_.blocks.size() == editor_.doc.blocks.size() ? layout_.first_block_below(scroll_ - px(kPagePadding)) : kNone;
     const bool anchored = anchor < layout_.blocks.size() && scroll_ > 0;
     const float within = anchored ? scroll_ - block_y(anchor) : 0;

@@ -26,6 +26,7 @@ bool App::load(const std::string &path, std::string &error) {
 }
 
 void App::leave_document(std::function<void()> next, bool ask) {
+    finish_board_input();
     after_leave_ = std::move(next);
     dirty_ = true;
     if (editing() && editor_.on_disk() && !editor_.source().empty() && !file_exists(editor_.path())) dialog_ = Dialog::Deleted;
@@ -43,6 +44,7 @@ void App::finish_leave() {
 }
 
 void App::discard_edits() {
+    reset_board();
     std::string error;
     if (!file_exists(editor_.path()) || !load(editor_.path(), error)) editor_.close();
 }
@@ -52,6 +54,11 @@ void App::answer_dialog(size_t button) {
     const Dialog dialog = std::exchange(dialog_, Dialog::None);
     dirty_ = true;
     if (dialog == Dialog::Revert) return button == 1 ? revert() : (void)0;
+    if (dialog == Dialog::DeleteCard || dialog == Dialog::DeleteColumn) {
+        const CardPlace place = board_.deleting;
+        if (button == 1) edit_board([&](std::string_view source) { return dialog == Dialog::DeleteCard ? delete_card(source, place) : delete_column(source, place.column); });
+        return;
+    }
     if (button == 2) { after_leave_ = {}; return; }
     if (button == 0) { if (save(dialog == Dialog::Conflict, true)) finish_leave(); return; }
     if (!after_leave_) return reload();
@@ -61,6 +68,7 @@ void App::answer_dialog(size_t button) {
 
 // A file that has disappeared is only written again when the user asks for it.
 bool App::save(bool overwrite, bool by_user) {
+    store_card();
     disarm(Timer::Autosave);
     dirty_ = true;
     if (!editing()) return true;
@@ -87,6 +95,7 @@ void App::reload() {
     const uint32_t caret = editor_.focus;
     std::string error;
     if (!file_exists(path)) return;
+    reset_board();
     if (!load(path, error)) return notify(error);
     editor_.set_caret(std::min(caret, (uint32_t)editor_.doc.text.size()), false);
     images_.clear();
@@ -97,6 +106,7 @@ void App::reload() {
 void App::file_changed() {
     if (!editing()) return reload();
     if (!editor_.changed_on_disk()) return; // our own save
+    store_card();
     if (editor_.dirty()) { dialog_ = Dialog::Conflict; dirty_ = true; return; }
     reload();
 }
@@ -111,6 +121,8 @@ void App::park_tab() {
 }
 
 void App::show_tab() {
+    reset_board();
+    board_as_text_ = false;
     images_.clear();
     folded_.clear();
     drag_ = drag_ == Drag::Tab ? drag_ : Drag::None;

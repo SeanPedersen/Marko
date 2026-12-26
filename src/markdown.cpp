@@ -157,6 +157,7 @@ public:
             case MD_SPAN_CODE: code_++; break;
             case MD_SPAN_DEL: strike_++; break;
             case MD_SPAN_A: link_ = add_link(attribute_text(static_cast<MD_SPAN_A_DETAIL *>(detail)->href)); break;
+            case MD_SPAN_WIKILINK: link_ = add_link(std::string(kWikiScheme) + attribute_text(static_cast<MD_SPAN_WIKILINK_DETAIL *>(detail)->target)); break;
             case MD_SPAN_IMG:
                 if (image_depth_++ == 0) image_is_block_ = image(attribute_text(static_cast<MD_SPAN_IMG_DETAIL *>(detail)->src));
                 break;
@@ -170,7 +171,8 @@ public:
             case MD_SPAN_EM: italic_--; break;
             case MD_SPAN_CODE: code_--; break;
             case MD_SPAN_DEL: strike_--; break;
-            case MD_SPAN_A: link_ = kNoLink; break;
+            case MD_SPAN_A:
+            case MD_SPAN_WIKILINK: link_ = kNoLink; break;
             case MD_SPAN_IMG: if (--image_depth_ == 0) image_is_block_ = false; break;
             default: break;
         }
@@ -490,7 +492,7 @@ void parse_markdown(std::string_view original, const std::string &base_dir, cons
         }
     }
     MD_PARSER parser{};
-    parser.flags = MD_DIALECT_GITHUB;
+    parser.flags = MD_DIALECT_GITHUB | (options.wiki_links ? MD_FLAG_WIKILINKS : 0);
     parser.enter_block = [](MD_BLOCKTYPE t, void *d, void *u) { builder(u).enter_block(t, d); return 0; };
     parser.leave_block = [](MD_BLOCKTYPE t, void *, void *u) { builder(u).leave_block(t); return 0; };
     parser.enter_span = [](MD_SPANTYPE t, void *d, void *u) { builder(u).enter_span(t, d); return 0; };

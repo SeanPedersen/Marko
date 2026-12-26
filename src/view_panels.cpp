@@ -64,7 +64,7 @@ void App::draw_home(Canvas &canvas) {
     canvas.set_clip(area);
     const float size = px(kUiTextSize + 1), height = px(34), padding = px(18), gap = px(10), icon = px(24);
     struct Button { Icon icon; std::string_view label; Action action; bool primary; };
-    static constexpr Button kButtons[] = {{Icon::Folder, "Open folder", Action::PickFolder, true}, {Icon::File, "Open file", Action::PickFile, true}, {Icon::Plus, "New file", Action::NewTab, false}};
+    static constexpr Button kButtons[] = {{Icon::Folder, "Open folder", Action::PickFolder, true}, {Icon::File, "Open file", Action::PickFile, true}, {Icon::Plus, "New file", Action::NewTab, false}, {Icon::Board, "New board", Action::NewBoard, false}};
     float total = -gap;
     for (const Button &b : kButtons) total += label_width(b.label, Face::Sans, size) + 2 * padding + icon + gap;
     float y = area.y + px(64) - home_scroll_, x = area.x + (area.w - total) / 2;

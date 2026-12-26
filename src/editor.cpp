@@ -41,14 +41,24 @@ bool Editor::begin_editing(const std::string &path, std::string &error) {
     format_ = file.format;
     disk_hash_ = file.hash;
     on_disk_ = exists;
-    source_ = std::move(file.text);
+    start(std::move(file.text));
+    return true;
+}
+
+void Editor::begin_text(std::string path, std::string source) {
+    reset();
+    path_ = std::move(path);
+    start(std::move(source));
+}
+
+void Editor::start(std::string source) {
+    source_ = std::move(source);
     saved_ = source_;
     editing_ = true;
     parse(source_.empty() ? 0 : kNoCaret);
     focus = anchor = 0;
     if (!doc.blocks.empty()) focus = anchor = is_caret_stop(doc, 0) ? 0 : next_stop(0, true);
     caret_source_ = source_before(doc, focus).value_or(0);
-    return true;
 }
 
 void Editor::close() { reset(); }

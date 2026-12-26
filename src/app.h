@@ -1,5 +1,6 @@
 // Application state and input handling. The app*.cpp files change it, the view*.cpp files draw it.
 #pragma once
+#include "board_view.h"
 #include "editor.h"
 #include "file_ops.h"
 #include "file_tree.h"
@@ -32,6 +33,7 @@ enum class Action : uint8_t {
     RecentFile, RecentFolder, ForgetFile, ForgetFolder,
     Sidebar, SidebarArea, SidebarEdge, TreeRow, Unpin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
+    NewBoard, BoardText, Card, CardText, CardLink, CardDetails, CloseCard, DeleteCard, NewCard, NewCardOnTop, NewColumn, CollapseColumn, DeleteColumn,
     MenuItem, CloseMenu, StartCommit, Commit, Revert, CancelField,
 };
 
@@ -40,7 +42,7 @@ enum class Command : uint8_t {
     RowAbove, RowBelow, DeleteRow, ColumnLeft, ColumnRight, DeleteColumn, AlignLeft, AlignCenter, AlignRight, Count
 };
 
-enum class Field : uint8_t { None, Query, Replacement, Rename, Search, NewFile, Picker, Commit, Count }; // which text field takes the keyboard
+enum class Field : uint8_t { None, Query, Replacement, Rename, Search, NewFile, Picker, Commit, NewCard, NewColumn, CardTitle, Count }; // which text field takes the keyboard
 
 struct Hit { Action action = Action::None; uint32_t index = 0; Rect rect; std::string_view tip; }; // clickable area of the last frame
 
@@ -66,9 +68,9 @@ public:
     bool should_quit() const { return quit_; }
 
 private:
-    enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert };
+    enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert, DeleteCard, DeleteColumn };
     enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FolderRefresh, Search, GitStatus, Count };
-    enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar };
+    enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar, Card };
     static constexpr size_t kNone = SIZE_MAX;
     struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; }; // separated: a line above it
     struct Job { // an external program and what to do when it ends
@@ -105,7 +107,9 @@ private:
     struct Columns { float text_x = 0, text_width = 0, outline_x = 0, outline_width = 0; };
     Columns columns() const; // the outline has no width while it is hidden
     float max_scroll() const;
-    float to_document_y(float y) const;
+    float to_text_x(float x) const { return board_.open ? x - board_.x : x; }
+    float to_text_y(float y) const { return board_.open ? y - board_.y : y - content_top() - px(kPagePadding) + scroll_; }
+    bool toolbar_visible() const { return settings().toolbar_open && editing() && !showing_board(); }
     float block_y(size_t block) const { return layout_.blocks[block].y; }
     size_t current_heading() const;
 
@@ -141,7 +145,7 @@ private:
     void show_first_match();
     void replace_match();
     void replace_all();
-    void follow_link(const std::string &href);
+    void follow_link(const std::string &href, bool new_tab = false);
     void go_to_anchor(std::string_view anchor);
 
     // app_tabs.cpp: opening, leaving and saving documents
@@ -209,6 +213,35 @@ private:
     void paste_files(const std::string &directory);
     void trash(const std::string &path);
 
+    // app_board.cpp
+    bool showing_board() const { return board_model_ && !board_as_text_; }
+    void layout_board();
+    void layout_open_card();
+    LayoutStyle card_style(bool in_window) const;
+    float card_px(float logical) const { return logical * scale_ * settings().zoom; }
+    Rect card_window() const;
+    std::string card_path() const;
+    static uint32_t card_id(CardPlace place) { return (uint32_t)(place.column << 16 | place.card); }
+    static CardPlace card_place(uint32_t id) { return {id >> 16, id & 0xFFFF}; }
+    void open_card(CardPlace place, bool in_window, std::optional<std::pair<float, float>> click = {});
+    bool card_changed() const; // since it was last written to the board
+    void store_card();
+    void write_card(const std::string &text, const std::string &details);
+    void close_card(bool keep);
+    void forget_card();
+    void sync_card(bool follow_caret);
+    bool card_key(const Event &event);
+    bool edit_board(const std::function<BoardEdit(std::string_view)> &edit);
+    void finish_board_input();
+    void reset_board();
+    void toggle_board_text();
+    void start_new_card(size_t column, bool on_top);
+    void start_new_column();
+    void drag_card(const Event &event);
+    void drop_card();
+    bool board_wheel(const Event &event, float amount);
+    void create_board(const std::string &directory);
+
     // app_jobs.cpp: git and copying files
     void queue_job(Job job);
     void start_job();
@@ -224,21 +257,48 @@ private:
     // app_edit.cpp: keyboard editing and the caret
     bool edit_key(const Event &event); // true if the key was used
     void command(Command command);
-    void sync(bool follow_caret); // after anything that may have changed the document
+    Editor &text() { return board_.open ? board_.editor : editor_; } // what the keyboard edits: the document, or the open card of a board
+    Layout &text_layout() { return board_.open ? board_.layout : layout_; }
+    void sync(bool follow_caret); // after anything that may have changed text()
+    void sync_document(bool follow_caret);
+    void document_changed();
     void place_caret(uint32_t offset, bool extend);
     void move_vertically(bool down, bool extend, float distance = 0);
     void move_to_line_edge(bool end, bool extend);
     void paste();
-    const Run *caret_run() const;
-    std::optional<Rect> caret_rect(); // in document space
+    const Run *caret_run();
+    std::optional<Rect> caret_rect(); // in the space of text_layout()
 
     // view.cpp: the document
     void draw_document(Canvas &canvas);
-    void draw_highlight(Canvas &canvas, const Run &run, TextRange range, Role role, float origin);
-    void draw_run(Canvas &canvas, const Run &run, float origin);
-    void add_document_hit(Action action, uint32_t index, const Rect &area);
-    void draw_caret(Canvas &canvas, float origin);
+    struct TextView { // laid out text, somewhere in the window
+        const Document &doc;
+        const Layout &layout;
+        float x = 0, y = 0;            // where the layout's origin goes
+        float left = 0, width = 0;     // column in the layout; images are centered in it
+        Rect visible;                  // clicks elsewhere do not count
+        TextRange selected;
+        bool searched = false;         // show the matches of the find bar
+        bool editable = false;         // tasks can be ticked
+        bool clickable = true;         // links
+        bool board_links = false;      // the text is not in text(), so links need a list of their own
+    };
+    void draw_text(Canvas &canvas, const TextView &view);
+    void draw_highlight(Canvas &canvas, const TextView &view, const Run &run, TextRange range, Role role);
+    void draw_run(Canvas &canvas, const TextView &view, const Run &run);
+    void add_clipped_hit(Action action, uint32_t index, const Rect &area, const Rect &visible, std::string_view tip = {});
+    void draw_caret(Canvas &canvas, float x, float y);
     void draw_scrollbar(Canvas &canvas);
+
+    // view_board.cpp
+    void draw_board(Canvas &canvas);
+    void draw_column(Canvas &canvas, size_t index, const Rect &space, const Rect &visible);
+    void draw_card(Canvas &canvas, CardPlace place, const Rect &area, const Rect &visible);
+    void draw_open_card(Canvas &canvas, float x, float y, float width, const Rect &visible);
+    void draw_dragged_card(Canvas &canvas);
+    void draw_card_window(Canvas &canvas);
+    void draw_outlined(Canvas &canvas, const Rect &area, float radius, Color border, Color fill);
+    float card_height(size_t column, size_t card) const;
 
     // view_widgets.cpp
     float label_width(std::string_view text, Face face, float size);
@@ -288,6 +348,8 @@ private:
     static constexpr float kOutlineWidth = 220, kOutlineGap = 20, kSidebarGap = 12, kMinWidthForOutline = 640, kOutlineRowHeight = 26, kUiTextSize = 13;
     static constexpr float kMinWidthForSidebar = 520, kPickerRowHeight = 28, kPickerListHeight = 308;
 
+    static constexpr float kColumnWidth = 280, kColumnPadding = 8, kCardPadding = 10, kCardPaddingY = 8, kCardTextSize = 13, kCardWindowPadding = 20;
+
     Fonts &fonts_;
     Window *window_;
     SessionStore store_;
@@ -295,6 +357,9 @@ private:
     Editor editor_;                // the document of the active tab
     std::string read_only_reason_; // empty while the document can be edited
     Layout layout_;
+    std::optional<Board> board_model_; // if the document is a Kanban board
+    BoardView board_;
+    bool board_as_text_ = false;
     ImageCache images_;
     FileWatch watch_;
     std::vector<std::pair<std::string, std::string>> moves_; // seen by watch_, not yet applied

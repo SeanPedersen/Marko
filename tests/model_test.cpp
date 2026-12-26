@@ -11,6 +11,7 @@
 #include "../src/session.h"
 #include "../src/tabs.h"
 #include "../src/text_field.h"
+#include "../src/wiki_link.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -155,6 +156,13 @@ void test_clipboard() {
     check(parse_uri_list("# x\r\nhttps://a.b\r\nfile://host/c\r\n", "").paths == std::vector<std::string>{"/c"}, "uri list");
 }
 
+void test_wiki_links(const std::string &root) {
+    fs::create_directories(root + "/a/b"); fs::create_directories(root + "/c"); for (const char *file : {"/a/Note.md", "/a/b/Note.md", "/c/other.md", "/c/v1.2.md"}) put(root + file, "");
+    check(find_linked_note(root, "note", root + "/a/b/x.md") == root + "/a/b/Note.md" && find_linked_note(root, "Note", root + "/c/x.md") == root + "/a/Note.md", "nearest note first");
+    check(find_linked_note(root, "b/note.md", root + "/x.md") == root + "/a/b/Note.md" && find_linked_note(root, "v1.2", root + "/x.md") == root + "/c/v1.2.md", "wiki link with folder or extension");
+    check(!find_linked_note(root, "ther", root + "/x.md") && !find_linked_note(root, "", root + "/x.md") && !find_linked_note("", "other", root + "/x.md"), "no such note");
+}
+
 void test_picker(const std::string &root) {
     fs::create_directories(root + "/Alpha/inner"); put(root + "/beta.md", ""); put(root + "/c.png", "");
     Picker picker;
@@ -174,6 +182,7 @@ int main(int, char **arguments) {
     test_field();
     test_clipboard();
     test_picker(root + "/picker");
+    test_wiki_links(root + "/wiki");
     test_tree(root + "/tree");
     test_files(root + "/files");
     test_session(root);

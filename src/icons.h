@@ -4,7 +4,7 @@
 
 enum class Icon : uint8_t {
     Folder, FolderOpen, File, Home, Plus, Search, SortNames, SortTime, ChevronRight, ChevronDown, ChevronLeft, Reveal, Sliders, Moon, Sun, Outline, Format,
-    Check, Revert, Pin, Cross, ArrowUp, Minimize, Maximize, Count
+    Board, Check, Revert, Pin, Cross, ArrowUp, Minimize, Maximize, Count
 };
 
 void draw_icon(Canvas &canvas, Icon icon, const Rect &area, float size, Color color); // centered in `area`

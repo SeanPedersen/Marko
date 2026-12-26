@@ -73,7 +73,7 @@ std::vector<App::MenuItem> App::file_items(const std::string &path) {
 
 std::vector<App::MenuItem> App::folder_items(const std::string &path) {
     const bool root = path == tree_.root();
-    std::vector<MenuItem> items{{"New file here", [this, path] { start_new_file(path); }}, {"Show in file manager", [this, path] { reveal(path); }}};
+    std::vector<MenuItem> items{{"New file here", [this, path] { start_new_file(path); }}, {"New board here", [this, path] { create_board(path); }}, {"Show in file manager", [this, path] { reveal(path); }}};
     if (!root) {
         items.push_back({.label = "Cut", .run = [this, path] { copy_file(path, true); }, .separated = true});
         items.push_back({"Copy", [this, path] { copy_file(path, false); }});

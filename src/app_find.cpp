@@ -3,6 +3,7 @@
 #include "file_store.h"
 #include "paths.h"
 #include "process.h"
+#include "wiki_link.h"
 #include "text.h"
 
 #include <algorithm>
@@ -15,6 +16,7 @@ constexpr float kMatchContext = 0.3f; // a found match is placed at this fractio
 } // namespace
 
 void App::open_find(Field which) {
+    if (showing_board()) return;
     TextField &query = field(Field::Query);
     find_open_ = true;
     const std::string selected(editor_.doc.slice(editor_.selection().begin, editor_.selection().end));
@@ -78,13 +80,18 @@ void App::replace_all() {
 }
 
 // Web links go to the browser and text documents open here. Other local files are ignored, so a document cannot launch programs.
-void App::follow_link(const std::string &href) {
+void App::follow_link(const std::string &href, bool new_tab) {
     if (href.starts_with("http://") || href.starts_with("https://") || href.starts_with("mailto:")) return run_detached({"xdg-open", href});
     const size_t hash = href.find('#');
+    if (href.starts_with(kWikiScheme)) {
+        const std::string target = href.substr(kWikiScheme.size(), hash == href.npos ? hash : hash - kWikiScheme.size());
+        const auto found = find_linked_note(tree_.root(), target, editor_.path());
+        return found ? open_path(*found, new_tab, hash == href.npos ? "" : anchor_slug(std::string_view(href).substr(hash + 1))) : notify("There is no note called " + target);
+    }
     const std::string file = percent_decoded(href.substr(0, hash)), anchor = hash == href.npos ? "" : href.substr(hash + 1);
     if (file.empty()) return go_to_anchor(anchor);
     const std::string target = normal_path((std::filesystem::path(parent_path(editor_.path())) / file).string());
-    if (is_document(target) && file_exists(target)) open_path(target, false, anchor);
+    if (is_document(target) && file_exists(target)) open_path(target, new_tab, anchor);
 }
 
 void App::go_to_anchor(std::string_view anchor) {

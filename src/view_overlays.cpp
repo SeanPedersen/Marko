@@ -35,7 +35,9 @@ void App::draw_dialog(Canvas &canvas) {
         {"Save your changes?", "Your edits will be lost if you don't save them.", {"Save", "Discard", "Cancel"}},
         {"The file changed on disk", "Another program changed it, and you have unsaved edits.", {"Keep mine", "Load from disk", "Cancel"}},
         {"The file was deleted", "Its text only exists in this window now.", {"Save it again", "Discard", "Cancel"}},
-        {"Revert this file?", "Everything since the last commit will be lost.", {"Keep changes", "Revert"}}};
+        {"Revert this file?", "Everything since the last commit will be lost.", {"Keep changes", "Revert"}},
+        {"Delete this card?", "Ctrl+Z on the board brings it back.", {"Keep it", "Delete"}},
+        {"Delete this column and all its cards?", "Ctrl+Z on the board brings them back.", {"Keep it", "Delete"}}};
     const Question &question = kQuestions[(size_t)dialog_];
     const float width = std::min(px(430), (float)width_ - px(20)), height = px(150);
     const Rect box{std::round(((float)width_ - width) / 2), std::round(((float)height_ - height) / 2), width, height};
