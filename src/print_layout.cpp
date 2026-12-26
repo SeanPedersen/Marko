@@ -100,6 +100,8 @@ private:
             const ImageRef &image = doc_.images[run.image];
             const float height = run.width * (float)image.height / (float)image.width;
             pdf_.image(image.path, on_page({run.x, run.top + (run.height - height) / 2, run.width, height}));
+        } else if (run.formula != kNoFormula) {
+            if (run.end > run.begin) formula(doc_.formulas[run.formula], run, color);
         } else {
             if (run.chip) box({run.x - kChipPadding, run.top + (run.height - run.size * kChipHeight) / 2, run.width + 2 * kChipPadding, run.size * kChipHeight}, kChipRadius, kTheme[Role::CodeBackground]);
             letters(run, color);
@@ -108,6 +110,16 @@ private:
         if (run.link == kNoLink) return;
         if (run.image == kNoImage) box({run.x, run.baseline + run.size * 0.15f, run.width, 1}, 0, with_alpha(color, 0.35f));
         if (const std::string &address = doc_.links[run.link]; address.contains("://") || address.starts_with("mailto:")) pdf_.link(on_page({run.x, run.top, run.width, run.height}), address);
+    }
+
+    void formula(const Formula &formula, const Run &run, Color color) {
+        for (const MathGlyph &g : formula.glyphs) {
+            const Rect at = on_page({run.x + g.x * run.size, run.baseline + g.y * run.size, 0, 0});
+            pdf_.begin_text(math_face(g.font), g.size * run.size * kScale, color, at.x, at.y);
+            pdf_.letter(g.cp, at.x);
+            pdf_.end_text();
+        }
+        for (const MathBar &bar : formula.bars) pdf_.fill(on_page({run.x + bar.x * run.size, run.baseline + bar.y * run.size, bar.width * run.size, bar.height * run.size}), 0, color);
     }
 
     void letters(const Run &run, Color color) {

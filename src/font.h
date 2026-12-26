@@ -1,6 +1,7 @@
 // System font discovery, per-character fallback, metrics and a bounded glyph cache.
 #pragma once
 #include "canvas.h"
+#include "math_tables.h"
 #include "picture_glyphs.h"
 
 #include <array>
@@ -12,8 +13,10 @@
 struct stbtt_fontinfo;
 struct FontFile;
 
-enum class Face : uint8_t { Sans, Bold, Italic, BoldItalic, Mono, MonoBold, Serif, SerifBold, SerifItalic, SerifBoldItalic, Count };
+enum class Face : uint8_t { Sans, Bold, Italic, BoldItalic, Mono, MonoBold, Serif, SerifBold, SerifItalic, SerifBoldItalic, Math, Count = Math + (int)MathFont::Count }; // from Math on, in the order of MathFont
 enum class Typeface : uint8_t { Sans, Serif, Mono, Count }; // what a document is set in
+
+constexpr Face math_face(MathFont font) { return (Face)((int)Face::Math + (int)font); }
 
 struct Glyph {
     Mask mask;
@@ -35,6 +38,7 @@ public:
     ~Fonts();
     bool load(std::string &error);
     void load_serif(); // on demand, to save memory for those who never use it
+    void load_math();
 
     // Advance of `cp` in pixels, including kerning against `previous` (0 = none).
     float advance(Face face, float size, char32_t cp, char32_t previous = 0);
@@ -61,7 +65,7 @@ private:
 
     FileIndex index_;
     std::unordered_map<std::string, uint8_t> opened_;
-    bool serif_loaded_ = false;
+    bool serif_loaded_ = false, math_loaded_ = false;
     std::vector<std::unique_ptr<File>> files_;
     std::array<uint8_t, kFaces> primary_{};
     std::vector<uint8_t> fallback_, fallback_bold_;

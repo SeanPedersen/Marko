@@ -1,5 +1,7 @@
 // A parsed file: one text buffer plus flat arrays of styled spans and blocks that index into it.
 #pragma once
+#include "math.h"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -7,11 +9,11 @@
 
 enum Style : uint16_t { kBold = 1, kItalic = 2, kCode = 4, kStrike = 8, kMuted = 16, kString = 32, kNumber = 64, kKeyword = 128 };
 
-constexpr uint16_t kNoLink = 0xFFFF, kNoImage = 0xFFFF;
-constexpr std::string_view kImageCharacter = "\uFFFC"; // stands in the text for a picture between words
+constexpr uint16_t kNoLink = 0xFFFF, kNoImage = 0xFFFF, kNoFormula = 0xFFFF;
+constexpr std::string_view kImageCharacter = "\uFFFC"; // stands in the text for a picture or formula between words
 constexpr std::string_view kWikiScheme = "wiki:"; // starts the address of [[links]]
 
-struct Span { uint32_t begin = 0, end = 0; uint16_t style = 0, link = kNoLink, image = kNoImage; };
+struct Span { uint32_t begin = 0, end = 0; uint16_t style = 0, link = kNoLink, image = kNoImage, formula = kNoFormula; bool is_text() const { return image == kNoImage && formula == kNoFormula; } };
 
 enum class Align : uint8_t { Left, Center, Right };
 
@@ -36,7 +38,8 @@ struct Block {
 // Links rendered text to the file it came from. Lengths differ where one is not a copy of the other, e.g. "&amp;".
 struct SourceSegment {
     uint32_t text = 0, source = 0, length = 0, source_length = 0;
-    bool verbatim() const { return length == source_length; }
+    bool stand_in = false; // for a formula or picture, which may by chance be written with as many bytes
+    bool verbatim() const { return length == source_length && !stand_in; }
 };
 
 struct ImageRef { std::string path; int width = 0, height = 0; };
@@ -47,6 +50,7 @@ struct Document {
     std::vector<Cell> cells;
     std::vector<Block> blocks;
     std::vector<ImageRef> images;
+    std::vector<Formula> formulas;
     std::vector<std::string> links;
     std::vector<SourceSegment> map; // ascending; only filled for editing
     bool plain = false;             // the text is the source, byte for byte

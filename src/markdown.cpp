@@ -168,6 +168,8 @@ public:
             case MD_SPAN_EM: italic_++; break;
             case MD_SPAN_CODE: code_++; break;
             case MD_SPAN_DEL: strike_++; break;
+            case MD_SPAN_LATEXMATH:
+            case MD_SPAN_LATEXMATH_DISPLAY: math_ = {}; break;
             case MD_SPAN_A: link_ = add_link(attribute_text(static_cast<MD_SPAN_A_DETAIL *>(detail)->href)); break;
             case MD_SPAN_WIKILINK: {
                 std::string target = attribute_text(static_cast<MD_SPAN_WIKILINK_DETAIL *>(detail)->target);
@@ -196,6 +198,8 @@ public:
             case MD_SPAN_EM: italic_--; break;
             case MD_SPAN_CODE: code_--; break;
             case MD_SPAN_DEL: strike_--; break;
+            case MD_SPAN_LATEXMATH: formula(1); break;
+            case MD_SPAN_LATEXMATH_DISPLAY: formula(2); break;
             case MD_SPAN_A:
             case MD_SPAN_WIKILINK: link_ = kNoLink; wiki_target_shown_ = false; break;
             case MD_SPAN_IMG:
@@ -222,6 +226,7 @@ public:
             case MD_TEXT_SOFTBR: append(" ", line_break(false)); break;
             case MD_TEXT_ENTITY: append(decode_entity(s), s); break;
             case MD_TEXT_HTML: if (open_) html(s); else extend_html(s); break;
+            case MD_TEXT_LATEXMATH: if (in_source(s)) math_ = math_.empty() ? s : source_.substr(offset_of(math_), offset_of(s) + s.size() - offset_of(math_)); break;
             case MD_TEXT_CODE: append(s, in_source(s) ? s : s == "\n" ? next_newline() : code_ && s == " " ? line_break(false) : std::string_view{}); break;
             default: append(s, s); break;
         }
@@ -373,10 +378,10 @@ private:
         last_source_ = at;
     }
 
-    void add_segment(size_t length, size_t source, size_t source_length) {
+    void add_segment(size_t length, size_t source, size_t source_length, bool stand_in = false) {
         if (!editable_) return;
         const auto file_offset = (uint32_t)(marker_ != source_.npos && source > marker_ ? source - kCaretMarker.size() : source);
-        const SourceSegment next{(uint32_t)(text_size() - length), file_offset, (uint32_t)length, (uint32_t)source_length};
+        const SourceSegment next{(uint32_t)(text_size() - length), file_offset, (uint32_t)length, (uint32_t)source_length, stand_in};
         // Places for empty items and cells are inferred; real text proves a wrong guess.
         while (next.length && !doc_.map.empty() && !doc_.map.back().length && doc_.map.back().source > next.source) doc_.map.pop_back();
         if (!doc_.map.empty()) {
@@ -405,15 +410,39 @@ private:
         if (known) last_source_ = source + origin.size();
     }
 
-    void append_piece(std::string_view s, size_t source, size_t source_length, uint16_t image = kNoImage) {
+    // A formula stands in the text as one character. What cannot be set stays as it was typed.
+    void formula(size_t delimiter) { // the number of dollar signs on each side
+        if (math_.empty()) return append(delimiter == 1 ? "$$" : "$$$$", {});
+        const size_t begin = offset_of(math_) - delimiter;
+        const std::string_view whole = source_.substr(begin, math_.size() + 2 * delimiter);
+        std::string latex(math_);
+        for (size_t at = latex.find("\n"); at != latex.npos; at = latex.find("\n", at + 1)) latex.erase(at + 1, parse_line_prefix(std::string_view(latex).substr(at + 1)).container); // quote marks
+        const bool display = delimiter == 2, spaced = !display && (math_.front() == ' ' || math_.back() == ' '); // "5 $ or 6 $" is about money
+        auto set = spaced || has_marker(begin, whole.size()) || doc_.formulas.size() >= kNoFormula ? std::nullopt : set_math(latex, display);
+        if (!set) {
+            for (size_t at = 0; at <= whole.size();) {
+                const size_t end = std::min(whole.find('\n', at), whole.size());
+                append(whole.substr(at, end - at), whole.substr(at, end - at));
+                if (end < whole.size()) append("\n", whole.substr(end, 1));
+                at = end + 1;
+            }
+            return;
+        }
+        doc_.formulas.push_back(std::move(*set));
+        if (!open_) begin_block(BlockKind::Paragraph);
+        append_piece(kImageCharacter, begin, whole.size(), kNoImage, (uint16_t)(doc_.formulas.size() - 1));
+        last_source_ = begin + whole.size();
+    }
+
+    void append_piece(std::string_view s, size_t source, size_t source_length, uint16_t image = kNoImage, uint16_t formula = kNoFormula) {
         const uint32_t begin = text_size();
         doc_.text += s;
-        if (s.empty() || source_length) add_segment(s.size(), source, source_length);
+        if (s.empty() || source_length) add_segment(s.size(), source, source_length, image != kNoImage || formula != kNoFormula);
         if (s.empty() || doc_.blocks.back().kind == BlockKind::Code) return; // code is coloured when it is complete
         const auto style = (uint16_t)((bold_ ? kBold : 0) | (italic_ ? kItalic : 0) | (code_ ? kCode : 0) | (strike_ ? kStrike : 0));
-        const bool mergeable = image == kNoImage && span_count() > first_open_span() && doc_.spans.back().end == begin && doc_.spans.back().style == style && doc_.spans.back().link == link_ && doc_.spans.back().image == kNoImage;
+        const bool mergeable = image == kNoImage && formula == kNoFormula && span_count() > first_open_span() && doc_.spans.back().end == begin && doc_.spans.back().style == style && doc_.spans.back().link == link_ && doc_.spans.back().is_text();
         if (mergeable) doc_.spans.back().end = text_size();
-        else doc_.spans.push_back({begin, text_size(), style, link_, image});
+        else doc_.spans.push_back({begin, text_size(), style, link_, image, formula});
     }
 
     uint32_t first_open_span() const {
@@ -537,7 +566,7 @@ private:
     const std::string &base_dir_;
     std::vector<List> lists_;
     std::string language_;
-    std::string_view source_, html_;
+    std::string_view source_, html_, math_; // math_: the formula being read, without its dollar signs
     size_t marker_, last_source_ = 0; // end of the source consumed so far
     uint32_t table_cell_ = 0;
     uint8_t quote_depth_ = 0;
@@ -580,7 +609,7 @@ void parse_markdown(std::string_view original, const std::string &base_dir, cons
         }
     }
     MD_PARSER parser{};
-    parser.flags = MD_DIALECT_GITHUB | MD_FLAG_WIKILINKS;
+    parser.flags = MD_DIALECT_GITHUB | MD_FLAG_WIKILINKS | MD_FLAG_LATEXMATHSPANS;
     parser.enter_block = [](MD_BLOCKTYPE t, void *d, void *u) { builder(u).enter_block(t, d); return 0; };
     parser.leave_block = [](MD_BLOCKTYPE t, void *, void *u) { builder(u).leave_block(t); return 0; };
     parser.enter_span = [](MD_SPANTYPE t, void *d, void *u) { builder(u).enter_span(t, d); return 0; };

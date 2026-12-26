@@ -78,6 +78,11 @@ void pictures() {
     expect("| a | b |\n| --- | --- |\n| ![x](p.svg)^ | 2 |\n", back, "| a | b |\n| --- | --- |\n|  | 2 |\n");
     expect("![x](p.svg)\n\nnext^", type("c"), "![x](p.svg)\n\nnextc");
     expect("- ![x](p.svg)\n- b^", type("c"), "- ![x](p.svg)\n- bc");
+    expect("a $x$^ b", back, "a  b");
+    expect("a ^$x$ b", del, "a  b");
+    expect("a $\\frac{a}{b}$^ b", type("c"), "a $\\frac{a}{b}$c b");
+    expect("$$\nx\n$$\n\nb^", type("c"), "$$\nx\n$$\n\nbc");
+    expect("$5 and $10^", type("0"), "$5 and $100");
     const auto kinds = [](const std::string &source) { std::string out; for (const Block &b : parse_document(directory + "/k.md", source).blocks) out += b.kind == BlockKind::Image ? 'I' : b.kind == BlockKind::Heading ? 'H' : 'P'; return out; };
     check(kinds("![x](p.svg)") == "I" && kinds("<img src=\"p.svg\">\n\n# t") == "IH" && kinds("<p align=\"center\">\n  <img src=\"p.svg\">\n</p>") == "I", "a picture alone is a block");
     check(kinds("# ![x](p.svg) t") == "H" && kinds("a ![x](p.svg)") == "P" && kinds("![x](p.svg) ![x](p.svg)") == "P", "others are in the text");

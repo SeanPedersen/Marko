@@ -11,7 +11,7 @@ struct Run { // a piece of one line in a single style
     uint32_t begin = 0, end = 0;  // bytes in Document::text
     float x = 0, baseline = 0, width = 0, size = 0;
     float top = 0, height = 0;    // of the line box
-    uint16_t link = kNoLink, image = kNoImage; // image: the run is this picture, centered in the line
+    uint16_t link = kNoLink, image = kNoImage, formula = kNoFormula; // image: the run is this picture, centered in the line
     Face face = Face::Sans;
     Role role = Role::Text;
     bool strike = false, chip = false; // chip: inline-code background
@@ -40,6 +40,8 @@ struct LayoutStyle {
     Typeface typeface = Typeface::Sans;
     float unit = 1;           // physical pixels per logical pixel, including zoom
 };
+
+constexpr float kFormulaScale = 1.21f; // makes its letters as high as those around it; the same as in KaTeX
 
 Layout layout_document(const Document &doc, Fonts &fonts, const LayoutStyle &style);
 

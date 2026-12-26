@@ -308,6 +308,7 @@ private:
     void draw_text(Canvas &canvas, const TextView &view);
     void draw_highlight(Canvas &canvas, const TextView &view, const Run &run, TextRange range, Role role);
     void draw_picture(Canvas &canvas, const ImageRef &image, const Rect &area);
+    void draw_formula(Canvas &canvas, const Formula &formula, float size, float x, float baseline, Color color);
     void draw_run(Canvas &canvas, const TextView &view, const Run &run);
     void add_clipped_hit(Action action, uint32_t index, const Rect &area, const Rect &visible, std::string_view tip = {});
     void draw_caret(Canvas &canvas, float x, float y);

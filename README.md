@@ -146,6 +146,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `pdf`, `deflate` | writing PDF files |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
+| `math`, `math_*` | LaTeX formulas: reading, placing by TeX's rules, brackets of any height, symbols and fonts |
 | `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
 | `file_store`, `paths`, `text` | atomic saving, paths on every system, encodings |
 | `canvas`, `font`, `picture_glyphs`, `images`, `theme` | pixels, glyph cache, emoji, pictures, colours |
@@ -160,7 +161,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 
     tests/run_all.sh
 
-This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), both board formats, printing, and real windows in a private, headless `labwc` session.
+This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), formulas (against KaTeX's measurements), both board formats, printing, and real windows in a private, headless `labwc` session.
 The window tests need `labwc`, `xkbcli`, `wl-clipboard`, `git` and `python3`, and never touch your own session or trash.
 
 The Windows version is tested on Linux with Wine, after `./build-windows.sh` and with `WINEPREFIX` set: `tests/windows_test.sh` checks files, programs and paths, `tests/windows_window_test.sh` the window, on a private X display (it needs `Xvfb`, `openbox`, `xdotool`, `xclip` and ImageMagick).
@@ -170,6 +171,7 @@ To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 REA
 ## Credits
 
 - [MD4C](https://github.com/mity/md4c) (MIT), [stb_truetype and stb_image](https://github.com/nothings/stb) (MIT or public domain) and [NanoSVG](https://github.com/memononen/nanosvg) (zlib), bundled in `third_party/`
+- Formulas follow [KaTeX](https://github.com/KaTeX/KaTeX) (MIT) and use its fonts (SIL Open Font License); `src/math_tables.cpp` is made from its sources by `third_party/katex/make_tables.mjs`
 
 ## License
 

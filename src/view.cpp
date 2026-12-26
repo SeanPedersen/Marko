@@ -106,7 +106,9 @@ void App::draw_run(Canvas &canvas, const TextView &view, const Run &run) {
         const float height = run.width * (float)image.height / (float)image.width;
         draw_picture(canvas, image, {x, run.top + view.y + (run.height - height) / 2, run.width, height});
     }
-    for (uint32_t at = run.image == kNoImage ? run.begin : run.end; at < run.end;) {
+    const bool is_formula = run.formula != kNoFormula && run.end > run.begin;
+    if (is_formula) draw_formula(canvas, view.doc.formulas[run.formula], run.size, x, baseline, color);
+    for (uint32_t at = run.image == kNoImage && !is_formula ? run.begin : run.end; at < run.end;) {
         const Decoded d = decode_utf8(view.doc.text, at);
         const float advance = char_advance(fonts_, run.face, run.size, d.cp, previous);
         if (d.cp > ' ' && advance > 0) {
@@ -126,6 +128,17 @@ void App::draw_run(Canvas &canvas, const TextView &view, const Run &run) {
     if (!view.board_links) return add_clipped_hit(Action::Link, run.link, area, view.visible);
     board_.links.push_back(view.doc.links[run.link]);
     add_clipped_hit(Action::CardLink, (uint32_t)board_.links.size() - 1, area, view.visible);
+}
+
+void App::draw_formula(Canvas &canvas, const Formula &formula, float size, float x, float baseline, Color color) {
+    for (const MathGlyph &g : formula.glyphs) {
+        const float at_x = x + g.x * size, left = std::floor(at_x);
+        fonts_.glyph(math_face(g.font), g.size * size, g.cp, at_x - left).draw(canvas, (int)left, (int)std::lround(baseline + g.y * size), color);
+    }
+    for (const MathBar &bar : formula.bars) { // never thinner than a pixel
+        const float left = std::round(x + bar.x * size), top = std::round(baseline + bar.y * size), width = std::max(1.0f, std::round(bar.width * size)), height = std::max(1.0f, std::round(bar.height * size));
+        canvas.fill({left, top, width, height}, color);
+    }
 }
 
 void App::draw_scrollbar(Canvas &canvas) {

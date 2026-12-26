@@ -1,6 +1,7 @@
 // Font files are memory-mapped, so only the pages actually used occupy RAM.
 #include "font.h"
 #include "images.h"
+#include "math_fonts.h"
 #include "platform/font_files.h"
 #include "platform/mapped_file.h"
 #include "text.h"
@@ -43,7 +44,8 @@ int font_in_collection(const unsigned char *data, Style wanted) {
 } // namespace
 
 struct Fonts::File {
-    MappedFile mapped;
+    MappedFile mapped; // unused for fonts inside the program
+    std::span<const unsigned char> bytes;
     stbtt_fontinfo info{};
     float unit_scale = 0; // pixels per font unit at size 1
     float ascent = 0, descent = 0;
@@ -52,19 +54,30 @@ struct Fonts::File {
     static std::unique_ptr<File> open(const std::string &path, int index, Style style) {
         auto file = std::make_unique<File>();
         file->mapped = MappedFile(path);
-        const unsigned char *bytes = file->mapped.data();
-        if (!bytes) return nullptr;
-        const bool collection = stbtt_GetNumberOfFonts(bytes) > 1;
-        int offset = stbtt_GetFontOffsetForIndex(bytes, !collection ? 0 : index == kMatchStyle ? font_in_collection(bytes, style) : index);
-        if (offset < 0) offset = stbtt_GetFontOffsetForIndex(bytes, 0);
-        if (offset < 0 || !stbtt_InitFont(&file->info, bytes, offset)) return nullptr;
-        int ascent = 0, descent = 0, gap = 0;
-        stbtt_GetFontVMetrics(&file->info, &ascent, &descent, &gap);
-        file->unit_scale = stbtt_ScaleForMappingEmToPixels(&file->info, 1.0f);
-        file->ascent = ascent * file->unit_scale;
-        file->descent = -descent * file->unit_scale;
-        file->pictures = stbtt__find_table(file->info.data, (stbtt_uint32)offset, "sbix");
-        return file;
+        file->bytes = {file->mapped.data(), file->mapped.size()};
+        return file->read(index, style) ? std::move(file) : nullptr;
+    }
+
+    static std::unique_ptr<File> open(std::span<const unsigned char> embedded) {
+        auto file = std::make_unique<File>();
+        file->bytes = embedded;
+        return file->read(0, {}) ? std::move(file) : nullptr;
+    }
+
+    bool read(int index, Style style) {
+        const unsigned char *data = bytes.data();
+        if (!data) return false;
+        const bool collection = stbtt_GetNumberOfFonts(data) > 1;
+        int offset = stbtt_GetFontOffsetForIndex(data, !collection ? 0 : index == kMatchStyle ? font_in_collection(data, style) : index);
+        if (offset < 0) offset = stbtt_GetFontOffsetForIndex(data, 0);
+        if (offset < 0 || !stbtt_InitFont(&info, data, offset)) return false;
+        int ascent_units = 0, descent_units = 0, gap = 0;
+        stbtt_GetFontVMetrics(&info, &ascent_units, &descent_units, &gap);
+        unit_scale = stbtt_ScaleForMappingEmToPixels(&info, 1.0f);
+        ascent = ascent_units * unit_scale;
+        descent = -descent_units * unit_scale;
+        pictures = stbtt__find_table(info.data, (stbtt_uint32)offset, "sbix");
+        return true;
     }
 };
 
@@ -88,7 +101,7 @@ FontIndex index_font_files() {
     const SystemFonts &fonts = system_fonts();
     std::vector<std::string> wanted;
     const auto want = [&](const FontFiles &files) { for (const FontFile &file : files) wanted.push_back(file.name); };
-    for (size_t face = 0; face < (size_t)Face::Count; face++) want(files_for(face));
+    for (size_t face = 0; face < (size_t)Face::Math; face++) want(files_for(face));
     want(fonts.fallback);
     want(fonts.fallback_bold);
     FontIndex index;
@@ -147,9 +160,21 @@ bool Fonts::load(std::string &error) {
 
 void Fonts::load_serif() {
     if (std::exchange(serif_loaded_, true)) return;
-    for (size_t face = (size_t)Face::Serif; face < kFaces; face++) {
+    for (size_t face = (size_t)Face::Serif; face < (size_t)Face::Math; face++) {
         load_face(face);
         for (char32_t cp = 0; cp < kAscii; cp++) ascii_[face][cp] = find((Face)face, cp);
+    }
+}
+
+void Fonts::load_math() {
+    if (std::exchange(math_loaded_, true)) return;
+    for (size_t font = 0; font < (size_t)MathFont::Count; font++) {
+        const Face face = math_face((MathFont)font);
+        auto file = File::open(math_font_file((MathFont)font));
+        if (!file) continue;
+        files_.push_back(std::move(file));
+        primary_[(size_t)face] = (uint8_t)(files_.size() - 1);
+        for (char32_t cp = 0; cp < kAscii; cp++) ascii_[(size_t)face][cp] = find(face, cp);
     }
 }
 
@@ -222,7 +247,7 @@ bool Fonts::has_pictures(uint32_t glyph_id) const { return files_[glyph_id >> 16
 PictureGlyph Fonts::picture(uint32_t glyph_id, float size) const {
     if (!has_pictures(glyph_id)) return {};
     const File &file = *files_[glyph_id >> 16];
-    return find_picture_glyph({file.mapped.data(), file.mapped.size()}, file.pictures, glyph_id & 0xFFFF, (uint32_t)file.info.numGlyphs, size);
+    return find_picture_glyph({file.bytes.data(), file.bytes.size()}, file.pictures, glyph_id & 0xFFFF, (uint32_t)file.info.numGlyphs, size);
 }
 
 Glyph Fonts::draw_picture(const PictureGlyph &picture, float size) {

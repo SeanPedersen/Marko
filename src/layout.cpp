@@ -17,7 +17,7 @@ constexpr float kListIndentEm = 1.6f, kQuoteIndent = 18, kQuoteBarWidth = 3;
 constexpr float kCodePadding = 14, kCornerRadius = 8, kCellPaddingX = 10, kCellPaddingY = 6;
 constexpr float kMinColumnEm = 4;
 constexpr int kTabColumns = 4;
-constexpr float kPictureMargin = 2;
+constexpr float kPictureMargin = 2, kFormulaMargin = 3;
 
 struct TextStyle {
     float size = 0, line_height = 0;
@@ -78,7 +78,7 @@ private:
             case BlockKind::Paragraph:
             case BlockKind::Heading:
             case BlockKind::SourceLine:
-                y_ += flow(b.first, b.last, x, y_, width, text, Align::Left);
+                y_ += flow(b.first, b.last, x, y_, width, text, is_displayed_formula(b) ? Align::Center : Align::Left);
                 if (b.kind == BlockKind::Heading && b.level <= 2) {
                     y_ += px(6);
                     out_.boxes.push_back({{x, y_, width, std::max(1.0f, px(1))}, 0, Role::Border});
@@ -97,6 +97,12 @@ private:
                 break;
             }
         }
+    }
+
+    bool is_displayed_formula(const Block &b) const {
+        if (b.last != b.first + 1 || b.kind != BlockKind::Paragraph) return false;
+        const uint16_t formula = doc_.spans[b.first].formula;
+        return formula != kNoFormula && doc_.formulas[formula].display;
     }
 
     void marker(const Block &b, float x, const TextStyle &text) {
@@ -225,7 +231,14 @@ private:
                 const Face face = face_of(doc_.spans[start.span], text.bold);
                 out_.runs.push_back({.begin = start.at, .end = start.at, .size = text.size, .face = face, .role = text.role});
             }
-            float height = text.line_height;
+            const Face own = face(false, false);
+            const float ascent = fonts_.baseline(own, text.size, text.line_height), descent = text.line_height - ascent;
+            float up = ascent, down = descent; // room above and below the baseline
+            for (uint32_t i = line_start; i < run_count(); i++) if (const Run &r = out_.runs[i]; r.formula != kNoFormula) {
+                up = std::max(up, std::ceil(doc_.formulas[r.formula].height * r.size + px(kFormulaMargin)));
+                down = std::max(down, std::ceil(doc_.formulas[r.formula].depth * r.size + px(kFormulaMargin)));
+            }
+            float height = up + down;
             for (uint32_t i = line_start; i < run_count(); i++) if (const Run &r = out_.runs[i]; r.image != kNoImage) height = std::max(height, std::ceil(r.width * picture_ratio(r.image) + 2 * px(kPictureMargin)));
             const float shift = align == Align::Left || width == kUnlimited ? 0 : (width - used) * (align == Align::Center ? 0.5f : 1.0f);
             for (uint32_t i = line_start; i < run_count(); i++) {
@@ -233,7 +246,7 @@ private:
                 r.x += x + shift;
                 r.top = y;
                 r.height = height;
-                r.baseline = y + (height - text.line_height) / 2 + fonts_.baseline(face(false, false), text.size, text.line_height);
+                r.baseline = y + (height - up - down) / 2 + up;
             }
             y += height;
         }
@@ -259,13 +272,15 @@ private:
             const Span &span = doc_.spans[at.span];
             const Decoded d = decode_utf8(doc_.text, at.at);
             const bool picture = span.image != kNoImage;
+            const Formula *const formula = span.formula != kNoFormula ? &doc_.formulas[span.formula] : nullptr;
             if (d.cp == '\n') { at.at += d.length; break; }
             if (open_span != at.span) {
                 close_at(pen);
                 open_span = at.span;
                 previous = 0;
                 const bool chip = (span.style & kCode) && text.chips;
-                out_.runs.push_back({.begin = at.at, .end = at.at, .x = pen, .width = picture ? std::min(px((float)doc_.images[span.image].width), width) : 0, .size = text.size * (chip ? kCodeSizeRatio : 1.0f), .link = span.link, .image = span.image, .face = face_of(span, text.bold),
+                const float formula_size = !formula ? 0 : std::min(text.size * kFormulaScale, formula->width > 0 ? width / formula->width : kUnlimited); // shrinks to fit
+                out_.runs.push_back({.begin = at.at, .end = at.at, .x = pen, .width = picture ? std::min(px((float)doc_.images[span.image].width), width) : formula ? formula->width * formula_size : 0, .size = formula ? formula_size : text.size * (chip ? kCodeSizeRatio : 1.0f), .link = span.link, .image = span.image, .formula = span.formula, .face = face_of(span, text.bold),
                                      .role = role_of(span, text), .strike = (span.style & kStrike) != 0, .chip = chip});
             }
             Run &run = out_.runs.back();
@@ -314,10 +329,13 @@ float char_advance(Fonts &fonts, Face face, float size, char32_t cp, char32_t pr
 float kerning_shift(Fonts &fonts, Face face, float size, char32_t cp, char32_t previous) { return cp > ' ' && previous > ' ' ? char_advance(fonts, face, size, cp, previous) - char_advance(fonts, face, size, cp, 0) : 0; }
 
 float run_advance(Fonts &fonts, const Run &run, char32_t cp, char32_t previous) {
-    return run.image != kNoImage ? run.width : char_advance(fonts, run.face, run.size, cp, previous);
+    return run.image != kNoImage || run.formula != kNoFormula ? run.width : char_advance(fonts, run.face, run.size, cp, previous);
 }
 
-Layout layout_document(const Document &doc, Fonts &fonts, const LayoutStyle &style) { return Engine(doc, fonts, style).run(); }
+Layout layout_document(const Document &doc, Fonts &fonts, const LayoutStyle &style) {
+    if (!doc.formulas.empty()) fonts.load_math();
+    return Engine(doc, fonts, style).run();
+}
 
 size_t Layout::first_block_below(float y) const {
     return (size_t)(std::ranges::partition_point(blocks, [&](const BlockLayout &b) { return b.y + b.height <= y; }) - blocks.begin());
