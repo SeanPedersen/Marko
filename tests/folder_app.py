@@ -27,6 +27,7 @@ def stop(process):
     try: return process.wait(3) == 0
     except subprocess.TimeoutExpired: process.kill(); return False
 def shot(name): time.sleep(.2); d.shot(f"{out}/{name}.ppm")
+def toggle_theme(): click(WINDOW_WIDTH - 120, 20); d.move(WINDOW_X + WINDOW_WIDTH // 2, 20)  # its button in the title bar, then away from it
 def click(x, y, button=LEFT_BUTTON): d.move(WINDOW_X + x, y); time.sleep(.05); d.click(WINDOW_X + x, y, button); time.sleep(.42)  # longer than a double click
 def row(index): return 40 + 36 + 25 * index + 12
 def menu(x, y, item, lines_above, name=None):  # chooses an item by its position in the context menu

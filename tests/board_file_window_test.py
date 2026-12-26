@@ -25,7 +25,7 @@ for _ in range(30): d.wheel(-1)
 click(340, 678); typed("last"); shot("last"); d.key(ENTER); expect("adding scrolls to the end", "- [ ] c0 card 39\n- [ ] last\n" in saved("long.md"), read("long.md")[:1200]); key("z", CTRL)
 d.move(900, 600)
 for _ in range(40): d.wheel(1)
-time.sleep(.3); shot("sideways"); key("t", CTRL); shot("dark"); key("t", CTRL); expect("undone", saved("long.md") == long)
+time.sleep(.3); shot("sideways"); toggle_theme(); shot("dark"); toggle_theme(); expect("undone", saved("long.md") == long)
 key("d", CTRL); time.sleep(.3); click(80, 600); shot("wide")
 idle = cpu(p); time.sleep(1.5); idle = cpu(p) - idle
 print(f"450 cards: {cpu(p) - before} ms CPU for everything, {idle} ms idle, {memory(p):.1f} MB"); expect("idle", idle <= 10)

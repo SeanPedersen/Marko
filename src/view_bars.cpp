@@ -36,7 +36,7 @@ void App::draw_title_bar(Canvas &canvas) {
     }
     right -= px(8);
     const bool dark = theme().dark();
-    for (const IconButton &b : {IconButton{.icon = dark ? Icon::Sun : Icon::Moon, .action = Action::Theme, .tip = dark ? "Light  Ctrl+T" : "Dark  Ctrl+T"}, {.icon = Icon::Sliders, .action = Action::Settings, .tip = "Settings  Ctrl+,"}}) {
+    for (const IconButton &b : {IconButton{.icon = dark ? Icon::Sun : Icon::Moon, .action = Action::Theme, .tip = dark ? "Light" : "Dark"}, {.icon = Icon::Sliders, .action = Action::Settings, .tip = "Settings  Ctrl+,"}}) {
         right -= side;
         icon_button(canvas, {right, y, side, side}, b);
     }
@@ -100,7 +100,7 @@ void App::draw_header(Canvas &canvas) {
     const Tab &tab = *tabs_.current();
     float x = column.text_x;
     const IconButton buttons[] = {
-        {.icon = Icon::Outline, .action = Action::Outline, .tip = "Outline  Ctrl+B", .active = settings().outline_open && !headings_.empty(), .enabled = !headings_.empty()},
+        {.icon = Icon::Outline, .action = Action::Outline, .tip = "Outline  Ctrl+T", .active = settings().outline_open && !headings_.empty(), .enabled = !headings_.empty()},
         {.icon = Icon::ChevronLeft, .action = Action::Back, .tip = "Back  Alt+Left", .enabled = !tab.back.empty()},
         {.icon = Icon::ChevronRight, .action = Action::Forward, .tip = "Forward  Alt+Right", .enabled = !tab.forward.empty()},
         {.icon = Icon::Reveal, .action = Action::Reveal, .tip = "Show in file manager"}};

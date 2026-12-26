@@ -327,8 +327,7 @@ bool App::shortcut(const Event &e) {
         case 'o': open_picker(shift); return true;
         case 'f': if (shift) { open_search(); return true; } if (has_document()) open_find(Field::Query); return true;
         case 'h': if (editing()) open_find(Field::Replacement); return true;
-        case 'b': if (shift) return false; run({.action = Action::Outline}); return true;
-        case 't': if (shift) reopen_tab(); else run({.action = Action::Theme}); return true;
+        case 't': if (shift) reopen_tab(); else run({.action = Action::Outline}); return true;
         case 'n': new_document(); return true;
         case 'p': print(); return true;
         case 'w': if (has_document()) close_tab(tabs_.active); else run({.action = Action::Close}); return true;

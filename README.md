@@ -101,8 +101,8 @@ On a Mac, use Command for Ctrl. Different there: Command+Option+F replaces, Comm
 | Ctrl+W, Ctrl+Shift+T, Ctrl+Tab | close tab, reopen it, next tab |
 | Alt+Left / Right | back, forward (outside tables) |
 | Ctrl+Shift+F | search the folder |
-| Ctrl+D, Ctrl+B | sidebar, outline |
-| Ctrl+T, Ctrl + / - / 0, Ctrl+, | light / dark, zoom, settings |
+| Ctrl+D, Ctrl+T | sidebar, outline |
+| Ctrl + / - / 0, Ctrl+, | zoom, settings |
 | Ctrl+A / C / X / V | select all, copy, cut, paste |
 | Ctrl+P | print, or save as PDF |
 | Ctrl+R, Ctrl+Q | reload, quit |

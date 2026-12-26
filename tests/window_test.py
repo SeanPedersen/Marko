@@ -11,13 +11,14 @@ def rss(tag):
 def shot(name, wait=0.45):
     time.sleep(wait); assert p.poll() is None, f"marko exited before {name}: {p.returncode}"; d.shot(f"{out}/{name}.ppm"); return open(f"{out}/{name}.ppm", "rb").read()
 def expect(name, ok): print(("ok   " if ok else "FAIL ") + name, flush=True); return ok
-CTRL, SHIFT = 4, 1; KEY = dict(f=33, q=16, n=49, e=18, d=32, esc=1, enter=28, home=102, end=107, t=20, b=48, a=30, c=46, minus=53, plus=27, z0=11)
+CTRL, SHIFT = 4, 1; KEY = dict(f=33, q=16, n=49, e=18, d=32, esc=1, enter=28, home=102, end=107, t=20, a=30, c=46, minus=53, plus=27, z0=11)
 shots = {"start": shot("start")}; rss("start")
 def step(name, action, differs_from="start"): action(); shots[name] = shot(name); return expect(name, shots[name] != shots[differs_from])
+def toggle_theme(): d.click(1160, 20); d.move(700, 400)  # its button in the title bar
 d.move(700, 400); shots["start"] = shot("start")
-ok = [step("wheel", lambda: d.wheel(5)), step("home", lambda: d.key(KEY["home"], CTRL), "wheel"), step("end", lambda: d.key(KEY["end"], CTRL), "home"), step("theme", lambda: d.key(KEY["t"], CTRL), "end")]
+ok = [step("wheel", lambda: d.wheel(5)), step("home", lambda: d.key(KEY["home"], CTRL), "wheel"), step("end", lambda: d.key(KEY["end"], CTRL), "home"), step("theme", toggle_theme, "end")]
 d.key(KEY["home"], CTRL); step("top", lambda: None, "theme")
-ok += [step("outline_off", lambda: d.key(KEY["b"], CTRL), "top"), step("outline_on", lambda: d.key(KEY["b"], CTRL), "outline_off"), step("zoom", lambda: d.key(KEY["plus"], CTRL), "outline_on")]
+ok += [step("outline_off", lambda: d.key(KEY["t"], CTRL), "top"), step("outline_on", lambda: d.key(KEY["t"], CTRL), "outline_off"), step("zoom", lambda: d.key(KEY["plus"], CTRL), "outline_on")]
 d.key(KEY["z0"], CTRL); time.sleep(.2)
 def find():
     d.key(KEY["f"], CTRL)

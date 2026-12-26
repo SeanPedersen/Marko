@@ -41,7 +41,7 @@ def ink(name):  # which rows and columns of the document hold text, whatever its
     return {x for x, _ in marks}, {y for _, y in marks}
 def theme(): return next(l for l in session_text().splitlines() if l.startswith("theme"))
 d.key(27, CTRL)  # zoomed, so that small differences in line height are not rounded away
-key("t", CTRL); expect("the theme button goes to dark", wait_for(lambda: theme() == "theme\t3"), session_text()); time.sleep(3); shot("dark"); key("t", CTRL); shot("light"); light, dark = ink("light"), ink("dark"); expect("switching themes moves no text", len(light[1]) > 20 and light == dark, [sorted(a ^ b) for a, b in zip(light, dark)]); expect("and back to light", wait_for(lambda: theme() == "theme\t0"), session_text())
+toggle_theme(); expect("the theme button goes to dark", wait_for(lambda: theme() == "theme\t3"), session_text()); time.sleep(3); shot("dark"); toggle_theme(); shot("light"); light, dark = ink("light"), ink("dark"); expect("switching themes moves no text", len(light[1]) > 20 and light == dark, [sorted(a ^ b) for a, b in zip(light, dark)]); expect("and back to light", wait_for(lambda: theme() == "theme\t0"), session_text())
 expect("and quits", stop(p))
 expect("without replacing the session", [l for l in session_text().splitlines() if l.startswith("tab")] == [l for l in saved.splitlines() if l.startswith("tab")], session_text())
 sys.exit(not all(results))
