@@ -2,9 +2,12 @@
 #include "../window.h"
 #include "../../clock.h"
 
+// MacTypes.h declares a global Rect that clashes with the one in canvas.h, so it gets another name here.
+#define Rect MacTypesRect
 #import <Cocoa/Cocoa.h>
 #import <IOSurface/IOSurface.h>
 #import <QuartzCore/QuartzCore.h>
+#undef Rect
 
 #include <algorithm>
 #include <array>
@@ -34,6 +37,7 @@ namespace {
 constexpr float kButtonsWidth = 72; // of the close, minimize and zoom buttons
 constexpr int kSurfaceAlignment = 16; // pixels; the graphics hardware wants rows of whole 64 byte units
 constexpr NSInteger kUsualRefreshRate = 60;
+constexpr int64_t kSpareBufferMs = 1000; // without a new frame, until the buffer that is not shown is freed
 constexpr float kWheelStepsPerNotch = 3; // a slow notch arrives as about this many lines
 NSString *const kCutType = @"org.marko.cut"; // the Finder only knows copying
 
@@ -156,6 +160,8 @@ private:
 
     void listen_to(std::span<Waitable> others);
     NSPoint position_of(NSEvent *event) const;
+    void limit_wait(int &timeout_ms, int64_t due_ms) const;
+    void free_spare_buffer();
     static void release(Buffer &buffer) { if (buffer.surface) CFRelease(buffer.surface); buffer = {}; }
 
     NSWindow *window_ = nil;
@@ -172,6 +178,8 @@ private:
     const Buffer *showing_ = nullptr;
     bool frame_pending_ = false;
     int64_t frame_due_ms_ = 0;
+    bool has_spare_ = false; // a buffer that is not shown
+    int64_t spare_due_ms_ = 0;
 
     int queue_ = -1; // a kqueue with the file descriptors to wait for
     CFFileDescriptorRef queue_watch_ = nullptr;
@@ -322,6 +330,7 @@ bool MacWindow::open(const std::string &title, int logical_w, int logical_h, std
         const NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView;
         window_ = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, logical_w, logical_h) styleMask:style backing:NSBackingStoreBuffered defer:NO];
         if (!window_) { error = "cannot open a window"; return false; }
+        window_.colorSpace = NSColorSpace.sRGBColorSpace; // as the frames; otherwise this process converts colors, with megabytes of tables
         window_.releasedWhenClosed = NO;
         window_.titlebarAppearsTransparent = YES;
         window_.titleVisibility = NSWindowTitleHidden;
@@ -362,21 +371,25 @@ void MacWindow::listen_to(std::span<Waitable> others) {
     CFFileDescriptorEnableCallBacks(queue_watch_, kCFFileDescriptorReadCallBack);
 }
 
+void MacWindow::limit_wait(int &timeout_ms, int64_t due_ms) const {
+    const int until_due = (int)std::max<int64_t>(0, due_ms - now_ms());
+    timeout_ms = timeout_ms < 0 ? until_due : std::min(timeout_ms, until_due);
+}
+
 bool MacWindow::wait(int timeout_ms, std::span<Waitable> others) {
     @autoreleasepool {
         in_wait_ = true;
         if (std::exchange(starts_move_, false) && last_press_) [window_ performWindowDragWithEvent:last_press_];
         listen_to(others);
-        if (frame_pending_) {
-            const int until_frame = (int)std::max<int64_t>(0, frame_due_ms_ - now_ms());
-            timeout_ms = timeout_ms < 0 ? until_frame : std::min(timeout_ms, until_frame);
-        }
+        if (frame_pending_) limit_wait(timeout_ms, frame_due_ms_);
+        if (has_spare_) limit_wait(timeout_ms, spare_due_ms_);
         NSDate *until = !events_.empty() ? NSDate.distantPast : timeout_ms < 0 ? NSDate.distantFuture : [NSDate dateWithTimeIntervalSinceNow:timeout_ms / 1000.0];
         while (NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:until inMode:NSDefaultRunLoopMode dequeue:YES]) {
             if (event.type != NSEventTypeApplicationDefined) [NSApp sendEvent:event];
             until = NSDate.distantPast; // only take what is already there
         }
         if (frame_pending_ && now_ms() >= frame_due_ms_) frame_pending_ = false;
+        if (has_spare_ && now_ms() >= spare_due_ms_) free_spare_buffer();
         in_wait_ = false;
     }
     std::array<struct kevent, 8> reported;
@@ -432,6 +445,11 @@ void MacWindow::push_scroll(NSEvent *event) {
 
 // ---- Drawing ----
 
+void MacWindow::free_spare_buffer() {
+    for (Buffer &buffer : buffers_) if (&buffer != showing_) release(buffer);
+    has_spare_ = false;
+}
+
 // Two buffers take turns, because the window server reads the one that is shown.
 bool MacWindow::begin_frame(Canvas &canvas) {
     const int w = (width_ + kSurfaceAlignment - 1) / kSurfaceAlignment * kSurfaceAlignment, h = height_;
@@ -469,6 +487,8 @@ void MacWindow::end_frame() {
     [CATransaction commit];
     [CATransaction flush];
     showing_ = drawing_;
+    has_spare_ = std::ranges::any_of(buffers_, [&](const Buffer &buffer) { return &buffer != showing_ && buffer.surface; });
+    spare_due_ms_ = now_ms() + kSpareBufferMs;
     const NSInteger rate = window_.screen.maximumFramesPerSecond;
     frame_pending_ = true;
     frame_due_ms_ = now_ms() + 1000 / (rate > 0 ? rate : kUsualRefreshRate);
