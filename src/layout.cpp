@@ -17,6 +17,7 @@ constexpr float kListIndentEm = 1.6f, kQuoteIndent = 18, kQuoteBarWidth = 3;
 constexpr float kCodePadding = 14, kCornerRadius = 8, kCellPaddingX = 10, kCellPaddingY = 6;
 constexpr float kMinColumnEm = 4;
 constexpr int kTabColumns = 4;
+constexpr float kPictureMargin = 2;
 
 struct TextStyle {
     float size = 0, line_height = 0;
@@ -224,18 +225,22 @@ private:
                 const Face face = face_of(doc_.spans[start.span], text.bold);
                 out_.runs.push_back({.begin = start.at, .end = start.at, .size = text.size, .face = face, .role = text.role});
             }
+            float height = text.line_height;
+            for (uint32_t i = line_start; i < run_count(); i++) if (const Run &r = out_.runs[i]; r.image != kNoImage) height = std::max(height, std::ceil(r.width * picture_ratio(r.image) + 2 * px(kPictureMargin)));
             const float shift = align == Align::Left || width == kUnlimited ? 0 : (width - used) * (align == Align::Center ? 0.5f : 1.0f);
             for (uint32_t i = line_start; i < run_count(); i++) {
                 Run &r = out_.runs[i];
                 r.x += x + shift;
                 r.top = y;
-                r.height = text.line_height;
-                r.baseline = y + fonts_.baseline(face(false, false), text.size, text.line_height);
+                r.height = height;
+                r.baseline = y + (height - text.line_height) / 2 + fonts_.baseline(face(false, false), text.size, text.line_height);
             }
-            y += text.line_height;
+            y += height;
         }
         return y - top;
     }
+
+    float picture_ratio(uint16_t image) const { return (float)doc_.images[image].height / (float)doc_.images[image].width; }
 
     // Emits the runs of one line and returns where the next one starts.
     Cursor line(Cursor at, uint32_t last, float width, const TextStyle &text, float &used) {
@@ -253,17 +258,18 @@ private:
             }
             const Span &span = doc_.spans[at.span];
             const Decoded d = decode_utf8(doc_.text, at.at);
+            const bool picture = span.image != kNoImage;
             if (d.cp == '\n') { at.at += d.length; break; }
             if (open_span != at.span) {
                 close_at(pen);
                 open_span = at.span;
                 previous = 0;
                 const bool chip = (span.style & kCode) && text.chips;
-                out_.runs.push_back({.begin = at.at, .end = at.at, .x = pen, .size = text.size * (chip ? kCodeSizeRatio : 1.0f), .link = span.link, .face = face_of(span, text.bold),
+                out_.runs.push_back({.begin = at.at, .end = at.at, .x = pen, .width = picture ? std::min(px((float)doc_.images[span.image].width), width) : 0, .size = text.size * (chip ? kCodeSizeRatio : 1.0f), .link = span.link, .image = span.image, .face = face_of(span, text.bold),
                                      .role = role_of(span, text), .strike = (span.style & kStrike) != 0, .chip = chip});
             }
             Run &run = out_.runs.back();
-            const float advance = char_advance(fonts_, run.face, run.size, d.cp, previous);
+            const float advance = run_advance(fonts_, run, d.cp, previous);
             const bool space = d.cp == ' ' || d.cp == '\t';
             if (!space && previous && breaks_anywhere(d.cp) && !forbids_line_start(d.cp)) brk = {at, run_count(), at.at, pen};
             if (!space && pen + advance > width && pen > 0) {
@@ -305,6 +311,10 @@ float char_advance(Fonts &fonts, Face face, float size, char32_t cp, char32_t pr
     return is_zero_width(cp) ? 0 : fonts.advance(face, size, cp, previous);
 }
 
+float run_advance(Fonts &fonts, const Run &run, char32_t cp, char32_t previous) {
+    return run.image != kNoImage ? run.width : char_advance(fonts, run.face, run.size, cp, previous);
+}
+
 Layout layout_document(const Document &doc, Fonts &fonts, const LayoutStyle &style) { return Engine(doc, fonts, style).run(); }
 
 size_t Layout::first_block_below(float y) const {
@@ -316,7 +326,7 @@ float text_x(const Document &doc, Fonts &fonts, const Run &run, uint32_t offset)
     char32_t previous = 0;
     for (uint32_t at = run.begin; at < std::min(offset, run.end);) {
         const Decoded d = decode_utf8(doc.text, at);
-        x += char_advance(fonts, run.face, run.size, d.cp, previous);
+        x += run_advance(fonts, run, d.cp, previous);
         previous = d.cp;
         at += d.length;
     }
@@ -341,7 +351,7 @@ uint32_t offset_at(const Document &doc, const Layout &layout, Fonts &fonts, floa
     char32_t previous = 0;
     for (uint32_t at = best->begin; at < best->end;) {
         const Decoded d = decode_utf8(doc.text, at);
-        const float advance = char_advance(fonts, best->face, best->size, d.cp, previous);
+        const float advance = run_advance(fonts, *best, d.cp, previous);
         if (x < left + advance / 2) return at;
         left += advance;
         previous = d.cp;

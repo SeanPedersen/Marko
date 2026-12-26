@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <charconv>
 #include <filesystem>
+#include <utility>
 
 extern "C" {
 #include "../third_party/md4c/md4c.h"
@@ -73,6 +74,15 @@ std::string html_attribute(std::string_view tag, std::string_view name) {
         return std::string(tag.substr(open + 1, tag.find(quote, open + 1) - open - 1));
     }
     return {};
+}
+
+int html_length(std::string_view tag, std::string_view name) { // 0 if missing or relative, such as "50%"
+    constexpr int kMaxLength = 16384;
+    const std::string value = html_attribute(tag, name);
+    int length = 0;
+    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), length);
+    const std::string_view unit(end, (size_t)(value.data() + value.size() - end));
+    return error == std::errc{} && (unit.empty() || unit == "px") ? std::clamp(length, 0, kMaxLength) : 0;
 }
 
 class Builder {
@@ -159,7 +169,12 @@ public:
             case MD_SPAN_A: link_ = add_link(attribute_text(static_cast<MD_SPAN_A_DETAIL *>(detail)->href)); break;
             case MD_SPAN_WIKILINK: link_ = add_link(std::string(kWikiScheme) + attribute_text(static_cast<MD_SPAN_WIKILINK_DETAIL *>(detail)->target)); break;
             case MD_SPAN_IMG:
-                if (image_depth_++ == 0) image_is_block_ = image(attribute_text(static_cast<MD_SPAN_IMG_DETAIL *>(detail)->src));
+                if (image_depth_++ == 0) {
+                    const std::string address = attribute_text(static_cast<MD_SPAN_IMG_DETAIL *>(detail)->src);
+                    const std::string_view origin = image_source(address);
+                    if (!origin.empty()) image_end_ = offset_of(origin) + origin.size();
+                    image_shown_ = image(address, origin);
+                }
                 break;
             default: break;
         }
@@ -173,13 +188,17 @@ public:
             case MD_SPAN_DEL: strike_--; break;
             case MD_SPAN_A:
             case MD_SPAN_WIKILINK: link_ = kNoLink; break;
-            case MD_SPAN_IMG: if (--image_depth_ == 0) image_is_block_ = false; break;
+            case MD_SPAN_IMG:
+                if (--image_depth_ > 0) break;
+                image_shown_ = false;
+                last_source_ = std::max(last_source_, std::exchange(image_end_, 0));
+                break;
             default: break;
         }
     }
 
     void text(MD_TEXTTYPE type, std::string_view s) {
-        if (image_is_block_) return; // alt text of an image that is shown
+        if (image_shown_) return; // alt text of an image that is shown
         switch (type) {
             case MD_TEXT_NULLCHAR: append("\uFFFD", {}); break;
             case MD_TEXT_BR: append("\n", line_break(true)); break;
@@ -220,12 +239,30 @@ private:
     void end_block() {
         if (!open_) return;
         Block &b = doc_.blocks.back();
+        if (b.kind == BlockKind::Paragraph) separate_picture(b);
         const bool holds_text = b.kind == BlockKind::Paragraph || b.kind == BlockKind::Heading || b.kind == BlockKind::Code;
         if (holds_text && b.first == span_count()) doc_.spans.push_back({text_size(), text_size(), (uint16_t)(b.kind == BlockKind::Code ? kCode : 0)});
         b.text_end = text_size();
         if (b.kind != BlockKind::Image) b.last = b.kind == BlockKind::Table ? (uint32_t)doc_.cells.size() : span_count();
         doc_.text += '\n';
         open_ = false;
+    }
+
+    // A picture that is alone in its paragraph becomes a block, which is centered and has no text.
+    void separate_picture(Block &b) {
+        uint16_t image = kNoImage;
+        for (uint32_t i = b.first; i < span_count(); i++) {
+            const Span &s = doc_.spans[i];
+            const bool blank = from_html_ && doc_.slice(s.begin, s.end).find_first_not_of(" \n") == std::string_view::npos;
+            if (s.image == kNoImage ? !blank : image != kNoImage) return;
+            if (s.image != kNoImage) image = s.image;
+        }
+        if (image == kNoImage) return;
+        doc_.spans.resize(b.first);
+        doc_.text.resize(b.text_begin);
+        while (!doc_.map.empty() && doc_.map.back().text >= b.text_begin) doc_.map.pop_back();
+        b.kind = BlockKind::Image;
+        b.first = image;
     }
 
     void finish_code() {
@@ -350,15 +387,15 @@ private:
         if (known) last_source_ = source + origin.size();
     }
 
-    void append_piece(std::string_view s, size_t source, size_t source_length) {
+    void append_piece(std::string_view s, size_t source, size_t source_length, uint16_t image = kNoImage) {
         const uint32_t begin = text_size();
         doc_.text += s;
         if (s.empty() || source_length) add_segment(s.size(), source, source_length);
         if (s.empty() || doc_.blocks.back().kind == BlockKind::Code) return; // code is coloured when it is complete
         const auto style = (uint16_t)((bold_ ? kBold : 0) | (italic_ ? kItalic : 0) | (code_ ? kCode : 0) | (strike_ ? kStrike : 0));
-        const bool mergeable = span_count() > first_open_span() && doc_.spans.back().end == begin && doc_.spans.back().style == style && doc_.spans.back().link == link_;
+        const bool mergeable = image == kNoImage && span_count() > first_open_span() && doc_.spans.back().end == begin && doc_.spans.back().style == style && doc_.spans.back().link == link_ && doc_.spans.back().image == kNoImage;
         if (mergeable) doc_.spans.back().end = text_size();
-        else doc_.spans.push_back({begin, text_size(), style, link_});
+        else doc_.spans.push_back({begin, text_size(), style, link_, image});
     }
 
     uint32_t first_open_span() const {
@@ -373,17 +410,47 @@ private:
         return (uint16_t)(doc_.links.size() - 1);
     }
 
-    // Local images become their own block; anything else keeps its alt text inline.
-    bool image(const std::string &source) {
-        const bool in_table = open_ && doc_.blocks.back().kind == BlockKind::Table;
-        if (source.contains("://") || in_table) return false;
+    // The Markdown of the next image, which MD4C does not report. Empty if it cannot be told for sure.
+    std::string_view image_source(std::string_view address) const {
+        for (size_t begin = source_.find("![", last_source_); begin != source_.npos; begin = source_.find("![", begin + 1)) {
+            const size_t alt_end = closing_bracket(begin + 1, '[', ']');
+            if (alt_end == source_.npos) continue;
+            const char next = alt_end + 1 < source_.size() ? source_[alt_end + 1] : '\0';
+            const size_t end = next == '(' ? closing_bracket(alt_end + 1, '(', ')') : next == '[' ? closing_bracket(alt_end + 1, '[', ']') : alt_end;
+            if (end == source_.npos) continue;
+            const std::string_view whole = source_.substr(begin, end + 1 - begin);
+            if (next != '(' || whole.contains(address)) return whole;
+        }
+        return {};
+    }
+
+    size_t closing_bracket(size_t at, char open, char close) const { // `at` is the opening one
+        int depth = 0;
+        for (; at < source_.size(); at++) {
+            const char c = source_[at];
+            if (c == '\\') at++;
+            else if (c == '<' && open == '(') at = std::min(source_.find('>', at), source_.size());
+            else if (c == open) depth++;
+            else if (c == close && --depth == 0) return at;
+        }
+        return source_.npos;
+    }
+
+    // Shows a local image; for anything else the caller falls back to its description.
+    bool image(const std::string &source, std::string_view origin, int shown_width = 0, int shown_height = 0) { // 0: as large as it is
+        if (source.empty() || source.contains("://") || doc_.images.size() >= kNoImage) return false;
         const auto path = std::filesystem::path(base_dir_) / percent_decode(source.substr(0, source.find_first_of("?#")));
         ImageRef ref{.path = path.string()};
         if (!image_size(ref.path, ref.width, ref.height)) return false;
-        begin_block(BlockKind::Image);
-        doc_.blocks.back().first = (uint32_t)doc_.images.size();
+        const float ratio = (float)ref.height / (float)ref.width;
+        if (shown_width > 0) { ref.width = shown_width; ref.height = shown_height > 0 ? shown_height : std::max(1, (int)std::lround(shown_width * ratio)); }
+        else if (shown_height > 0) { ref.height = shown_height; ref.width = std::max(1, (int)std::lround(shown_height / ratio)); }
         doc_.images.push_back(std::move(ref));
-        end_block();
+        if (!open_) begin_block(BlockKind::Paragraph);
+        const bool known = origin.data() && in_source(origin);
+        const size_t begin = known ? offset_of(origin) : last_source_;
+        append_piece(kImageCharacter, begin, known ? origin.size() : 0, (uint16_t)(doc_.images.size() - 1));
+        if (known) last_source_ = begin + origin.size();
         return true;
     }
 
@@ -433,7 +500,7 @@ private:
         const auto is = [&](std::string_view expected) { return equal_ignoring_ascii_case(name, expected); };
         const auto toggle = [&](int &depth) { depth = std::max(0, depth + (closing ? -1 : 1)); };
         if (is("br")) { if (open_) append("\n", origin); }
-        else if (is("img")) { if (const std::string alt = html_attribute(tag, "alt"); !image(html_attribute(tag, "src")) && !alt.empty()) append(alt + " ", {}); }
+        else if (is("img")) { if (const std::string alt = html_attribute(tag, "alt"); !image(html_attribute(tag, "src"), origin, html_length(tag, "width"), html_length(tag, "height")) && !alt.empty()) append(alt + " ", {}); }
         else if (is("b") || is("strong")) toggle(bold_);
         else if (is("i") || is("em")) toggle(italic_);
         else if (is("code") || is("kbd")) toggle(code_);
@@ -457,7 +524,8 @@ private:
     int bold_ = 0, italic_ = 0, code_ = 0, strike_ = 0, image_depth_ = 0;
     uint16_t link_ = kNoLink;
     Task task_ = Task::None;
-    bool open_ = false, item_pending_ = false, image_is_block_ = false, from_html_ = false;
+    bool open_ = false, item_pending_ = false, image_shown_ = false, from_html_ = false;
+    size_t image_end_ = 0; // of the Markdown of the image being read
     bool editable_;
 };
 

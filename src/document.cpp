@@ -28,7 +28,8 @@ void parse_source_lines(std::string source, std::string_view language, bool pros
 
 std::string Document::block_text(const Block &block) const {
     std::string out;
-    for (uint32_t i = block.first; i < block.last; i++) out += slice(spans[i].begin, spans[i].end);
+    for (uint32_t i = block.first; i < block.last; i++) if (spans[i].image == kNoImage) out += slice(spans[i].begin, spans[i].end);
+    if (block.first < block.last && spans[block.first].image != kNoImage) out.erase(0, out.find_first_not_of(' '));
     return out;
 }
 

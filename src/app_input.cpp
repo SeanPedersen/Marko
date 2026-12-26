@@ -358,7 +358,10 @@ void App::reading_key(const Event &e) {
 
 void App::copy_selection() {
     const TextRange r = text().selection();
-    if (window_ && !r.empty()) window_->copy_text(std::string(text().doc.slice(r.begin, r.end)));
+    if (!window_ || r.empty()) return;
+    std::string copied(text().doc.slice(r.begin, r.end));
+    for (size_t at = copied.find(kImageCharacter); at != copied.npos; at = copied.find(kImageCharacter, at)) copied.erase(at, kImageCharacter.size());
+    window_->copy_text(std::move(copied));
 }
 
 // ---- Text fields ----

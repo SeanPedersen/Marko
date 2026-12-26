@@ -4,7 +4,9 @@
 #include "../src/file_ops.h"
 #include "../src/file_tree.h"
 #include "../src/folder_search.h"
+#include "../src/document.h"
 #include "../src/git.h"
+#include "../src/images.h"
 #include "../src/paths.h"
 #include "../src/picker.h"
 #include "../src/process.h"
@@ -163,6 +165,25 @@ void test_wiki_links(const std::string &root) {
     check(!find_linked_note(root, "ther", root + "/x.md") && !find_linked_note(root, "", root + "/x.md") && !find_linked_note("", "other", root + "/x.md"), "no such note");
 }
 
+void test_images(const std::string &root) {
+    fs::create_directories(root);
+    const auto size = [&](const std::string &attributes) { put(root + "/s.svg", "<?xml version=\"1.0\"?>\n<svg\n" + attributes + "><path d=\"M0 0H9\"/></svg>"); int w = 0, h = 0; return image_size(root + "/s.svg", w, h) ? std::to_string(w) + "x" + std::to_string(h) : "none"; };
+    check(size("viewBox=\"0 0 128 64\"") == "128x64" && size("width='30' height='20px' viewBox='0,0,1,1'") == "30x20" && size("width=\"100%\" height=\"100%\" viewBox=\"0 0 8 4\"") == "8x4", "svg size");
+    check(size("stroke-width=\"3\" width=\"1in\" viewBox=\"0 0 2 1\"") == "96x48" && size("") == "none" && size("viewBox=\"0 0 0 0\"") == "none" && size("width=\"1e9\" height=\"5\"") == "none", "unusual svg size");
+    put(root + "/half.svg", "<svg viewBox=\"0 0 10 10\"><rect width=\"5\" height=\"10\" fill=\"#f00\"/></svg>"); put(root + "/broken.svg", "<svg width=\"5\" height=\"5\"><path d=\"M");
+    ImageCache cache;
+    const Bitmap half = cache.get(root + "/half.svg", 40, 40);
+    check(half.argb.size() == 1600 && half.argb[20 * 40 + 5] == 0xFFFF0000 && half.argb[20 * 40 + 35] == 0, "svg pixels");
+    put(root + "/gradient.svg", "<svg viewBox=\"0 0 10 10\"><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#000\"/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect width=\"10\" height=\"10\" fill=\"url(#g)\"/></svg>");
+    const Bitmap gradient = cache.get(root + "/gradient.svg", 40, 40);
+    const auto blue = [&](int row) { return (int)(gradient.argb[(size_t)row * 40 + 20] & 0xFF); };
+    check(blue(2) < 40 && blue(20) > 100 && blue(20) < 156 && blue(37) > 215, "svg gradient");
+    cache.get(root + "/broken.svg", 5, 5); check(cache.get(root + "/missing.svg", 5, 5).argb.empty(), "missing picture");
+    const auto shown = [&](const std::string &markdown) { const Document doc = parse_document(root + "/x.md", markdown); return doc.images.empty() ? "none" : std::to_string(doc.images[0].width) + "x" + std::to_string(doc.images[0].height); };
+    check(shown("<img src=\"half.svg\" width=\"96\">\n") == "96x96" && shown("<img height=\"20px\" src=\"half.svg\">\n") == "20x20" && shown("<img src=\"half.svg\" width=\"30\" height=\"7\">\n") == "30x7", "size given in html");
+    check(shown("<img src=\"half.svg\" width=\"50%\">\n") == "10x10" && shown("![a](half.svg)\n") == "10x10", "natural size");
+}
+
 void test_picker(const std::string &root) {
     fs::create_directories(root + "/Alpha/inner"); put(root + "/beta.md", ""); put(root + "/c.png", "");
     Picker picker;
@@ -183,6 +204,7 @@ int main(int, char **arguments) {
     test_clipboard();
     test_picker(root + "/picker");
     test_wiki_links(root + "/wiki");
+    test_images(root + "/images");
     test_tree(root + "/tree");
     test_files(root + "/files");
     test_session(root);

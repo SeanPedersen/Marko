@@ -11,7 +11,7 @@ struct Run { // a piece of one line in a single style
     uint32_t begin = 0, end = 0;  // bytes in Document::text
     float x = 0, baseline = 0, width = 0, size = 0;
     float top = 0, height = 0;    // of the line box
-    uint16_t link = kNoLink;
+    uint16_t link = kNoLink, image = kNoImage; // image: the run is this picture, centered in the line
     Face face = Face::Sans;
     Role role = Role::Text;
     bool strike = false, chip = false; // chip: inline-code background
@@ -44,5 +44,6 @@ struct LayoutStyle {
 Layout layout_document(const Document &doc, Fonts &fonts, const LayoutStyle &style);
 
 float char_advance(Fonts &fonts, Face face, float size, char32_t cp, char32_t previous);
+float run_advance(Fonts &fonts, const Run &run, char32_t cp, char32_t previous);
 float text_x(const Document &doc, Fonts &fonts, const Run &run, uint32_t offset); // x of a byte offset inside a run
 uint32_t offset_at(const Document &doc, const Layout &layout, Fonts &fonts, float x, float y); // nearest text position

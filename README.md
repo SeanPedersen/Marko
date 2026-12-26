@@ -1,13 +1,11 @@
-<img src="packaging/marko.svg" width="96" alt="marko icon">
-
-# marko
+# <img src="packaging/marko.svg" width="40" alt=""> marko
 
 A small, low-memory Markdown, text and YAML editor for Wayland, for single files and whole folders of notes.
 
 - **About 14 MB of RAM** with a typical document open, for reading and editing alike
 - One static executable of about 1 MB, with no GPU, toolkit or shared libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
-- Tables, task lists, coloured code, PNG/JPEG images, outline, find and replace, five themes, live reload
+- Tables, task lists, coloured code, PNG/JPEG/SVG images, outline, find and replace, five themes, live reload
 - Kanban boards in plain Markdown files, compatible with the Obsidian Kanban plugin and Marko
 - Folder sidebar with search, tabs, and git status, commit and revert for single files
 
@@ -91,7 +89,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 
 ## Limits
 
-- No input methods (Chinese, Japanese or Korean typing), colour emoji, SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
+- No input methods (Chinese, Japanese or Korean typing), colour emoji, text inside SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
 - Wayland only
 - Git needs the `git` command; pull and push are left to it
 - Files that are not UTF-8 or UTF-16, or that mix line endings, open read-only, because saving could damage them
@@ -129,7 +127,7 @@ To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 REA
 
 ## Credits
 
-- [MD4C](https://github.com/mity/md4c) (MIT), [stb_truetype and stb_image](https://github.com/nothings/stb) (MIT or public domain), bundled in `third_party/`
+- [MD4C](https://github.com/mity/md4c) (MIT), [stb_truetype and stb_image](https://github.com/nothings/stb) (MIT or public domain) and [NanoSVG](https://github.com/memononen/nanosvg) (zlib), bundled in `third_party/`
 
 ## License
 

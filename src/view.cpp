@@ -58,9 +58,8 @@ void App::draw_text(Canvas &canvas, const TextView &view) {
         }
         if (block.kind == BlockKind::Image) {
             const ImageRef &image = view.doc.images[block.first];
-            const float x = std::round(view.x + view.left + (view.width - image.width * place.height / image.height) / 2);
-            const Bitmap &bitmap = images_.get(image.path, std::max(1, (int)std::lround(image.width * place.height / image.height)), std::max(1, (int)place.height));
-            if (!bitmap.argb.empty()) canvas.image(bitmap.argb, bitmap.w, bitmap.h, (int)x, (int)std::lround(place.y + view.y));
+            const float width = image.width * place.height / image.height;
+            draw_picture(canvas, image, {std::round(view.x + view.left + (view.width - width) / 2), place.y + view.y, width, place.height});
         }
         if (view.editable && block.task != Task::None && place.first_box < place.last_box) {
             const Rect &box = view.layout.boxes[place.first_box].rect;
@@ -91,12 +90,22 @@ void App::draw_highlight(Canvas &canvas, const TextView &view, const Run &run, T
     canvas.fill({x0 + view.x, run.top + view.y, x1 - x0, run.height}, theme()[role]);
 }
 
+void App::draw_picture(Canvas &canvas, const ImageRef &image, const Rect &area) {
+    const Bitmap &bitmap = images_.get(image.path, std::max(1, (int)std::lround(area.w)), std::max(1, (int)std::lround(area.h)));
+    if (!bitmap.argb.empty()) canvas.image(bitmap.argb, bitmap.w, bitmap.h, (int)std::lround(area.x), (int)std::lround(area.y));
+}
+
 void App::draw_run(Canvas &canvas, const TextView &view, const Run &run) {
     const Color color = theme()[run.role];
     const float baseline = std::round(run.baseline + view.y), x = run.x + view.x;
     float pen = x;
     char32_t previous = 0;
-    for (uint32_t at = run.begin; at < run.end;) {
+    if (run.image != kNoImage && run.end > run.begin) {
+        const ImageRef &image = view.doc.images[run.image];
+        const float height = run.width * (float)image.height / (float)image.width;
+        draw_picture(canvas, image, {x, run.top + view.y + (run.height - height) / 2, run.width, height});
+    }
+    for (uint32_t at = run.image == kNoImage ? run.begin : run.end; at < run.end;) {
         const Decoded d = decode_utf8(view.doc.text, at);
         const float advance = char_advance(fonts_, run.face, run.size, d.cp, previous);
         if (d.cp > ' ' && advance > 0) {
@@ -112,7 +121,7 @@ void App::draw_run(Canvas &canvas, const TextView &view, const Run &run) {
     if (run.strike) canvas.fill({x, baseline - run.size * 0.3f, run.width, line}, color);
     if (run.link == kNoLink) return;
     const Rect area{x, run.top + view.y, run.width, run.height};
-    canvas.fill({x, baseline + run.size * 0.15f, run.width, line}, with_alpha(color, hovered(area) ? 1.0f : 0.35f));
+    if (run.image == kNoImage) canvas.fill({x, baseline + run.size * 0.15f, run.width, line}, with_alpha(color, hovered(area) ? 1.0f : 0.35f));
     if (!view.clickable) return;
     if (!view.board_links) return add_clipped_hit(Action::Link, run.link, area, view.visible);
     board_.links.push_back(view.doc.links[run.link]);

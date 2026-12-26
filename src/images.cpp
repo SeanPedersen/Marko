@@ -1,8 +1,15 @@
-// The full-size decode is freed immediately; only the downscaled copy is kept.
+// The full-size decode is freed immediately; only the downscaled copy is kept. SVG is drawn at its display size right away.
 #include "images.h"
 
 #include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
 #include <memory>
+#include <optional>
+#include <string_view>
 
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
@@ -12,10 +19,17 @@
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb/stb_image.h"
+#define NANOSVG_IMPLEMENTATION
+#define NANOSVG_ALL_COLOR_KEYWORDS
+#include "../third_party/nanosvg/nanosvg.h"
+#define NANOSVGRAST_IMPLEMENTATION
+#include "../third_party/nanosvg/nanosvgrast.h"
 
 namespace {
 
-constexpr size_t kMaxCachedPixels = 6u << 20;
+constexpr size_t kMaxCachedPixels = 6u << 20, kMaxSizesPerFile = 3;
+constexpr size_t kSvgHeaderBytes = 8192, kMaxSvgBytes = 8u << 20;
+constexpr float kMaxSvgSide = 16384, kSvgDpi = 96;
 
 // Averages every source pixel covered by a target pixel; repeats pixels when enlarging.
 Bitmap resample(const uint8_t *rgba, int sw, int sh, int w, int h) {
@@ -37,11 +51,80 @@ Bitmap resample(const uint8_t *rgba, int sw, int sh, int w, int h) {
     return out;
 }
 
+// ---- SVG ----
+
+std::string read_start(const std::string &path, size_t limit) {
+    std::ifstream file(path, std::ios::binary);
+    std::string out(limit, '\0');
+    file.read(out.data(), (std::streamsize)limit);
+    out.resize((size_t)std::max<std::streamsize>(0, file.gcount()));
+    return out;
+}
+
+std::string_view svg_attribute(std::string_view tag, std::string_view name) {
+    for (size_t at = tag.find(name); at != tag.npos; at = tag.find(name, at + 1)) {
+        if (at == 0 || !std::strchr(" \t\r\n", tag[at - 1])) continue;
+        const std::string_view rest = tag.substr(at + name.size());
+        const size_t open = rest.find_first_not_of(" \t\r\n=");
+        if (open == rest.npos || open == 0 || (rest[open] != '"' && rest[open] != '\'')) continue;
+        return rest.substr(open + 1, rest.find(rest[open], open + 1) - open - 1);
+    }
+    return {};
+}
+
+// 0 for relative lengths such as "100%", which mean nothing outside of a page.
+float svg_length(std::string_view text) {
+    struct Unit { std::string_view name; float pixels; };
+    constexpr Unit kUnits[] = {{"", 1}, {"px", 1}, {"pt", kSvgDpi / 72}, {"pc", kSvgDpi / 6}, {"in", kSvgDpi}, {"cm", kSvgDpi / 2.54f}, {"mm", kSvgDpi / 25.4f}};
+    float value = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (error != std::errc{}) return 0;
+    const std::string_view unit(end, (size_t)(text.data() + text.size() - end));
+    for (const Unit &u : kUnits) if (unit == u.name) return value * u.pixels;
+    return 0;
+}
+
+struct SvgSize { float w = 0, h = 0; };
+
+std::optional<SvgSize> svg_size(const std::string &path) {
+    const std::string start = read_start(path, kSvgHeaderBytes);
+    const size_t open = start.find("<svg");
+    if (open == start.npos) return {};
+    const std::string_view tag = std::string_view(start).substr(open, start.find('>', open) - open);
+    SvgSize size{svg_length(svg_attribute(tag, "width")), svg_length(svg_attribute(tag, "height"))}, box;
+    float x = 0, y = 0;
+    if (sscanf(std::string(svg_attribute(tag, "viewBox")).c_str(), "%f%*[ ,]%f%*[ ,]%f%*[ ,]%f", &x, &y, &box.w, &box.h) != 4 || !(box.w > 0 && box.h > 0)) box = {};
+    if (size.w <= 0 && size.h <= 0) size = box;
+    else if (size.w <= 0 && box.h > 0) size.w = size.h * box.w / box.h;
+    else if (size.h <= 0 && box.w > 0) size.h = size.w * box.h / box.w;
+    const auto valid = [](float side) { return side > 0 && side <= kMaxSvgSide; };
+    if (!valid(size.w) || !valid(size.h)) return {};
+    return size;
+}
+
+Bitmap draw_svg(const std::string &path, int w, int h) {
+    Bitmap out{.w = w, .h = h};
+    std::string source = read_start(path, kMaxSvgBytes);
+    if (!source.contains("<svg")) return out;
+    const std::unique_ptr<NSVGimage, void (*)(NSVGimage *)> image(nsvgParse(source.data(), "px", kSvgDpi), nsvgDelete);
+    const std::unique_ptr<NSVGrasterizer, void (*)(NSVGrasterizer *)> rasterizer(nsvgCreateRasterizer(), nsvgDeleteRasterizer);
+    if (!image || !rasterizer || !(image->width > 0 && image->height > 0)) return out;
+    const float scale = std::min((float)w / image->width, (float)h / image->height);
+    std::vector<uint8_t> rgba((size_t)w * h * 4);
+    nsvgRasterize(rasterizer.get(), image.get(), ((float)w - image->width * scale) / 2, ((float)h - image->height * scale) / 2, scale, rgba.data(), w, h, w * 4);
+    return resample(rgba.data(), w, h, w, h);
+}
+
 } // namespace
 
 bool image_size(const std::string &path, int &w, int &h) {
     int channels = 0;
-    return stbi_info(path.c_str(), &w, &h, &channels) != 0 && w > 0 && h > 0;
+    if (stbi_info(path.c_str(), &w, &h, &channels) != 0) return w > 0 && h > 0;
+    const auto svg = svg_size(path);
+    if (!svg) return false;
+    w = std::max(1, (int)std::lround(svg->w));
+    h = std::max(1, (int)std::lround(svg->h));
+    return true;
 }
 
 const Bitmap &ImageCache::get(const std::string &path, int w, int h) {
@@ -50,11 +133,12 @@ const Bitmap &ImageCache::get(const std::string &path, int w, int h) {
         std::rotate(found, found + 1, entries_.end());
         return entries_.back().bitmap;
     }
-    std::erase_if(entries_, [&](const Entry &e) { return e.path == path; });
+    const auto same_file = [&](const Entry &e) { return e.path == path; };
+    if ((size_t)std::ranges::count_if(entries_, same_file) >= kMaxSizesPerFile) entries_.erase(std::ranges::find_if(entries_, same_file)); // resizing would pile them up
     int sw = 0, sh = 0, channels = 0;
     const std::unique_ptr<uint8_t, void (*)(void *)> rgba(stbi_load(path.c_str(), &sw, &sh, &channels, 4), stbi_image_free);
     Bitmap bitmap{.w = w, .h = h}; // failures are cached too, so a broken file is not retried every frame
-    if (rgba && w > 0 && h > 0) bitmap = resample(rgba.get(), sw, sh, w, h);
+    if (w > 0 && h > 0) bitmap = rgba ? resample(rgba.get(), sw, sh, w, h) : draw_svg(path, w, h);
     entries_.push_back({path, std::move(bitmap)});
     size_t total = 0;
     for (const Entry &e : entries_) total += e.bitmap.argb.size();

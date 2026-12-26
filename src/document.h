@@ -7,10 +7,11 @@
 
 enum Style : uint16_t { kBold = 1, kItalic = 2, kCode = 4, kStrike = 8, kMuted = 16, kString = 32, kNumber = 64, kKeyword = 128 };
 
-constexpr uint16_t kNoLink = 0xFFFF;
+constexpr uint16_t kNoLink = 0xFFFF, kNoImage = 0xFFFF;
+constexpr std::string_view kImageCharacter = "\uFFFC"; // stands in the text for a picture between words
 constexpr std::string_view kWikiScheme = "wiki:"; // starts the address of [[links]]
 
-struct Span { uint32_t begin = 0, end = 0; uint16_t style = 0, link = kNoLink; };
+struct Span { uint32_t begin = 0, end = 0; uint16_t style = 0, link = kNoLink, image = kNoImage; };
 
 enum class Align : uint8_t { Left, Center, Right };
 
@@ -51,7 +52,7 @@ struct Document {
     bool plain = false;             // the text is the source, byte for byte
 
     std::string_view slice(uint32_t begin, uint32_t end) const { return std::string_view(text).substr(begin, end - begin); }
-    std::string block_text(const Block &block) const; // plain text of a span-based block
+    std::string block_text(const Block &block) const; // plain text of a span-based block, without pictures
 };
 
 constexpr size_t kNoCaret = SIZE_MAX;

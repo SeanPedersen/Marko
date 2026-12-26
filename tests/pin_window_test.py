@@ -1,4 +1,4 @@
-"""End-to-end check of pinning files and folders in the sidebar. Usage: see window_test.sh."""
+"""End-to-end check of pinning in the sidebar, and of pictures in headings. Usage: see window_test.sh."""
 from folder_app import *
 
 FILE_PIN, FOLDER_PIN = 202, 190
@@ -16,5 +16,10 @@ expect("quits", stop(p)); p = start(folder); d.move(400, 500); shot("restored");
 click(FILE_PIN, row(2)); expect_pins("the same pin unpins")
 click(80, row(4)); expect_tabs("and the file goes back to its place", "beta.md")
 menu(80, row(3), 1, 0, "menu"); expect_pins("the menu pins too", "alpha.md")
+key("w", CTRL); picture = '# <img src="p.svg" width="40"> Title\n'; write("p.svg", '<svg viewBox="0 0 9 9"><rect width="9" height="9" fill="#08f"/></svg>'); write("picture.md", picture); time.sleep(.6)
+click(80, row(7)); shot("picture"); click(280, 130); typed("x"); key("s", CTRL); time.sleep(.3); expect("a click behind a picture in a heading", read("picture.md") == picture.replace("> ", ">x "), read("picture.md"))
+d.key(BACK); d.key(BACK); key("s", CTRL); time.sleep(.3); expect("deletes the picture as one character", "<img" not in read("picture.md") and "Title" in read("picture.md"), read("picture.md"))
+for _ in range(4): key("z", CTRL)
+key("s", CTRL); time.sleep(.3); expect("and undo restores it", read("picture.md") == picture, read("picture.md"))
 expect("clean exit", stop(p))
 sys.exit(not all(results))

@@ -1,4 +1,4 @@
-// PNG/JPEG/GIF/BMP decoding with a small cache of bitmaps already scaled to their display size.
+// PNG/JPEG/GIF/BMP/SVG decoding with a small cache of bitmaps already scaled to their display size.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -6,7 +6,7 @@
 
 struct Bitmap { std::vector<uint32_t> argb; int w = 0, h = 0; };
 
-bool image_size(const std::string &path, int &w, int &h);
+bool image_size(const std::string &path, int &w, int &h); // reads only the start of the file
 
 class ImageCache {
 public:

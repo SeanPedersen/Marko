@@ -48,6 +48,8 @@ void expect(const char *before, const std::function<void(Editor &)> &action, con
     check(e.source() == setup.source, std::string("undo restores: ") + before + "\n  got: " + e.source());
 }
 
+void put_picture() { size_t hash = 0; std::string error; write_text_file(directory + "/p.svg", "<svg width=\"20\" height=\"10\"/>", {}, hash, error); }
+
 auto type(const char *text) { return [text](Editor &e) { for (size_t i = 0; text[i];) { const size_t n = next_cluster(text, i); e.type(std::string_view(text).substr(i, n - i)); i = n; } }; }
 auto run(Editor::Operation op) { return [op](Editor &e) { e.edit(op); }; }
 const auto enter = [](Editor &e) { e.enter(); };
@@ -56,6 +58,31 @@ auto style(Style s) { return run([s](const EditContext &c) { return toggle_style
 auto block(BlockStyle s) { return run([s](const EditContext &c) { return toggle_block_style(c, s); }); }
 auto table(TableEdit t) { return run([t](const EditContext &c) { return edit_table(c, t); }); }
 template <typename... F> auto seq(F... f) { return [=](Editor &e) { (f(e), ...); }; }
+
+void pictures() {
+    put_picture();
+    size_t hash = 0;
+    std::string error;
+    write_text_file(directory + "/pictures.md", "# <img src=\"p.svg\" width=\"9\"> title\n\na ![x](p.svg) b **c ![y](p.svg \"t\")** d\n\n![z](p.svg)\n\n- ![](p.svg) item\n- [![l](p.svg)](http://u)\n\n| ![x](p.svg) | b |\n| --- | --- |\n| c | d ![x](p.svg) |\n\n> ![q](p.svg)![r](p.svg) end\n", {}, hash, error);
+    expect("# <img src=\"p.svg\" width=\"9\"> tit^le", type("X"), "# <img src=\"p.svg\" width=\"9\"> titXle");
+    expect("# <img src=\"p.svg\">^ title", back, "#  title");
+    expect("a ![x](p.svg)^ b", back, "a  b");
+    expect("a ^![x](p.svg) b", del, "a  b");
+    expect("a ![x](p.svg)^ b", type("c"), "a ![x](p.svg)c b");
+    expect("a ^![x](p.svg) b", type("c"), "a c![x](p.svg) b");
+    expect("a ![x [y]](<p.svg> \"t)\") b^", type("c"), "a ![x [y]](<p.svg> \"t)\") bc");
+    expect("![](none.png) a ![](p.svg)^ b", back, "![](none.png) a  b");
+    expect("a [![x](p.svg)](http://u) b^", type("c"), "a [![x](p.svg)](http://u) bc");
+    expect("a ![x][r]^ b\n\n[r]: p.svg", back, "a  b\n\n[r]: p.svg");
+    expect("| a | b |\n| --- | --- |\n| ![x](p.svg)^ | 2 |\n", back, "| a | b |\n| --- | --- |\n|  | 2 |\n");
+    expect("![x](p.svg)\n\nnext^", type("c"), "![x](p.svg)\n\nnextc");
+    expect("- ![x](p.svg)\n- b^", type("c"), "- ![x](p.svg)\n- bc");
+    const auto kinds = [](const std::string &source) { std::string out; for (const Block &b : parse_document(directory + "/k.md", source).blocks) out += b.kind == BlockKind::Image ? 'I' : b.kind == BlockKind::Heading ? 'H' : 'P'; return out; };
+    check(kinds("![x](p.svg)") == "I" && kinds("<img src=\"p.svg\">\n\n# t") == "IH" && kinds("<p align=\"center\">\n  <img src=\"p.svg\">\n</p>") == "I", "a picture alone is a block");
+    check(kinds("# ![x](p.svg) t") == "H" && kinds("a ![x](p.svg)") == "P" && kinds("![x](p.svg) ![x](p.svg)") == "P", "others are in the text");
+    const Document heading = parse_document(directory + "/k.md", "# <img src=\"p.svg\"> title");
+    check(heading.block_text(heading.blocks[0]) == "title", "outline without the picture");
+}
 
 void typing() {
     expect("ab^cd", type("X"), "abXcd");
@@ -243,7 +270,8 @@ int main(int argc, char **argv) {
     constexpr unsigned kSeedsPerRun = 50;
     const char *offset = getenv("FIRST_SEED"); // lets several processes share the work
     const unsigned first_seed = offset ? (unsigned)atoi(offset) : 1;
-    typing(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
+    typing(); pictures(); paragraphs(); erasing(); styles(); tables(); plain_and_files();
+    for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits((directory + "/pictures.md").c_str(), seed, 80);
     for (int i = 2; i < argc; i++) for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits(argv[i], seed, 80);
     printf("edit: %d of %d passed\n", checks - failures, checks);
     return failures != 0;
