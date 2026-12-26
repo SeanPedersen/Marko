@@ -12,7 +12,8 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/folder" folder_window_test.py; echo "exit $?"; } >"$out/folder.log" 2>&1 &
 { tests/window_test.sh "$out/menus" menu_window_test.py; echo "exit $?"; } >"$out/menus.log" 2>&1 &
 { "$FTLC" -O1 -g -fsanitize=undefined tests/kanban_test.cpp src/kanban.cpp src/line_prefix.cpp -o "$out/kanban_test" && "$out/kanban_test"; echo "exit $?"; } >"$out/kanban.log" 2>&1 &
-{ "$FTLC" -O1 -g -fsanitize=undefined tests/math_test.cpp src/math.cpp src/math_parse.cpp src/math_tables.cpp src/math_delimiter.cpp src/text.cpp -o "$out/math_test" && "$out/math_test" <tests/math_reference.txt; echo "exit $?"; } >"$out/math.log" 2>&1 &
+{ "$FTLC" -O1 -g -fsanitize=undefined tests/math_test.cpp $(ls src/math*.cpp | grep -v math_fonts) src/chemistry.cpp src/pattern.cpp src/text.cpp -o "$out/math_test" && "$out/math_test" <tests/math_reference.txt; echo "exit $?"; } >"$out/math.log" 2>&1 &
+{ "$FTLC" -O1 -g -fsanitize=undefined tests/chemistry_test.cpp src/chemistry.cpp src/pattern.cpp src/text.cpp -o "$out/chemistry_test" && "$out/chemistry_test" <tests/chemistry_reference.txt; echo "exit $?"; } >"$out/chemistry.log" 2>&1 &
 { tests/window_test.sh "$out/board" board_window_test.py; echo "exit $?"; } >"$out/board.log" 2>&1 &
 { tests/window_test.sh "$out/boardfile" board_file_window_test.py; echo "exit $?"; } >"$out/boardfile.log" 2>&1 &
 { tests/window_test.sh "$out/pins" pin_window_test.py; echo "exit $?"; } >"$out/pins.log" 2>&1 &
@@ -25,7 +26,7 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/editor" edit_window_test.py; echo "exit $?"; } >"$out/editor.log" 2>&1 &
 wait
 status=0
-for name in keymap model kanban math edit reader editor folder menus board boardfile pins links textmenu toolbar print size formula; do
+for name in keymap model kanban math chemistry edit reader editor folder menus board boardfile pins links textmenu toolbar print size formula; do
     if grep -qax 'exit 0' "$out/$name.log"; then echo "ok   $name"; else echo "FAIL $name, see $out/$name.log"; status=1; fi
 done
 exit $status

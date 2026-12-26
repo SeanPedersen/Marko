@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-enum class MathFont : uint8_t { Main, MainBold, Italic, Ams, Calligraphic, Size1, Size2, Size3, Size4, Count };
+enum class MathFont : uint8_t { Main, MainBold, Italic, Ams, Calligraphic, Size1, Size2, Size3, Size4, TextItalic, SansSerif, Typewriter, Script, Fraktur, BoldItalic, Count };
 
 enum class SymbolGroup : uint8_t { Letter, Ord, BigOp, Bin, Rel, Open, Close, Punct, Inner, Accent }; // Letter: slanted unless a font is chosen
 

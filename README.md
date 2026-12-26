@@ -5,10 +5,10 @@ A small, low-memory Markdown, text and YAML editor for Linux (Wayland), Windows 
 ![marko](marko.png)
 
 - **About 14 MB of RAM** on Linux with a typical document open, for reading and editing alike
-- One executable of 1.7 MB on Linux and 2.5 MB on Windows, with no GPU code, toolkit or bundled libraries
+- One executable of 2.2 MB on Linux, somewhat larger on Windows, with no GPU code, toolkit or bundled libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
 - Tables, task lists, coloured code, PNG/JPEG/SVG images, outline, find and replace, five themes, live reload
-- LaTeX formulas between `$…$` and `$$…$$`, set like KaTeX does: click one to edit its source. Matrices, environments and chemistry are not supported yet; what is not known stays as typed
+- LaTeX formulas between `$…$` and `$$…$$`, set like KaTeX does: click one to edit its source. With matrices and aligned equations, labelled arrows and braces, colours and boxes, and chemistry (`\ce`, `\pu`); what is not known stays as typed
 - Kanban boards in plain Markdown files, compatible with the Obsidian Kanban plugin and Marko
 - Folder sidebar with search, tabs, and git status, commit (and push) and revert for single files
 
@@ -41,7 +41,7 @@ ftlc links static executables only and cannot use prebuilt libraries. That is wh
 
 ### Windows
 
-Windows 10 (1903) or later. Install a MinGW-w64 GCC 14 or later, open a new PowerShell, and build:
+Windows 10 (1903) or later. Install a MinGW-w64 GCC 15 or later, open a new PowerShell, and build:
 
     winget install BrechtSanders.WinLibs.POSIX.UCRT
     powershell -ExecutionPolicy Bypass -File build-windows.ps1
@@ -52,7 +52,7 @@ This makes `marko.exe`, which needs no other files. `-Install` after the script'
 
 ### macOS
 
-macOS 13 or later, with Apple's command line tools 16 or later (`xcode-select --install`):
+macOS 13 or later, with Apple's command line tools 16.3 or later (`xcode-select --install`):
 
     ./build-macos.sh --install      # makes build/marko.app and copies it to /Applications
 
@@ -147,7 +147,8 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `pdf`, `deflate` | writing PDF files |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
-| `math`, `math_*` | LaTeX formulas (shown as written while the caret is in them): reading, placing by TeX's rules, brackets of any height, symbols and fonts |
+| `math`, `math_*` | LaTeX formulas (shown as written while the caret is in them): reading, placing by TeX's rules, brackets of any height, matrices, arrows and boxes, symbols and fonts |
+| `chemistry`, `chemistry_tables`, `pattern` | `\ce` and `\pu`: the state machines of mhchem, which write LaTeX, and a small pattern matcher for them |
 | `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
 | `file_store`, `paths`, `text` | atomic saving, paths on every system, encodings |
 | `canvas`, `font`, `picture_glyphs`, `images`, `theme` | pixels, glyph cache, emoji, pictures, colours |
@@ -162,7 +163,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 
     tests/run_all.sh
 
-This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), formulas (against KaTeX's measurements), both board formats, printing, and real windows in a private, headless `labwc` session.
+This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), formulas (against KaTeX's measurements) and chemistry (against mhchem's output), both board formats, printing, and real windows in a private, headless `labwc` session.
 The window tests need `labwc`, `xkbcli`, `wl-clipboard`, `git` and `python3`, and never touch your own session or trash.
 
 The Windows version is tested on Linux with Wine, after `./build-windows.sh` and with `WINEPREFIX` set: `tests/windows_test.sh` checks files, programs and paths, `tests/windows_window_test.sh` the window, on a private X display (it needs `Xvfb`, `openbox`, `xdotool`, `xclip` and ImageMagick).
@@ -171,8 +172,9 @@ To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 REA
 
 ## Credits
 
-- [MD4C](https://github.com/mity/md4c) (MIT), [stb_truetype and stb_image](https://github.com/nothings/stb) (MIT or public domain) and [NanoSVG](https://github.com/memononen/nanosvg) (zlib), bundled in `third_party/`
+- [MD4C](https://github.com/mity/md4c) (MIT), [stb_truetype and stb_image](https://github.com/nothings/stb) (MIT or public domain) and [NanoSVG](https://github.com/memononen/nanosvg) (zlib), bundled in `third_party/`. MD4C has a small change: dollar signs inside `$$…$$` do not end the formula
 - Formulas follow [KaTeX](https://github.com/KaTeX/KaTeX) (MIT) and use its fonts (SIL Open Font License); `src/math_tables.cpp` is made from its sources by `third_party/katex/make_tables.mjs`
+- Chemistry is a port of [mhchem](https://github.com/mhchem/MathJax-mhchem) (Apache License 2.0), see `third_party/mhchem`
 
 ## License
 

@@ -16,6 +16,7 @@ public:
 
     void new_page();
     void fill(const Rect &area, float radius, Color color);
+    void line(float x0, float y0, float x1, float y1, float thickness, Color color);
     void link(const Rect &area, std::string_view address);
     void image(const std::string &path, const Rect &area);
 

@@ -210,6 +210,7 @@ struct MD_CTX_tag {
 
     /* For resolving of inline spans. */
     MD_MARKSTACK opener_stacks[20];
+    int no_dollars_until;   /* Added for marko, see md_analyze_dollar(). */
 #define ASTERISK_OPENERS_oo_mod3_0      (ctx->opener_stacks[0])     /* Opener-only */
 #define ASTERISK_OPENERS_oo_mod3_1      (ctx->opener_stacks[1])
 #define ASTERISK_OPENERS_oo_mod3_2      (ctx->opener_stacks[2])
@@ -4300,7 +4301,7 @@ md_analyze_generic(MD_CTX* ctx, int mark_index)
 }
 
 static void
-md_analyze_dollar(MD_CTX* ctx, int mark_index)
+md_analyze_dollar(MD_CTX* ctx, int mark_index, int mark_end)
 {
     MD_MARK* mark = &ctx->marks[mark_index];
 
@@ -4321,6 +4322,31 @@ md_analyze_dollar(MD_CTX* ctx, int mark_index)
              * nesting. */
             DOLLAR_OPENERS.top = -1;
             return;
+        }
+    }
+
+    /* Changed for marko: "$$ \text{if $x$} $$" is one formula, so an open "$$" lasts until the next "$$".
+     * If there is none it is given up, and the end of the search remembered, which keeps this linear. */
+    if(DOLLAR_OPENERS.top >= 0  &&  mark->end - mark->beg == 1) {
+        int opener_index = DOLLAR_OPENERS.top;
+        MD_MARK* opener = &ctx->marks[opener_index];
+
+        if(opener->end - opener->beg == 2) {
+            int i;
+
+            for(i = mark_index + 1; i < mark_end  &&  ctx->no_dollars_until != mark_end; i++) {
+                MD_MARK* closer = &ctx->marks[i];
+
+                if(closer->ch == '$'  &&  closer->end - closer->beg == 2  &&  (closer->flags & MD_MARK_POTENTIAL_CLOSER)) {
+                    md_pop_openers(ctx, opener_index);
+                    md_disable_marks(ctx, opener_index+1, i);
+                    md_resolve_range(ctx, opener_index, i);
+                    DOLLAR_OPENERS.top = -1;
+                    return;
+                }
+            }
+            ctx->no_dollars_until = mark_end;
+            md_pop_openers(ctx, opener_index);
         }
     }
 
@@ -4681,7 +4707,7 @@ md_analyze_marks(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines,
             case '&':   md_analyze_entity(ctx, i); break;
             case '_':   MD_FALLTHROUGH();
             case '*':   md_analyze_emph(ctx, i); break;
-            case '$':   md_analyze_dollar(ctx, i); break;
+            case '$':   md_analyze_dollar(ctx, i, mark_end); break;
             case '.':   MD_FALLTHROUGH();
             case ':':   MD_FALLTHROUGH();
             case '@':   md_analyze_permissive_autolink(ctx, i); break;
@@ -4716,6 +4742,7 @@ md_analyze_inlines(MD_CTX* ctx, const MD_LINE* lines, MD_SIZE n_lines, int table
     int ret;
 
     /* Reset the previously collected stack of marks. */
+    ctx->no_dollars_until = -1;
     ctx->n_marks = 0;
 
     /* Collect all marks. */

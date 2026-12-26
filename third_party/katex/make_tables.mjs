@@ -2,7 +2,7 @@
 // KATEX_SRC is a copy of KaTeX's src folder outside of node_modules, where Node can read TypeScript.
 import { pathToFileURL } from 'node:url';
 
-const FONTS = ['Main-Regular', 'Main-Bold', 'Math-Italic', 'AMS-Regular', 'Caligraphic-Regular', 'Size1-Regular', 'Size2-Regular', 'Size3-Regular', 'Size4-Regular']; // as in enum MathFont
+const FONTS = ['Main-Regular', 'Main-Bold', 'Math-Italic', 'AMS-Regular', 'Caligraphic-Regular', 'Size1-Regular', 'Size2-Regular', 'Size3-Regular', 'Size4-Regular', 'Main-Italic', 'SansSerif-Regular', 'Typewriter-Regular', 'Script-Regular', 'Fraktur-Regular', 'Math-BoldItalic']; // as in enum MathFont
 const GROUPS = { mathord: 'Letter', textord: 'Ord', 'op-token': 'BigOp', bin: 'Bin', rel: 'Rel', open: 'Open', close: 'Close', punct: 'Punct', inner: 'Inner', 'accent-token': 'Accent' };
 const UNITS = 10000;
 const WIDTHS = { 'Size1-Regular': { 0x222c: 0.819, 0x222d: 1.166 }, 'Size2-Regular': { 0x222c: 1.084, 0x222d: 1.592 } }; // from the fonts, where the table has that of a single integral

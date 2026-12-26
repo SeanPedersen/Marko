@@ -338,6 +338,8 @@ void formulas() {
     expect("$$\nx\n$$^\n\nb", back, "\n\nb");
     expect("> a\n>\n> $$\n> x\n> $$^", back, "> a\n>\n> ");
     expect("a $$$$^", type("x"), "a $$$$x");
+    expect("$$\\text{a $x$ b}$$\n\nb^", seq(click, type("y")), "$$y\\text{a $x$ b}$$\n\nb");
+    expect("$$\\ce{$x$ H2O}$$^\n\nb", back, "\n\nb");
     expect("a\n\n$$\n$$^", type("x"), "a\n\n$$\n$$x");
     expect("a\n\n$$^", enter, "a\n\n$$\n\n$$");
     expect("a\n\n$$^", seq(enter, type("x")), "a\n\n$$\nx\n$$");

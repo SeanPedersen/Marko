@@ -131,14 +131,16 @@ void App::draw_run(Canvas &canvas, const TextView &view, const Run &run) {
 }
 
 void App::draw_formula(Canvas &canvas, const Formula &formula, float size, float x, float baseline, Color color) {
-    for (const MathGlyph &g : formula.glyphs) {
-        const float at_x = x + g.x * size, left = std::floor(at_x);
-        fonts_.glyph(math_face(g.font), g.size * size, g.cp, at_x - left).draw(canvas, (int)left, (int)std::lround(baseline + g.y * size), color);
-    }
+    const auto shown = [color](uint32_t own) { return own ? own : color; };
     for (const MathBar &bar : formula.bars) { // never thinner than a pixel
         const float left = std::round(x + bar.x * size), top = std::round(baseline + bar.y * size), width = std::max(1.0f, std::round(bar.width * size)), height = std::max(1.0f, std::round(bar.height * size));
-        canvas.fill({left, top, width, height}, color);
+        canvas.fill({left, top, width, height}, shown(bar.color));
     }
+    for (const MathGlyph &g : formula.glyphs) {
+        const float at_x = x + g.x * size, left = std::floor(at_x);
+        fonts_.glyph(math_face(g.font), g.size * size, g.cp, at_x - left).draw(canvas, (int)left, (int)std::lround(baseline + g.y * size), shown(g.color));
+    }
+    for (const MathLine &l : formula.lines) canvas.line(x + l.x0 * size, baseline + l.y0 * size, x + l.x1 * size, baseline + l.y1 * size, std::max(1.0f, l.thickness * size), shown(l.color));
 }
 
 void App::draw_scrollbar(Canvas &canvas) {

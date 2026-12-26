@@ -32,8 +32,26 @@ constexpr unsigned char kSize3[] = {
 constexpr unsigned char kSize4[] = {
 #embed "../third_party/katex/fonts/KaTeX_Size4-Regular.ttf"
 };
+constexpr unsigned char kTextItalic[] = {
+#embed "../third_party/katex/fonts/KaTeX_Main-Italic.ttf"
+};
+constexpr unsigned char kSansSerif[] = {
+#embed "../third_party/katex/fonts/KaTeX_SansSerif-Regular.ttf"
+};
+constexpr unsigned char kTypewriter[] = {
+#embed "../third_party/katex/fonts/KaTeX_Typewriter-Regular.ttf"
+};
+constexpr unsigned char kScript[] = {
+#embed "../third_party/katex/fonts/KaTeX_Script-Regular.ttf"
+};
+constexpr unsigned char kFraktur[] = {
+#embed "../third_party/katex/fonts/KaTeX_Fraktur-Regular.ttf"
+};
+constexpr unsigned char kBoldItalic[] = {
+#embed "../third_party/katex/fonts/KaTeX_Math-BoldItalic.ttf"
+};
 
-constexpr std::span<const unsigned char> kFiles[] = {kMain, kMainBold, kItalic, kAms, kCalligraphic, kSize1, kSize2, kSize3, kSize4}; // in the order of MathFont
+constexpr std::span<const unsigned char> kFiles[] = {kMain, kMainBold, kItalic, kAms, kCalligraphic, kSize1, kSize2, kSize3, kSize4, kTextItalic, kSansSerif, kTypewriter, kScript, kFraktur, kBoldItalic}; // in the order of MathFont
 static_assert(std::size(kFiles) == (size_t)MathFont::Count);
 
 } // namespace

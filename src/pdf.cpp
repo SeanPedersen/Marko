@@ -129,6 +129,14 @@ void Pdf::fill(const Rect &r, float radius, Color color) {
     out += format("%.2f %.2f l %.2f %.2f %.2f %.2f %.2f %.2f c f\n", r.x, r.y + radius, r.x, r.y + c, r.x + c, r.y, r.x + radius, r.y);
 }
 
+void Pdf::line(float x0, float y0, float x1, float y1, float thickness, Color color) { // a thin filled shape, so that one colour is enough
+    const float length = std::hypot(x1 - x0, y1 - y0);
+    if (length <= 0) return;
+    const float across_x = (y1 - y0) / length * thickness / 2, across_y = (x0 - x1) / length * thickness / 2;
+    set_color(color);
+    pages_.back().content += format("%.2f %.2f m %.2f %.2f l %.2f %.2f l %.2f %.2f l f\n", x0 + across_x, y0 + across_y, x1 + across_x, y1 + across_y, x1 - across_x, y1 - across_y, x0 - across_x, y0 - across_y);
+}
+
 void Pdf::link(const Rect &r, std::string_view address) {
     pages_.back().links += format("<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[%.2f %.2f %.2f %.2f]/A<</S/URI/URI(", r.x, height_ - r.y - r.h, r.x + r.w, height_ - r.y) + escaped(address) + ")>>>>";
 }

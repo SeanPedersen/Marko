@@ -113,13 +113,18 @@ private:
     }
 
     void formula(const Formula &formula, const Run &run, Color color) {
+        const auto shown = [color](uint32_t own) { return own ? own : color; };
+        for (const MathBar &bar : formula.bars) pdf_.fill(on_page({run.x + bar.x * run.size, run.baseline + bar.y * run.size, bar.width * run.size, bar.height * run.size}), 0, shown(bar.color));
         for (const MathGlyph &g : formula.glyphs) {
             const Rect at = on_page({run.x + g.x * run.size, run.baseline + g.y * run.size, 0, 0});
-            pdf_.begin_text(math_face(g.font), g.size * run.size * kScale, color, at.x, at.y);
+            pdf_.begin_text(math_face(g.font), g.size * run.size * kScale, shown(g.color), at.x, at.y);
             pdf_.letter(g.cp, at.x);
             pdf_.end_text();
         }
-        for (const MathBar &bar : formula.bars) pdf_.fill(on_page({run.x + bar.x * run.size, run.baseline + bar.y * run.size, bar.width * run.size, bar.height * run.size}), 0, color);
+        for (const MathLine &l : formula.lines) {
+            const Rect from = on_page({run.x + l.x0 * run.size, run.baseline + l.y0 * run.size, 0, 0}), to = on_page({run.x + l.x1 * run.size, run.baseline + l.y1 * run.size, 0, 0});
+            pdf_.line(from.x, from.y, to.x, to.y, l.thickness * run.size * kScale, shown(l.color));
+        }
     }
 
     void letters(const Run &run, Color color) {
