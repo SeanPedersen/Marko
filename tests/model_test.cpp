@@ -72,7 +72,7 @@ void test_tree(const std::string &root) {
     fs::rename(root + "/sub", root + "/moved"); tree.moved(root + "/sub", root + "/moved"); tree.refresh();
     check(names(tree).starts_with("moved >deep"), "open folder stays open after a rename: " + names(tree));
 
-    for (const char *skipped : {"/.hidden", "/moved/node_modules/package"}) { fs::create_directories(root + skipped); put(root + skipped + "/needle.md", "needle"); }
+    for (const char *skipped : {"/.hidden", "/moved/node_modules/package", "/dist", "/build", "/moved/target", "/venv/lib"}) { fs::create_directories(root + skipped); put(root + skipped + "/needle.md", "needle"); }
     FolderSearch search;
     search.start(root, "NEEDLE");
     while (search.running()) search.step(5);

@@ -16,7 +16,7 @@ namespace {
 
 constexpr size_t kMaxResults = 500;
 constexpr uintmax_t kMaxScannedBytes = 4u << 20; // larger files would stall the window
-constexpr std::string_view kInstalledPackages = "node_modules"; // thousands of files nobody wrote here
+constexpr std::string_view kGeneratedDirectories[] = {"node_modules", "dist", "build", "target", "venv"}; // thousands of files nobody wrote
 
 } // namespace
 
@@ -44,7 +44,7 @@ void FolderSearch::list(const std::string &directory) {
         const std::string name = it->path().filename().generic_string(), path = it->path().generic_string();
         std::error_code unreadable;
         if (name.starts_with('.') || name.contains('\n')) continue;
-        if (it->is_directory(unreadable)) { if (!it->is_symlink(unreadable) && name != kInstalledPackages) directories_.push_back(path); continue; } // links may form loops
+        if (it->is_directory(unreadable)) { if (!it->is_symlink(unreadable) && !std::ranges::contains(kGeneratedDirectories, name)) directories_.push_back(path); continue; } // links may form loops
         if (!is_document(name)) continue;
         if (find_ignoring_ascii_case(name, query_, 0) != name.npos) by_name_.push_back({path, 0});
         else files_.push_back(path);
