@@ -38,6 +38,8 @@ public:
 
     void set_caret(uint32_t text, bool extend); // moves the caret; `extend` keeps the anchor
     void set_caret_at_end();                    // below the last block, adding a paragraph if it cannot hold text
+    bool update_open_formula();                  // shows the formula at the caret as it is written and sets the one that was left; true if anything changed
+    void enter_formula(uint32_t text);           // after a click on it; `text`: where it stands
     uint32_t next_stop(uint32_t text, bool forward) const;
     uint32_t next_word(uint32_t text, bool forward) const;
     TextRange selection() const { return {std::min(anchor, focus), std::max(anchor, focus)}; }
@@ -56,7 +58,7 @@ public:
 private:
     void commit(Edited edited, bool typing);
     void replay(const Change &change, bool forward);
-    void parse(size_t caret);
+    void parse(size_t caret, size_t open_formula = kNoCaret);
     void trim_history();
     void reset();
     void start(std::string source);

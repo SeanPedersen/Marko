@@ -135,6 +135,7 @@ private:
     void submit_field(bool shift);
     void cancel_field();
     void select_word(uint32_t offset);
+    void finish_click(const Event &e);
 
     // app_find.cpp
     void open_find(Field which);
@@ -229,7 +230,7 @@ private:
     std::vector<MenuItem> link_items(size_t link);
     void start_link();
     void apply_link(const std::string &address);
-    bool edit_link(const Editor::Operation &operation); // keeps the selection if the visible text stays the same
+    bool edit_markup(const Editor::Operation &operation); // keeps the selection if the visible text stays the same
     void draw_link_window(Canvas &canvas);
 
     // app_board.cpp

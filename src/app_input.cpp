@@ -77,7 +77,7 @@ void App::handle(const Event &e) {
         case Kind::PointerUp:
             if (dragged_sidebar_width_ > 0) change_settings([width = dragged_sidebar_width_](Settings &s) { s.sidebar_width = width; });
             dragged_sidebar_width_ = 0;
-            drag_ = Drag::None;
+            if (std::exchange(drag_, Drag::None) == Drag::Select) finish_click(e);
             drop_card();
             dirty_ = true;
             if (const std::string link = std::exchange(pressed_link_, {}); !link.empty() && text().selection().empty()) follow_link(link, e.mods.ctrl);
@@ -209,8 +209,19 @@ void App::select_word(uint32_t offset) {
     const std::string_view content = text().doc.text;
     while (begin > 0 && is_word_char(decode_utf8(content, previous_char(content, begin)).cp)) begin = (uint32_t)previous_char(content, begin);
     while (end < content.size() && is_word_char(decode_utf8(content, end).cp)) end += decode_utf8(content, end).length;
-    place_caret(begin, false);
-    place_caret(end, true);
+    text().set_caret(begin, false); // both before `sync`, which may show a formula differently
+    text().set_caret(end, true);
+    sync(editing());
+}
+
+// Clicked formulas show what they are made of, with the caret at its beginning.
+void App::finish_click(const Event &e) {
+    if (!editing() || !pressed_link_.empty() || !text().selection().empty()) return;
+    const float x = to_text_x(e.x), y = to_text_y(e.y);
+    const auto &runs = text_layout().runs;
+    const auto clicked = std::ranges::find_if(runs, [&](const Run &r) { return r.formula != kNoFormula && r.end > r.begin && Rect{r.x, r.top, r.width, r.height}.contains(x, y); });
+    if (clicked != runs.end()) text().enter_formula(clicked->begin);
+    sync(true);
 }
 
 void App::run(const Hit &hit) {

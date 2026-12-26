@@ -42,6 +42,15 @@ struct SourceSegment {
     bool verbatim() const { return length == source_length && !stand_in; }
 };
 
+// The formula that is shown as it is written, because the caret is in it.
+struct OpenFormula {
+    uint32_t text_begin = 0, text_end = 0;
+    size_t begin = 0, end = 0; // in the source, with the dollar signs; both 0: none
+    bool display = false;
+    bool touches(size_t source) const { return end > 0 && source >= begin && source <= end; }
+    bool overlaps(uint32_t from, uint32_t to) const { return end > 0 && from < text_end && to > text_begin; }
+};
+
 struct ImageRef { std::string path; int width = 0, height = 0; };
 
 struct Document {
@@ -53,10 +62,11 @@ struct Document {
     std::vector<Formula> formulas;
     std::vector<std::string> links;
     std::vector<SourceSegment> map; // ascending; only filled for editing
+    OpenFormula open_formula;
     bool plain = false;             // the text is the source, byte for byte
 
     std::string_view slice(uint32_t begin, uint32_t end) const { return std::string_view(text).substr(begin, end - begin); }
-    std::string block_text(const Block &block) const; // plain text of a span-based block, without pictures
+    std::string block_text(const Block &block) const; // plain text of a span-based block, formulas as they are written, without pictures
 };
 
 constexpr size_t kNoCaret = SIZE_MAX;
@@ -64,6 +74,7 @@ constexpr size_t kNoCaret = SIZE_MAX;
 struct ParseOptions {
     bool editable = false;    // record Document::map
     size_t caret = kNoCaret;  // keeps blank paragraphs and trailing spaces at the caret visible
+    size_t open_formula = kNoCaret; // a place in the source; the formula that touches it is not set but shown as it is written
 };
 
 Document parse_document(const std::string &path, std::string source, const ParseOptions &options = {}); // the path selects the format

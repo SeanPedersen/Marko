@@ -320,6 +320,43 @@ void tables() {
     expect("| a | b^ |\n|---|---|\n|  |  |\n|  |  |\n", seq(next_cell, type("1"), next_cell, type("2"), next_cell, type("3 4"), next_cell, type("5")), "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 4 | 5 |\n");
 }
 
+void formulas() {
+    const auto show = [](Editor &e) { e.update_open_formula(); };
+    const auto click = [](Editor &e) { for (const Span &s : e.doc.spans) if (s.formula != kNoFormula) return e.enter_formula(s.begin); check(false, "a formula to click"); };
+    const auto right = [](Editor &e) { e.set_caret(e.next_stop(e.focus, true), false); e.update_open_formula(); };
+    const auto left = [](Editor &e) { e.set_caret(e.next_stop(e.focus, false), false); e.update_open_formula(); };
+    expect("a $x$ b^", seq(click, type("y")), "a $yx$ b");
+    expect("a $x$ b^", seq(click, right, type("y")), "a $xy$ b");
+    expect("a $x$ b^", seq(click, right, back, type("\\pi")), "a $\\pi$ b");
+    expect("a $x$^ b", seq(show, back, back, type("z$")), "a $z$ b");
+    expect("a ^$x$ b", seq(show, right, right, type("^2")), "a $x^2$ b");
+    expect("a $x$ ^b", seq(left, left, type("2")), "a $x2$ b");
+    expect("$$\nx\n$$\n\nb^", seq(click, type("y"), right, enter, type("z")), "$$\nyx\nz\n$$\n\nb");
+    expect("> $$\n> x\n> $$\n\nb^", seq(click, right, enter, type("z")), "> $$\n> x\n> z\n> $$\n\nb");
+    expect("- $$x$$\n\nb^", seq(click, type("y")), "- $$yx$$\n\nb");
+    expect("| $x$ | b^ |\n|---|---|\n", seq(click, type("y")), "| $yx$ | b |\n|---|---|\n");
+    expect("$$\nx\n$$^\n\nb", back, "\n\nb");
+    expect("> a\n>\n> $$\n> x\n> $$^", back, "> a\n>\n> ");
+    expect("a $$$$^", type("x"), "a $$$$x");
+    expect("a\n\n$$\n$$^", type("x"), "a\n\n$$\n$$x");
+    expect("a\n\n$$^", enter, "a\n\n$$\n\n$$");
+    expect("a\n\n$$^", seq(enter, type("x")), "a\n\n$$\nx\n$$");
+
+    Editor e;
+    put(e, parse_marks("a $x$ b $y$ c^"), "t.md");
+    const auto state = [&](const char *text, size_t formulas, const char *what) { check(std::string_view(e.doc.text).starts_with(text) && e.doc.formulas.size() == formulas, std::string(what) + ": " + e.doc.text); };
+    const std::string set(kImageCharacter);
+    state(("a " + set + " b " + set + " c").c_str(), 2, "all are set");
+    click(e);
+    state(("a $x$ b " + set + " c").c_str(), 1, "a click shows only the clicked one");
+    check(e.caret_source() == 3 && e.focus == 3, "the caret is behind the dollar sign");
+    check(!e.update_open_formula(), "nothing left to do");
+    e.set_caret(0, false);
+    check(e.update_open_formula(), "leaving it changes the text");
+    state(("a " + set + " b " + set + " c").c_str(), 2, "and sets it again");
+    check(!e.dirty(), "looking at a formula is not an edit");
+}
+
 void plain_and_files() {
     expect("key: v^\nb: 1\n", seq(enter, type("c: 2")), "key: v\nc: 2\nb: 1\n", "t.yaml");
     expect("a\n^b", back, "ab", "t.txt");
@@ -356,11 +393,11 @@ void random_edits(const std::string &file, unsigned seed, int steps) {
     put(e, {.source = input.text, .caret = 0}, "random.md");
     srand(seed);
     const auto pick = [](int n) { return rand() % n; };
-    const char *const inputs[] = {"a", " ", "*", "`", "#", "- ", "|", "\n", "**b**", "ü", "[", "> ", "```", "1. ", "<b>", "&", "\\", "_"};
+    const char *const inputs[] = {"a", " ", "*", "`", "#", "- ", "|", "\n", "**b**", "ü", "[", "> ", "```", "1. ", "<b>", "&", "\\", "_", "$", "$$", "$x$"};
     for (int i = 0; i < steps; i++) {
         if (pick(3) == 0 && !e.doc.text.empty()) { e.set_caret((uint32_t)pick((int)e.doc.text.size()), false); if (pick(3) == 0) e.set_caret((uint32_t)std::min<size_t>(e.doc.text.size(), e.focus + (size_t)pick(60)), true); }
         switch (pick(13)) {
-            case 0: case 1: case 2: case 3: e.type(inputs[pick(18)]); break;
+            case 0: case 1: case 2: case 3: e.type(inputs[pick((int)std::size(inputs))]); break;
             case 4: e.enter(); break;
             case 5: e.edit(erase_backward); break;
             case 6: e.edit(erase_forward); break;
@@ -378,6 +415,11 @@ void random_edits(const std::string &file, unsigned seed, int steps) {
             case 12: { const char *const addresses[] = {"", "https://x.org", "my file.md", "Note"}; const char *a = addresses[pick(4)]; e.edit([a](const EditContext &c) { return set_link(c, a); }); break; }
             case 10: { const bool o = pick(2); e.edit([o](const EditContext &c) { return indent_item(c, o); }); break; }
             default: if (pick(4) == 0) e.undo(); else e.edit(pick(2) ? insert_table : insert_line_break); break;
+        }
+        if (pick(4)) { // as the window does, except while selecting
+            const size_t caret = e.caret_source();
+            const bool changed = e.update_open_formula();
+            if (e.caret_source() != caret || (changed && e.update_open_formula())) { check(false, "showing a formula settles and keeps the caret, seed " + std::to_string(seed) + " step " + std::to_string(i)); return; }
         }
         for (const SourceSegment &m : e.doc.map) {
             if (m.source + m.source_length > e.source().size() || m.text + m.length > e.doc.text.size()) { check(false, "map out of range, seed " + std::to_string(seed)); return; }
@@ -404,7 +446,7 @@ int main(int argc, char **argv) {
     constexpr unsigned kSeedsPerRun = 50;
     const char *offset = getenv("FIRST_SEED"); // lets several processes share the work
     const unsigned first_seed = offset ? (unsigned)atoi(offset) : 1;
-    typing(); pictures(); wiki_links(); links(); paragraphs(); erasing(); styles(); rows(); tables(); plain_and_files();
+    typing(); pictures(); wiki_links(); links(); paragraphs(); erasing(); styles(); rows(); tables(); formulas(); plain_and_files();
     for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) for (const char *file : {"/pictures.md", "/links.md"}) random_edits(directory + file, seed, 80);
     for (int i = 2; i < argc; i++) for (unsigned seed = first_seed; seed < first_seed + kSeedsPerRun; seed++) random_edits(argv[i], seed, 80);
     printf("edit: %d of %d passed\n", checks - failures, checks);

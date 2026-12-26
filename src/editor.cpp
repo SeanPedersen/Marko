@@ -86,8 +86,8 @@ Editor::SaveResult Editor::save(bool overwrite, std::string &error) {
     return SaveResult::Saved;
 }
 
-void Editor::parse(size_t caret) {
-    doc = parse_document(path_, source_, {.editable = true, .caret = caret});
+void Editor::parse(size_t caret, size_t open_formula) {
+    doc = parse_document(path_, source_, {.editable = true, .caret = caret, .open_formula = open_formula});
     transient_ = caret != kNoCaret;
     revision++;
 }
@@ -110,7 +110,7 @@ void Editor::commit(Edited edited, bool typing) {
     }
     source_ = std::move(edited.source);
     caret_source_ = std::min(edited.caret, source_.size());
-    parse(caret_source_);
+    parse(caret_source_, doc.open_formula.end ? caret_source_ : kNoCaret);
     focus = text_from_source(doc, caret_source_);
     anchor = edited.anchor ? text_from_source(doc, *edited.anchor) : focus;
 }
@@ -124,7 +124,7 @@ void Editor::trim_history() {
 void Editor::replay(const Change &change, bool forward) {
     source_.replace(change.at, forward ? change.removed.size() : change.inserted.size(), forward ? change.inserted : change.removed);
     caret_source_ = forward ? change.caret_after : change.caret_before;
-    parse(caret_source_);
+    parse(caret_source_, doc.open_formula.end ? caret_source_ : kNoCaret);
     anchor = focus = text_from_source(doc, caret_source_);
 }
 
@@ -199,13 +199,36 @@ void Editor::set_caret(uint32_t text, bool extend) {
     const size_t source = source_before(doc, text).value_or(caret_source_);
     const size_t anchor_source = source_before(doc, anchor).value_or(source);
     if (transient_ && source != caret_source_) { // forget the blank line that only existed for the caret
-        parse(kNoCaret);
+        parse(kNoCaret, doc.open_formula.touches(source) ? source : kNoCaret);
         text = text_from_source(doc, source);
         anchor = text_from_source(doc, anchor_source);
     }
     focus = text;
     if (!extend) anchor = text;
     caret_source_ = source_before(doc, text).value_or(source);
+}
+
+bool Editor::update_open_formula() {
+    if (!editing_ || anchor != focus) return false;
+    const auto at_caret = [&](const Span &s) {
+        if (s.formula == kNoFormula) return false;
+        const auto begin = source_after(doc, s.begin), end = source_before(doc, s.end);
+        return begin && end && caret_source_ >= *begin && caret_source_ <= *end;
+    };
+    const bool left = doc.open_formula.end && !doc.open_formula.touches(caret_source_);
+    if (!left && (doc.formulas.empty() || std::ranges::none_of(doc.spans, at_caret))) return false;
+    parse(transient_ ? caret_source_ : kNoCaret, caret_source_);
+    focus = anchor = text_from_source(doc, caret_source_);
+    return true;
+}
+
+void Editor::enter_formula(uint32_t text) {
+    const auto begin = source_after(doc, text);
+    if (!editing_ || !begin) return;
+    caret_source_ = source_.find_first_not_of('$', *begin);
+    if (source_[caret_source_] == '\n') caret_source_ += 1 + parse_line_prefix(std::string_view(source_).substr(caret_source_ + 1)).container;
+    parse(kNoCaret, caret_source_);
+    focus = anchor = text_from_source(doc, caret_source_);
 }
 
 void Editor::set_caret_at_end() {

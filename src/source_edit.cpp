@@ -11,7 +11,7 @@
 namespace {
 
 constexpr std::string_view kStyleMarkers = "*_~`";
-constexpr std::string_view kFence = "```";
+constexpr std::string_view kFence = "```", kFormulaFence = "$$";
 
 Edited replace(std::string_view source, size_t begin, size_t end, std::string_view text) {
     return {::apply(source, {{begin, end, std::string(text)}}), begin + text.size()};
@@ -486,7 +486,24 @@ EditResult insert_text(const EditContext &c, std::string_view text) {
     return replace(c.source, at, at, inserted);
 }
 
+namespace {
+
+// Inside of "$$" a line break is just that; a paragraph would end the formula.
+EditResult break_formula_line(const EditContext &c) {
+    constexpr size_t kDelimiter = 2;
+    const OpenFormula &formula = c.doc.open_formula;
+    const Block *block = block_ptr(c.doc, c.caret);
+    const bool inside = formula.display && c.caret_source >= formula.begin + kDelimiter && c.caret_source + kDelimiter <= formula.end;
+    if (!inside || !block || block->kind != BlockKind::Paragraph) return {};
+    const std::string_view line = line_at(c.source, c.caret_source);
+    const LinePrefix p = parse_line_prefix(line);
+    return replace(c.source, c.caret_source, c.caret_source, "\n" + std::string(line.substr(0, p.container)) + std::string(p.task_end - p.container, ' '));
+}
+
+} // namespace
+
 EditResult insert_line_break(const EditContext &c) {
+    if (auto broken = c.selection.empty() ? break_formula_line(c) : EditResult{}) return broken;
     const Block *block = block_ptr(c.doc, c.caret);
     if (c.doc.plain || !block || !can_merge(*block) || block->kind == BlockKind::Heading) return insert_paragraph(c);
     const std::string_view line = line_at(c.source, c.caret_source);
@@ -508,6 +525,7 @@ EditResult insert_paragraph(const EditContext &c) {
     const Block *block = block_ptr(c.doc, c.caret);
     const bool in_block = block && c.caret >= block->text_begin && c.caret <= block->text_end;
     if (in_block && (block->kind == BlockKind::Table || block->html)) return replace(c.source, at, at, "<br>");
+    if (auto broken = break_formula_line(c)) return broken;
     const LinePrefix here = parse_line_prefix(line);
     if (in_block && block->kind == BlockKind::Code) {
         const size_t code_indent = std::min(line.find_first_not_of(" \t", here.container), at - start);
@@ -515,9 +533,10 @@ EditResult insert_paragraph(const EditContext &c) {
     }
     const std::string_view typed = line.substr(std::min(here.content, line.size()));
     const std::string container(line.substr(0, here.container));
-    if (at == end && typed.starts_with(kFence) && !typed.substr(kFence.size()).contains('`')) {
+    const bool opens_code = typed.starts_with(kFence) && !typed.substr(kFence.size()).contains('`'), opens_formula = typed == kFormulaFence && !c.doc.open_formula.touches(at);
+    if (at == end && (opens_code || opens_formula)) {
         const std::string inner = std::string(line.substr(0, here.container)) + std::string(here.task_end - here.container, ' ');
-        Edited e = replace(c.source, at, at, "\n" + inner + "\n" + inner + std::string(kFence));
+        Edited e = replace(c.source, at, at, "\n" + inner + "\n" + inner + std::string(opens_code ? kFence : kFormulaFence));
         e.caret = at + 1 + inner.size();
         return e;
     }
@@ -706,7 +725,7 @@ namespace {
 
 // The paragraph, heading or table cell that holds all of `range`.
 std::optional<TextRange> unit_of(const Document &doc, TextRange range) {
-    if (doc.plain || doc.blocks.empty()) return {};
+    if (doc.plain || doc.blocks.empty() || doc.open_formula.overlaps(range.begin, range.end)) return {};
     const size_t index = block_at(doc, range.begin);
     const Block &b = doc.blocks[index];
     if (index != block_at(doc, range.end)) return {};
@@ -780,7 +799,7 @@ EditResult toggle_style(const EditContext &c, Style style) {
     if (doc.plain || doc.blocks.empty()) return {};
     TextRange range = c.selection;
     if (range.empty()) range = word_at(doc, range.begin); // without a selection, the word at the caret
-    if (range.empty()) return {};
+    if (range.empty() || doc.open_formula.overlaps(range.begin, range.end)) return {};
     std::vector<TextRange> units;
     for (size_t i = block_at(doc, range.begin); i < doc.blocks.size() && doc.blocks[i].text_begin < range.end; i++) {
         const Block &b = doc.blocks[i];

@@ -5,9 +5,10 @@ A small, low-memory Markdown, text and YAML editor for Linux (Wayland), Windows 
 ![marko](marko.png)
 
 - **About 14 MB of RAM** on Linux with a typical document open, for reading and editing alike
-- One executable of 1.3 MB on Linux and 2.5 MB on Windows, with no GPU code, toolkit or bundled libraries
+- One executable of 1.7 MB on Linux and 2.5 MB on Windows, with no GPU code, toolkit or bundled libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
 - Tables, task lists, coloured code, PNG/JPEG/SVG images, outline, find and replace, five themes, live reload
+- LaTeX formulas between `$…$` and `$$…$$`, set like KaTeX does: click one to edit its source. Matrices, environments and chemistry are not supported yet; what is not known stays as typed
 - Kanban boards in plain Markdown files, compatible with the Obsidian Kanban plugin and Marko
 - Folder sidebar with search, tabs, and git status, commit (and push) and revert for single files
 
@@ -146,7 +147,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `pdf`, `deflate` | writing PDF files |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
-| `math`, `math_*` | LaTeX formulas: reading, placing by TeX's rules, brackets of any height, symbols and fonts |
+| `math`, `math_*` | LaTeX formulas (shown as written while the caret is in them): reading, placing by TeX's rules, brackets of any height, symbols and fonts |
 | `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
 | `file_store`, `paths`, `text` | atomic saving, paths on every system, encodings |
 | `canvas`, `font`, `picture_glyphs`, `images`, `theme` | pixels, glyph cache, emoji, pictures, colours |

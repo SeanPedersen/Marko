@@ -16,6 +16,7 @@ constexpr int64_t kAutosaveDelayMs = 1500;
 // ---- Caret ----
 
 void App::sync(bool follow_caret) {
+    if (drag_ == Drag::None && !(showing_board() && !board_.open)) text().update_open_formula(); // not while selecting, as it moves the text
     if (board_.open) sync_card(follow_caret);
     else sync_document(follow_caret);
 }
@@ -189,11 +190,7 @@ void App::command(Command command) {
     if (command == Command::Table) text().edit(insert_table);
     else if (command == Command::Rule) text().edit(insert_rule);
     else if (command <= Command::Code) {
-        const uint32_t anchor = text().anchor, focus = text().focus; // styling does not change the visible text
-        if (text().edit([&](const EditContext &c) { return toggle_style(c, kStyles[index]); })) {
-            text().set_caret(anchor, false);
-            if (focus != anchor) text().set_caret(focus, true);
-        }
+        edit_markup([&](const EditContext &c) { return toggle_style(c, kStyles[index]); });
     } else if (command <= Command::CodeBlock) text().edit([&](const EditContext &c) { return toggle_row_style(c, (RowStyle)(index - (size_t)Command::Heading1)); });
     else text().edit([&](const EditContext &c) { return edit_table(c, (TableEdit)(index - (size_t)Command::RowAbove)); });
     sync(true);
@@ -206,6 +203,6 @@ void App::paste() {
     if (pasted.empty()) return;
     dirty_ = true;
     goal_x_ = -1;
-    if (!edit_link([&](const EditContext &c) { return paste_link(c, pasted); })) text().edit([&](const EditContext &c) { return insert_text(c, pasted); });
+    if (!edit_markup([&](const EditContext &c) { return paste_link(c, pasted); })) text().edit([&](const EditContext &c) { return insert_text(c, pasted); });
     sync(true);
 }

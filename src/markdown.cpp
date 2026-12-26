@@ -90,8 +90,8 @@ int html_length(std::string_view tag, std::string_view name) { // 0 if missing o
 class Builder {
 public:
     // `marker` is the offset of kCaretMarker inside `source`, or npos.
-    Builder(Document &doc, const std::string &base_dir, std::string_view source, bool editable, size_t marker)
-        : doc_(doc), base_dir_(base_dir), source_(source), marker_(marker), editable_(editable) {}
+    Builder(Document &doc, const std::string &base_dir, std::string_view source, const ParseOptions &options, size_t marker)
+        : doc_(doc), base_dir_(base_dir), source_(source), marker_(marker), open_formula_(options.open_formula), editable_(options.editable) {}
 
     void front_matter(std::string_view yaml) {
         begin_block(BlockKind::Code);
@@ -378,10 +378,11 @@ private:
         last_source_ = at;
     }
 
+    size_t file_offset(size_t at) const { return marker_ != source_.npos && at > marker_ ? at - kCaretMarker.size() : at; }
+
     void add_segment(size_t length, size_t source, size_t source_length, bool stand_in = false) {
         if (!editable_) return;
-        const auto file_offset = (uint32_t)(marker_ != source_.npos && source > marker_ ? source - kCaretMarker.size() : source);
-        const SourceSegment next{(uint32_t)(text_size() - length), file_offset, (uint32_t)length, (uint32_t)source_length, stand_in};
+        const SourceSegment next{(uint32_t)(text_size() - length), (uint32_t)file_offset(source), (uint32_t)length, (uint32_t)source_length, stand_in};
         // Places for empty items and cells are inferred; real text proves a wrong guess.
         while (next.length && !doc_.map.empty() && !doc_.map.back().length && doc_.map.back().source > next.source) doc_.map.pop_back();
         if (!doc_.map.empty()) {
@@ -410,24 +411,40 @@ private:
         if (known) last_source_ = source + origin.size();
     }
 
+    // The formula just read, in `source_` and with its dollar signs. MD4C leaves out line breaks at the ends, and says nothing about an empty one.
+    std::string_view formula_source(size_t delimiter) const {
+        const std::string_view signs = std::string_view("$$").substr(0, delimiter);
+        const size_t begin = math_.empty() ? source_.find(signs, last_source_) : source_.rfind(signs, offset_of(math_) - 1);
+        const size_t end = begin == source_.npos ? begin : source_.find(signs, math_.empty() ? begin + delimiter : offset_of(math_) + math_.size());
+        return end == source_.npos ? std::string_view{} : source_.substr(begin, end + delimiter - begin);
+    }
+
     // A formula stands in the text as one character. What cannot be set stays as it was typed.
     void formula(size_t delimiter) { // the number of dollar signs on each side
-        if (math_.empty()) return append(delimiter == 1 ? "$$" : "$$$$", {});
-        const size_t begin = offset_of(math_) - delimiter;
-        const std::string_view whole = source_.substr(begin, math_.size() + 2 * delimiter);
-        std::string latex(math_);
+        const bool empty = math_.empty();
+        const std::string_view whole = formula_source(delimiter);
+        if (whole.empty()) return append(delimiter == 1 ? "$$" : "$$$$", {});
+        const size_t begin = offset_of(whole);
+        std::string latex(whole.substr(delimiter, whole.size() - 2 * delimiter));
         for (size_t at = latex.find("\n"); at != latex.npos; at = latex.find("\n", at + 1)) latex.erase(at + 1, parse_line_prefix(std::string_view(latex).substr(at + 1)).container); // quote marks
-        const bool display = delimiter == 2, spaced = !display && (math_.front() == ' ' || math_.back() == ' '); // "5 $ or 6 $" is about money
-        auto set = spaced || has_marker(begin, whole.size()) || doc_.formulas.size() >= kNoFormula ? std::nullopt : set_math(latex, display);
+        const bool display = delimiter == 2, spaced = !display && (latex.starts_with(' ') || latex.ends_with(' ')); // "5 $ or 6 $" is about money
+        const size_t file_begin = file_offset(begin), file_end = file_offset(begin + whole.size());
+        const bool marked = has_marker(begin, whole.size()), open = marked || (open_formula_ != kNoCaret && open_formula_ >= file_begin && open_formula_ <= file_end);
+        auto set = empty || spaced || open || doc_.formulas.size() >= kNoFormula ? std::nullopt : set_math(latex, display);
         if (!set) {
-            for (size_t at = 0; at <= whole.size();) {
+            if (!open_) begin_block(BlockKind::Paragraph);
+            const uint32_t text_begin = text_size();
+            for (size_t at = 0; at < whole.size();) {
                 const size_t end = std::min(whole.find('\n', at), whole.size());
                 append(whole.substr(at, end - at), whole.substr(at, end - at));
-                if (end < whole.size()) append("\n", whole.substr(end, 1));
-                at = end + 1;
+                if (end == whole.size()) break;
+                at = end + 1 + parse_line_prefix(whole.substr(end + 1)).container;
+                append("\n", whole.substr(end, at - end));
             }
+            if (open) doc_.open_formula = {.text_begin = text_begin, .text_end = text_size(), .begin = file_begin, .end = file_end, .display = display};
             return;
         }
+        set->source = whole;
         doc_.formulas.push_back(std::move(*set));
         if (!open_) begin_block(BlockKind::Paragraph);
         append_piece(kImageCharacter, begin, whole.size(), kNoImage, (uint16_t)(doc_.formulas.size() - 1));
@@ -574,6 +591,7 @@ private:
     uint16_t link_ = kNoLink;
     Task task_ = Task::None;
     bool open_ = false, item_pending_ = false, image_shown_ = false, wiki_target_shown_ = false, from_html_ = false;
+    size_t open_formula_; // see ParseOptions
     size_t image_end_ = 0; // of the Markdown of the image being read
     bool editable_;
 };
@@ -601,7 +619,7 @@ void parse_markdown(std::string_view original, const std::string &base_dir, cons
     if (marker != original.npos) marked = std::string(original.substr(0, marker)).append(kCaretMarker).append(original.substr(marker));
     std::string_view source = marked.empty() ? original : std::string_view(marked);
     out.text.reserve(source.size());
-    Builder b(out, base_dir, source, options.editable, marker);
+    Builder b(out, base_dir, source, options, marker);
     if (source.starts_with("---\n")) {
         if (const size_t end = source.find("\n---\n", 3); end != source.npos) {
             b.front_matter(source.substr(4, end > 4 ? end - 4 : 0));

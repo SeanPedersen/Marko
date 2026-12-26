@@ -9,9 +9,17 @@ namespace {
 
 constexpr size_t kMaxSearchBytes = 200;
 
-std::string without_pictures(std::string text) {
-    for (size_t at = text.find(kImageCharacter); at != text.npos; at = text.find(kImageCharacter, at)) text.erase(at, kImageCharacter.size());
-    return text;
+// Formulas are copied as they are written; pictures are left out.
+std::string copied_text(const Document &doc, TextRange range) {
+    std::string out;
+    uint32_t at = range.begin;
+    for (const Span &s : doc.spans) {
+        if (s.is_text() || s.begin < range.begin || s.end > range.end) continue;
+        out += doc.slice(at, s.begin);
+        if (s.formula != kNoFormula) out += doc.formulas[s.formula].source;
+        at = s.end;
+    }
+    return out.append(doc.slice(at, range.end));
 }
 
 std::string first_words(std::string_view text) { // of the first line that has any
@@ -27,8 +35,7 @@ std::string first_words(std::string_view text) { // of the first line that has a
 } // namespace
 
 std::string App::selected_text() {
-    const TextRange r = text().selection();
-    return without_pictures(std::string(text().doc.slice(r.begin, r.end)));
+    return copied_text(text().doc, text().selection());
 }
 
 void App::copy_selection() {
@@ -100,12 +107,12 @@ void App::start_link() {
 
 void App::apply_link(const std::string &address) {
     if (field_ == Field::Link) field_ = Field::None;
-    edit_link([&](const EditContext &c) { return set_link(c, address); });
+    edit_markup([&](const EditContext &c) { return set_link(c, address); });
     goal_x_ = -1;
     sync(true);
 }
 
-bool App::edit_link(const Editor::Operation &operation) {
+bool App::edit_markup(const Editor::Operation &operation) {
     const uint32_t anchor = text().anchor, focus = text().focus;
     const size_t length = text().doc.text.size();
     if (!text().edit(operation)) return false;

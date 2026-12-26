@@ -3,6 +3,7 @@
 #include "math_tables.h"
 
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -15,6 +16,7 @@ struct Formula {
     std::vector<MathBar> bars;
     float width = 0, height = 0, depth = 0; // height above and depth below the baseline
     bool display = false;                   // stands on a line of its own
+    std::string source;                     // as written, with its dollar signs; set by the Markdown parser
 };
 
 std::optional<Formula> set_math(std::string_view latex, bool display); // empty if it contains anything that is not supported
