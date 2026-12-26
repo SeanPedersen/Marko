@@ -1,3 +1,5 @@
+<img src="packaging/marko.svg" width="96" alt="marko icon">
+
 # marko
 
 A small, low-memory Markdown, text and YAML editor for Wayland, for single files and whole folders of notes.
@@ -24,11 +26,18 @@ marko is C++23 and is built with [ftlc](https://github.com/rysana-os/ftlc), whic
        ./marko README.md
 
 `build.sh` finds ftlc on your `PATH` or in `~/.ftlc/bin`; set `FTLC=/path/to/ftlc` to use another one. Extra arguments are passed on, for example `./build.sh -O0 -g`.
-To install, copy the executable: `cp marko ~/.local/bin/`.
 
 ftlc links static executables only and cannot use prebuilt libraries. That is why everything marko needs is in this repository as source.
 
 **Requirements:** x86-64 Linux, a Wayland compositor, and a common font family (Noto Sans, DejaVu or Liberation; Noto Sans CJK for Chinese, Japanese and Korean).
+
+## Install
+
+    ./install.sh               # builds, then installs to ~/.local with icon and menu entry
+    ./install.sh --uninstall
+
+For all users: `./build.sh && sudo PREFIX=/usr/local ./install.sh`.
+To open Markdown files with marko by default: `xdg-mime default marko.desktop text/markdown`
 
 ## Use
 

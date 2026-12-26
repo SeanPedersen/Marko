@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=marko
+GenericName=Markdown Editor
+Comment=Edit Markdown, text and YAML files
+Exec=marko %f
+Icon=marko
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=markdown;notes;text;yaml;editor;
+MimeType=text/markdown;text/plain;application/yaml;
+StartupWMClass=marko
+StartupNotify=false
