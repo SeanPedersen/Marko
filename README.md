@@ -82,7 +82,7 @@ marko asks before discarding changes, or when another program has changed the fi
 - **Formatting row:** the *Aa* button shows it. Its buttons are lit when the row at the caret is a heading, list item, task, quote or code block, and switch that on and off. With several rows selected they change all of them.
 - **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
-- **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
+- **Search:** Ctrl+Shift+F finds file names and text in the whole folder, except in hidden folders and `node_modules`.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit, commit and push, or revert the open file.
 - **Print:** the printer button or Ctrl+P opens the desktop's print dialog, which can also save a PDF. Paper always gets dark text on white. Without a print dialog (it needs `xdg-desktop-portal`), your PDF viewer opens instead, as it always does on Windows.
 - **Boards:** a file with `kanban-plugin: board` or `marko-kanban-plugin: board` in its front matter opens as a board; see below.
