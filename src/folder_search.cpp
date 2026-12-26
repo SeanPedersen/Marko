@@ -39,7 +39,7 @@ void FolderSearch::step(int budget_ms) {
 void FolderSearch::list(const std::string &directory) {
     std::error_code ec;
     for (fs::directory_iterator it(directory, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-        const std::string name = it->path().filename().string(), path = it->path().string();
+        const std::string name = it->path().filename().generic_string(), path = it->path().generic_string();
         std::error_code unreadable;
         if (name.starts_with('.') || name.contains('\n')) continue;
         if (it->is_directory(unreadable)) { if (!it->is_symlink(unreadable)) directories_.push_back(path); continue; } // links may form loops

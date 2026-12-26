@@ -4,7 +4,6 @@
 #include "editor.h"
 #include "file_ops.h"
 #include "file_tree.h"
-#include "file_watch.h"
 #include "folder_search.h"
 #include "font.h"
 #include "git.h"
@@ -12,13 +11,14 @@
 #include "images.h"
 #include "layout.h"
 #include "picker.h"
-#include "print_dialog.h"
-#include "process.h"
+#include "platform/file_watch.h"
+#include "platform/print_dialog.h"
+#include "platform/process.h"
+#include "platform/window.h"
 #include "session.h"
 #include "tabs.h"
 #include "text_field.h"
 #include "theme.h"
-#include "wayland.h"
 
 #include <array>
 #include <functional>
@@ -49,16 +49,14 @@ struct Hit { Action action = Action::None; uint32_t index = 0; Rect rect; std::s
 
 class App {
 public:
-    static constexpr float kTouchpadSpeed = 1.8f; // pixels scrolled per unit the compositor reports
-
     App(Fonts &fonts, Window *window) : fonts_(fonts), window_(window) {} // window is null when rendering off-screen
 
     bool start(const std::string &path, std::string &error); // a file, a folder, or empty for the last session
     void finish();                                           // before the program ends
     void resize(int width, int height, float scale);
     void handle(const Event &event);
-    std::array<pollfd, 3> poll_fds() const;
-    void on_ready(std::span<const pollfd> fds);
+    std::array<Waitable, 3> waitables() const;
+    void on_ready(std::span<const Waitable> ready);
     void tick(int64_t now); // scroll animation and timers
     int wait_ms(int64_t now) const; // until the next tick is needed; -1: no timer is running
     void draw(Canvas &canvas);
@@ -70,7 +68,7 @@ public:
 
 private:
     enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert, DeleteCard, DeleteColumn };
-    enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FolderRefresh, Search, GitStatus, Count };
+    enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FileReload, FolderRefresh, Search, GitStatus, Count };
     enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar, Card };
     static constexpr size_t kNone = SIZE_MAX;
     struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; std::string_view shortcut = {}; }; // separated: a line above it
@@ -172,7 +170,7 @@ private:
     void apply_moves();
     void check_deleted();
     std::string working_directory() const; // for new files
-    void reveal(const std::string &path) const;
+    void open_from_outside(const std::string &path); // chosen in the file manager
     void update_watch();
     void restore_session(bool show_sidebar);
     void remember_session();

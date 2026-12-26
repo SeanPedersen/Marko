@@ -1,6 +1,6 @@
 // Checks the parts of the interface that need no window: paths, tree, search, session, file operations and git.
 // Usage: model_test EMPTY_DIRECTORY (with XDG_DATA_HOME inside it)
-#include "../src/file_clipboard.h"
+#include "../src/platform/linux/file_clipboard.h"
 #include "../src/file_ops.h"
 #include "../src/file_tree.h"
 #include "../src/folder_search.h"
@@ -9,10 +9,11 @@
 #include "../src/images.h"
 #include "../src/paths.h"
 #include "../src/picker.h"
-#include "../src/process.h"
+#include "../src/platform/process.h"
 #include "../src/session.h"
 #include "../src/tabs.h"
 #include "../src/text_field.h"
+#include "../src/platform/linux/xdg.h"
 #include "../src/wiki_link.h"
 
 #include <cstdio>
@@ -20,7 +21,6 @@
 #include <fstream>
 #include <sstream>
 
-#include <poll.h>
 
 namespace fs = std::filesystem;
 
@@ -33,7 +33,7 @@ std::string get(const std::string &path) { std::ostringstream out; out << std::i
 
 int run(Process &process, const std::string &directory, const std::vector<std::string> &command) {
     if (!process.start(directory, command)) return -1;
-    while (!process.finished()) { pollfd p{process.fd(), POLLIN, 0}; poll(&p, 1, 5000); }
+    while (!process.finished()) { Waitable output{process.handle()}; wait_until_ready(output); }
     return process.exit_code();
 }
 

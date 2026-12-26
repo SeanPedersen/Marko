@@ -44,10 +44,10 @@ void FileTree::append_directory(const std::string &directory, uint32_t depth) {
     std::vector<Entry> entries;
     std::error_code ec;
     for (fs::directory_iterator it(directory, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-        const std::string name = it->path().filename().string();
+        const std::string name = it->path().filename().generic_string();
         if (name.starts_with('.') || name.contains('\n')) continue;
         std::error_code unreadable;
-        Entry entry{.row = {.path = it->path().string(), .depth = depth, .directory = it->is_directory(unreadable)}, .modified = {}};
+        Entry entry{.row = {.path = it->path().generic_string(), .depth = depth, .directory = it->is_directory(unreadable)}, .modified = {}};
         if (sort_by_time_) entry.modified = it->last_write_time(unreadable);
         entry.row.document = !entry.row.directory && is_document(name);
         entry.row.pinned = pinned_.contains(entry.row.path);

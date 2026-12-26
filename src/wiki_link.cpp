@@ -30,7 +30,7 @@ std::optional<std::string> find_linked_note(const std::string &root, std::string
         std::vector<std::string> found, below;
         std::error_code ec;
         for (fs::directory_iterator it(directories[i], fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-            const std::string path = it->path().string();
+            const std::string path = it->path().generic_string();
             std::error_code unreadable;
             if (file_name(path).starts_with('.')) continue;
             if (it->is_directory(unreadable)) { if (!it->is_symlink(unreadable)) below.push_back(path); } // links may form loops

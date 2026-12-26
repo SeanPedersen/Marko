@@ -9,6 +9,7 @@
 #include <vector>
 
 struct stbtt_fontinfo;
+struct FontFile;
 
 enum class Face : uint8_t { Sans, Bold, Italic, BoldItalic, Mono, MonoBold, Serif, SerifBold, SerifItalic, SerifBoldItalic, Count };
 enum class Typeface : uint8_t { Sans, Serif, Mono, Count }; // what a document is set in
@@ -45,7 +46,7 @@ private:
     struct Resolved { uint8_t file; uint16_t glyph; uint16_t advance; };
     static constexpr size_t kAscii = 128, kFaces = (size_t)Face::Count;
 
-    int open_file(const char *name); // index in files_, -1 if missing
+    int open_file(const FontFile &font, Face face); // index in files_, -1 if missing
     bool load_face(size_t face);
     Resolved resolve(Face face, char32_t cp);
     Resolved find(Face face, char32_t cp) const;

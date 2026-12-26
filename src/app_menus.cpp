@@ -1,8 +1,8 @@
 // Context menus and what only they can do: copying, moving and trashing files.
 #include "app.h"
-#include "file_clipboard.h"
 #include "file_ops.h"
 #include "paths.h"
+#include "platform/system.h"
 
 #include <algorithm>
 
@@ -46,7 +46,7 @@ void App::open_context_menu(const Hit &hit) {
 std::vector<App::MenuItem> App::tab_menu(size_t index) {
     const std::string path = tabs_.tabs[index].path;
     return {{"Rename", [this, index] { start_rename(index); }},
-            {"Show in file manager", [this, path] { reveal(path); }},
+            {"Show in file manager", [path] { show_in_file_manager(path); }},
             {"Copy path", [this, path] { if (window_) window_->copy_text(path); }},
             {.label = "Close", .run = [this, index] { close_tab(index); }, .separated = true},
             {.label = "Close others", .run = [this, index] { close_other_tabs(index, false); }, .enabled = tabs_.tabs.size() > 1},
@@ -64,7 +64,7 @@ std::vector<App::MenuItem> App::tree_menu(const TreeRow &row) {
 std::vector<App::MenuItem> App::file_items(const std::string &path) {
     const std::string directory(parent_path(path));
     return {{.label = "Open in new tab", .run = [this, path] { open_path(path, true); }, .enabled = is_document(path)},
-            {"Show in file manager", [this, path] { reveal(path); }},
+            {"Show in file manager", [path] { show_in_file_manager(path); }},
             {.label = "Cut", .run = [this, path] { copy_file(path, true); }, .separated = true},
             {"Copy", [this, path] { copy_file(path, false); }},
             {"Paste", [this, directory] { paste_files(directory); }},
@@ -75,7 +75,7 @@ std::vector<App::MenuItem> App::file_items(const std::string &path) {
 
 std::vector<App::MenuItem> App::folder_items(const std::string &path) {
     const bool root = path == tree_.root();
-    std::vector<MenuItem> items{{"New file here", [this, path] { start_new_file(path); }}, {"New board here", [this, path] { create_board(path); }}, {"Show in file manager", [this, path] { reveal(path); }}};
+    std::vector<MenuItem> items{{"New file here", [this, path] { start_new_file(path); }}, {"New board here", [this, path] { create_board(path); }}, {"Show in file manager", [path] { show_in_file_manager(path); }}};
     if (!root) {
         items.push_back({.label = "Cut", .run = [this, path] { copy_file(path, true); }, .separated = true});
         items.push_back({"Copy", [this, path] { copy_file(path, false); }});
@@ -98,13 +98,12 @@ void App::open_folder_menu(const Rect &below) {
 // ---- Files ----
 
 void App::copy_file(const std::string &path, bool cut) {
-    if (window_) window_->copy(format_copied_files({{path}, cut}));
+    if (window_) window_->copy_files({{path}, cut});
 }
 
 void App::paste_files(const std::string &directory) {
     if (!window_) return;
-    CopiedFiles files = parse_gnome_files(window_->clipboard(kGnomeFilesMime));
-    if (files.paths.empty()) files = parse_uri_list(window_->clipboard(kUriListMime), window_->clipboard(kKdeCutMime));
+    const CopiedFiles files = window_->clipboard_files();
     if (files.paths.empty()) return notify("There are no copied files");
     const bool moves_document = files.cut && std::ranges::any_of(files.paths, [&](const std::string &path) { return is_inside(editor_.path(), path); });
     if (moves_document && editor_.dirty() && !save(false, true)) return;

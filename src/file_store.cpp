@@ -1,5 +1,6 @@
-// Saving writes a temporary file next to the target and renames it, so a crash never leaves half a file.
+// See file_store.h.
 #include "file_store.h"
+#include "platform/files.h"
 
 #include <cerrno>
 #include <cstdint>
@@ -8,26 +9,11 @@
 #include <filesystem>
 #include <memory>
 
-#include <stdlib.h>
-#include <sys/stat.h>
-#include <unistd.h>
-
 namespace fs = std::filesystem;
 
 namespace {
 
 constexpr uintmax_t kMaxFileBytes = 64u << 20;
-constexpr mode_t kNewFileMode = 0644;
-
-bool write_all(int fd, std::string_view bytes) {
-    while (!bytes.empty()) {
-        const ssize_t n = write(fd, bytes.data(), bytes.size());
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) return false;
-        bytes.remove_prefix((size_t)n);
-    }
-    return true;
-}
 
 } // namespace
 
@@ -53,21 +39,9 @@ bool read_text_file(const std::string &path, TextFile &out, std::string &error) 
 bool write_text_file(const std::string &path, std::string_view text, const TextFormat &format, size_t &hash, std::string &error) {
     std::error_code ec;
     const fs::path resolved = fs::weakly_canonical(path, ec); // keep symbolic links intact
-    const std::string target = ec ? path : resolved.string();
+    const std::string target = ec ? path : resolved.generic_string();
     const std::string bytes = encode_text(text, format);
-    struct stat existing {};
-    const bool replaces = stat(target.c_str(), &existing) == 0;
-    std::string temporary = target + ".XXXXXX";
-    const int fd = mkstemp(temporary.data());
-    if (fd < 0) { error = std::string("cannot save: ") + strerror(errno); return false; }
-    bool ok = write_all(fd, bytes) && fchmod(fd, replaces ? existing.st_mode & 07777 : kNewFileMode) == 0 && fsync(fd) == 0;
-    ok = close(fd) == 0 && ok;
-    ok = ok && rename(temporary.c_str(), target.c_str()) == 0;
-    if (!ok) {
-        error = std::string("cannot save: ") + strerror(errno);
-        unlink(temporary.c_str());
-        return false;
-    }
+    if (const std::error_code failure = replace_file(target, bytes)) { error = "cannot save: " + failure.message(); return false; }
     hash = std::hash<std::string_view>{}(bytes);
     return true;
 }

@@ -1,4 +1,5 @@
 // What lies on top of everything else: notices, tooltips, questions and settings.
+#include "paths.h"
 #include "app.h"
 
 #include <algorithm>
@@ -21,11 +22,12 @@ void App::draw_notice(Canvas &canvas) {
 void App::draw_tooltip(Canvas &canvas) {
     const Hit *hit = hit_at(mouse_x_, mouse_y_);
     if (!hit || hit->tip.empty()) return;
-    const float size = px(kUiTextSize - 1), height = px(24), width = label_width(hit->tip, Face::Sans, size) + px(16);
+    const std::string tip = shortcut_label(hit->tip);
+    const float size = px(kUiTextSize - 1), height = px(24), width = label_width(tip, Face::Sans, size) + px(16);
     const float below = hit->rect.y + hit->rect.h + px(6), y = below + height > (float)height_ ? hit->rect.y - height - px(6) : below;
     const float x = std::clamp(hit->rect.x + (hit->rect.w - width) / 2, px(4), std::max(px(4), (float)width_ - width - px(4)));
     draw_popup(canvas, {std::round(x), std::round(y), std::ceil(width), height}, px(5));
-    draw_label_in(canvas, hit->tip, {std::round(x) + px(8), std::round(y), width, height}, Face::Sans, size, theme()[Role::Text]);
+    draw_label_in(canvas, tip, {std::round(x) + px(8), std::round(y), width, height}, Face::Sans, size, theme()[Role::Text]);
 }
 
 void App::draw_dialog(Canvas &canvas) {
@@ -45,7 +47,7 @@ void App::draw_dialog(Canvas &canvas) {
     canvas.fill({0, 0, (float)width_, (float)height_}, kDim);
     draw_popup(canvas, box, px(10));
     draw_label(canvas, question.title, box.x + px(20), box.y + px(34), width - px(40), Face::Bold, px(15), theme()[Role::Text]);
-    draw_label(canvas, question.body, box.x + px(20), box.y + px(64), width - px(40), Face::Sans, px(kUiTextSize), theme()[Role::Secondary]);
+    draw_label(canvas, shortcut_label(question.body), box.x + px(20), box.y + px(64), width - px(40), Face::Sans, px(kUiTextSize), theme()[Role::Secondary]);
     float x = box.x + px(16);
     for (uint32_t i = 0; i < 3 && !question.buttons[i].empty(); i++) x = text_button(canvas, question.buttons[i], x, box.y + height - px(46), px(30), {.action = Action::DialogButton, .index = i}, i == 0) + px(8);
 }
@@ -100,7 +102,7 @@ void App::draw_picker(Canvas &canvas) {
     canvas.fill_round({input.x - 1, input.y - 1, input.w + 2, input.h + 2}, px(7), theme()[Role::Accent]);
     canvas.fill_round(input, px(6), theme()[Role::Surface]);
     draw_field(canvas, Field::Picker, {input.x + px(10), input.y, input.w - px(20), input.h}, "Type a name, or a path starting with / or ~");
-    icon_button(canvas, {input.x, box.y + px(83), px(26), px(26)}, {.icon = Icon::ArrowUp, .action = Action::PickerUp, .tip = "Up  Backspace", .enabled = picker_.directory() != "/"});
+    icon_button(canvas, {input.x, box.y + px(83), px(26), px(26)}, {.icon = Icon::ArrowUp, .action = Action::PickerUp, .tip = "Up  Backspace", .enabled = !is_root(picker_.directory())});
     draw_label_in(canvas, picker_.directory(), {input.x + px(32), box.y + px(83), input.w - px(32), px(26)}, Face::Mono, size - px(1), theme()[Role::Secondary]);
 
     const Rect list{box.x + px(8), box.y + px(114), width - px(16), list_height};
@@ -130,7 +132,7 @@ void App::draw_menu(Canvas &canvas) {
     const float formats = menu_formats_ ? px(34) + gap : 0;
     float width = px(menu_formats_ ? 210 : 150), height = 2 * padding + formats;
     for (const MenuItem &item : menu_) {
-        width = std::max(width, std::min(px(320), label_width(item.label, Face::Sans, size) + px(34) + (item.shortcut.empty() ? 0 : label_width(item.shortcut, Face::Sans, size) + px(24))));
+        width = std::max(width, std::min(px(320), label_width(item.label, Face::Sans, size) + px(34) + (item.shortcut.empty() ? 0 : label_width(shortcut_label(item.shortcut), Face::Sans, size) + px(24))));
         height += row + (item.separated ? gap : 0);
     }
     const Rect box{std::round(std::clamp(menu_x_, px(4), std::max(px(4), (float)width_ - width - px(4)))), std::round(std::clamp(menu_y_, px(4), std::max(px(4), (float)height_ - height - px(4)))), std::ceil(width), height};
@@ -152,8 +154,8 @@ void App::draw_menu(Canvas &canvas) {
         if (item.enabled && hovered(r)) canvas.fill_round(r, px(5), theme()[Role::Hover]);
         const Color color = theme()[item.danger ? Role::Danger : Role::Text];
         draw_label_in(canvas, item.label, {r.x + px(10), r.y, r.w - px(12), r.h}, Face::Sans, size, item.enabled ? color : with_alpha(color, 0.4f));
-        if (const float w = item.shortcut.empty() ? 0 : label_width(item.shortcut, Face::Sans, size); w > 0)
-            draw_label_in(canvas, item.shortcut, {r.x + r.w - w - px(10), r.y, w + 1, r.h}, Face::Sans, size, with_alpha(theme()[Role::Muted], item.enabled ? 1 : 0.4f));
+        if (const float w = item.shortcut.empty() ? 0 : label_width(shortcut_label(item.shortcut), Face::Sans, size); w > 0)
+            draw_label_in(canvas, shortcut_label(item.shortcut), {r.x + r.w - w - px(10), r.y, w + 1, r.h}, Face::Sans, size, with_alpha(theme()[Role::Muted], item.enabled ? 1 : 0.4f));
         if (item.enabled) hits_.push_back({Action::MenuItem, i, r, {}});
         y += row;
     }

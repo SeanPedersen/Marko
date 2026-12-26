@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 FTLC=${FTLC:-$(command -v ftlc || echo "$HOME/.ftlc/bin/ftlc")}
 out=build/tests; mkdir -p "$out"
 ./build.sh || exit 1
-{ "$FTLC" tests/keymap_test.cpp src/keymap.cpp -o "$out/keymap_test" && "$out/keymap_test" <tests/keymap_numeric.txt; echo "exit $?"; } >"$out/keymap.log" 2>&1 &
+{ "$FTLC" tests/keymap_test.cpp src/platform/linux/keymap.cpp -o "$out/keymap_test" && "$out/keymap_test" <tests/keymap_numeric.txt; echo "exit $?"; } >"$out/keymap.log" 2>&1 &
 { tests/model_test.sh "$out/model"; echo "exit $?"; } >"$out/model.log" 2>&1 &
 { tests/edit_test.sh "$out/edit" README.md; echo "exit $?"; } >"$out/edit.log" 2>&1 &
 { tests/window_test.sh "$out/reader"; echo "exit $?"; } >"$out/reader.log" 2>&1 &

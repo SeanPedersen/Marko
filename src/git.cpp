@@ -6,7 +6,18 @@
 
 namespace {
 
-constexpr const char *kEnvironment = "export GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0; "; // never wait for input nobody can give
+constexpr const char *kEnvironment = "export GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 MSYS_NO_PATHCONV=1; "; // never wait for input nobody can give, nor take a message for a path
+
+// Windows has no shell of this kind, but git brings its own and runs aliases in it, from the top of the repository.
+std::vector<std::string> git_script(const std::string &script, const std::vector<std::string> &arguments) {
+#ifdef _WIN32
+    std::vector<std::string> command{"git", "-c", "alias.marko=!f() { cd \"./$GIT_PREFIX\" && " + std::string(kEnvironment) + script + "; }; f", "marko"};
+#else
+    std::vector<std::string> command{"sh", "-c", kEnvironment + script, "sh"};
+#endif
+    command.insert(command.end(), arguments.begin(), arguments.end());
+    return command;
+}
 
 GitState state_of(char index, char worktree) {
     if (index == '?') return GitState::Untracked;
@@ -22,15 +33,15 @@ GitState state_of(char index, char worktree) {
 char git_letter(GitState state) { return " RDUAMC"[(size_t)state]; }
 
 std::vector<std::string> git_status_command() {
-    return {"sh", "-c", std::string(kEnvironment) + "git rev-parse --show-toplevel 2>/dev/null && exec git status --porcelain=v1 -z --untracked-files=all -- . 2>/dev/null"};
+    return git_script("git rev-parse --show-toplevel 2>/dev/null && exec git status --porcelain=v1 -z --untracked-files=all -- . 2>/dev/null", {});
 }
 
 std::vector<std::string> git_commit_command(const std::string &path, const std::string &message) {
-    return {"sh", "-c", std::string(kEnvironment) + "git --literal-pathspecs add -- \"$1\" && exec git --literal-pathspecs commit --quiet -m \"$2\" -- \"$1\"", "sh", path, message};
+    return git_script("git --literal-pathspecs add -- \"$1\" && exec git --literal-pathspecs commit --quiet -m \"$2\" -- \"$1\"", {path, message});
 }
 
 std::vector<std::string> git_revert_command(const std::string &path) {
-    return {"sh", "-c", std::string(kEnvironment) + "exec git --literal-pathspecs checkout --quiet HEAD -- \"$1\"", "sh", path};
+    return git_script("exec git --literal-pathspecs checkout --quiet HEAD -- \"$1\"", {path});
 }
 
 GitStatus parse_git_status(std::string_view output) {

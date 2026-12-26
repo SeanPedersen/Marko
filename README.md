@@ -1,19 +1,23 @@
 # <img src="packaging/marko.svg" width="40" alt=""> marko
 
-A small, low-memory Markdown, text and YAML editor for Wayland, for single files and whole folders of notes.
+A small, low-memory Markdown, text and YAML editor for Linux (Wayland), Windows and macOS, for single files and whole folders of notes.
 
-- **About 14 MB of RAM** with a typical document open, for reading and editing alike
-- One static executable of about 1.3 MB, with no GPU, toolkit or shared libraries
+- **About 14 MB of RAM** on Linux with a typical document open, for reading and editing alike
+- One executable of 1.3 MB on Linux and 2.5 MB on Windows, with no GPU code, toolkit or bundled libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
 - Tables, task lists, coloured code, PNG/JPEG/SVG images, outline, find and replace, five themes, live reload
 - Kanban boards in plain Markdown files, compatible with the Obsidian Kanban plugin and Marko
 - Folder sidebar with search, tabs, and git status, commit and revert for single files
 
-marko speaks the Wayland protocol directly, draws on the CPU into shared memory, and memory-maps the fonts already on your system.
+marko talks to each system directly: the Wayland protocol on Linux, Win32 on Windows, AppKit on macOS. It draws on the CPU and memory-maps the fonts already on your system.
+
+**State of the ports:** Linux is what marko is developed on. The Windows version has been tested under Wine, not yet on Windows itself. The macOS version has been compiled but **never run**.
 
 ## Build
 
-marko is C++23 and is built with [ftlc](https://github.com/rysana-os/ftlc), which compiles the whole project in about a second.
+### Linux
+
+marko is C++23 and on Linux is built with [ftlc](https://github.com/rysana-os/ftlc), which compiles the whole project in about a second.
 
 1. Install ftlc (it goes to `~/.ftlc`):
 
@@ -32,7 +36,26 @@ ftlc links static executables only and cannot use prebuilt libraries. That is wh
 
 **Requirements:** x86-64 Linux, a Wayland compositor, and a common font family (Noto Sans, DejaVu or Liberation; Noto Sans CJK for Chinese, Japanese and Korean).
 
-## Install
+### Windows
+
+Windows 10 (1903) or later. Install a MinGW-w64 GCC 14 or later, open a new PowerShell, and build:
+
+    winget install BrechtSanders.WinLibs.POSIX.UCRT
+    powershell -ExecutionPolicy Bypass -File build-windows.ps1
+
+This makes `marko.exe`, which needs no other files. `-Install` after the script's name also copies it to your programs and adds it to the start menu.
+
+`./build-windows.sh` does the same in an MSYS2 UCRT64 shell, or on Linux with a MinGW-w64 cross-compiler (Fedora: `ucrt64-gcc-c++`). `CROSS=x86_64-w64-mingw32-` picks another compiler prefix.
+
+### macOS
+
+macOS 13 or later, with Apple's command line tools 16 or later (`xcode-select --install`):
+
+    ./build-macos.sh --install      # makes build/marko.app and copies it to /Applications
+
+`UNIVERSAL=1` builds for Intel and Apple silicon. The app is only signed for your own Mac unless `SIGN` names a Developer ID.
+
+## Install on Linux
 
     ./install.sh               # builds, then installs to ~/.local with icon and menu entry
     ./install.sh --uninstall
@@ -46,7 +69,7 @@ To open Markdown files with marko by default: `xdg-mime default marko.desktop te
     marko FOLDER    # show a folder in the sidebar
     marko FILE      # one file, with its folder in the sidebar; a name that does not exist yet starts an empty document
 
-Tabs, folder, scroll positions and settings are kept in `~/.local/state/marko/session`. A window opened for a single file leaves the saved tabs alone.
+Tabs, folder, scroll positions and settings are kept in `~/.local/state/marko/session` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`). A window opened for a single file leaves the saved tabs alone.
 
 Files open ready to edit; there is no separate reading mode. Changes are **saved automatically** 1.5 seconds after the last one and when the window loses focus.
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
@@ -58,8 +81,10 @@ marko asks before discarding changes, or when another program has changed the fi
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.
-- **Print:** the printer button or Ctrl+P opens the desktop's print dialog, which can also save a PDF. Paper always gets dark text on white. Without a print dialog (it needs `xdg-desktop-portal`), your PDF viewer opens instead.
+- **Print:** the printer button or Ctrl+P opens the desktop's print dialog, which can also save a PDF. Paper always gets dark text on white. Without a print dialog (it needs `xdg-desktop-portal`), your PDF viewer opens instead, as it always does on Windows.
 - **Boards:** a file with `kanban-plugin: board` or `marko-kanban-plugin: board` in its front matter opens as a board; see below.
+
+On a Mac, use Command for Ctrl. Different there: Command+Option+F replaces, Command+[ and ] go back and forward, Control+Tab is the next tab, Control+Option+arrows change tables, and Command or Option with the arrow keys move by lines or words as usual.
 
 | Key | Action |
 |---|---|
@@ -97,7 +122,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 ## Limits
 
 - No input methods (Chinese, Japanese or Korean typing), colour emoji, text inside SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
-- Wayland only
+- On Linux, Wayland only
 - Git needs the `git` command; pull and push are left to it
 - Files that are not UTF-8 or UTF-16, or that mix line endings, open read-only, because saving could damage them
 
@@ -112,15 +137,17 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `app_board`, `view_board`, `board_view` | the board in the window |
 | `tabs`, `text_field`, `picker` | open files, one-line input, choosing files and folders |
 | `file_tree`, `folder_search`, `file_ops` | the sidebar's rows, searching a folder, creating, moving and trashing files |
-| `session`, `git`, `process` | what is remembered, reading git's output, running external programs |
-| `app_print`, `print_layout`, `print_dialog` | splitting a document into pages, handing it to the desktop's print dialog over D-Bus |
+| `session`, `git` | what is remembered, reading git's output |
+| `app_print`, `print_layout` | splitting a document into pages and printing them |
 | `pdf`, `deflate` | writing PDF files |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
 | `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
-| `file_store`, `file_watch`, `text` | atomic saving, live reload, encodings |
+| `file_store`, `paths`, `text` | atomic saving, paths on every system, encodings |
 | `canvas`, `font`, `images`, `theme` | pixels, glyph cache, pictures, colours |
-| `wayland`, `keymap`, `file_clipboard` | window, input and clipboard over the raw protocol |
+| `keys` | the keys marko knows, and what they are called |
+| `platform/*.h` | everything that differs between systems: window, files, watching, programs, print dialog, fonts |
+| `platform/linux`, `windows`, `macos` | one implementation for each system; `platform/posix` is shared by Linux and macOS |
 
 **How editing works:** the file's text is the only model. The parser records which source bytes every rendered character came from (`Document::map`).
 `source_edit` turns an action into a small change of those bytes, and the result is parsed again.
@@ -131,6 +158,8 @@ Only when a card gets details is the file converted to Marko's format, which has
 
 This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), both board formats, printing, and real windows in a private, headless `labwc` session.
 The window tests need `labwc`, `xkbcli`, `wl-clipboard`, `git` and `python3`, and never touch your own session or trash.
+
+The Windows version is tested on Linux with Wine, after `./build-windows.sh` and with `WINEPREFIX` set: `tests/windows_test.sh` checks files, programs and paths, `tests/windows_window_test.sh` the window, on a private X display (it needs `Xvfb`, `openbox`, `xdotool`, `xclip` and ImageMagick).
 
 To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 README.md`
 

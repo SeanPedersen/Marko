@@ -1,6 +1,6 @@
 // See file_clipboard.h.
 #include "file_clipboard.h"
-#include "paths.h"
+#include "../../paths.h"
 
 #include <algorithm>
 

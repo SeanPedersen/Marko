@@ -3,20 +3,50 @@
 #include "text.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <filesystem>
 
 namespace fs = std::filesystem;
 
+namespace {
+
+#ifdef _WIN32
+constexpr bool kWindowsPaths = true;
+#else
+constexpr bool kWindowsPaths = false;
+#endif
+
+bool is_separator(char c) { return c == '/' || (kWindowsPaths && c == '\\'); }
+
+// Length of "/", "C:/" or "//server/share"; 0 for relative paths.
+size_t root_length(std::string_view path) {
+    if (kWindowsPaths && is_network_path(path)) {
+        const size_t server_end = path.find('/', 2);
+        return server_end == path.npos ? path.size() : std::min(path.find('/', server_end + 1), path.size());
+    }
+    if (kWindowsPaths && path.size() >= 3 && path[1] == ':' && is_separator(path[2])) return 3;
+    return path.starts_with('/') ? 1 : 0;
+}
+
+} // namespace
+
 std::string_view file_name(std::string_view path) {
     const size_t slash = path.rfind('/');
-    return slash == path.npos || path.size() == 1 ? path : path.substr(slash + 1);
+    return slash == path.npos || path.size() == root_length(path) ? path : path.substr(slash + 1);
 }
 
 std::string_view parent_path(std::string_view path) {
     const size_t slash = path.rfind('/');
     if (slash == path.npos) return {};
-    return path.substr(0, std::max<size_t>(slash, 1));
+    return path.substr(0, std::max(slash, root_length(path)));
+}
+
+bool is_absolute(std::string_view path) { return root_length(path) > 0; }
+bool is_root(std::string_view path) { return is_absolute(path) && root_length(path) == path.size(); }
+bool is_network_path(std::string_view path) { return kWindowsPaths && path.size() > 2 && is_separator(path[0]) && is_separator(path[1]); }
+
+bool is_valid_file_name(std::string_view name) {
+    if (name.empty() || name == "." || name == "..") return false;
+    return name.find_first_of(kWindowsPaths ? "/\\:*?\"<>|" : "/") == name.npos; // a colon would write to a hidden stream of the file
 }
 
 std::string join_path(std::string_view directory, std::string_view name) {
@@ -41,9 +71,10 @@ std::optional<std::string> moved_path(std::string_view path, std::string_view fr
 }
 
 std::string shortened_path(std::string_view path) {
-    std::string out;
     const std::string_view directory = path.substr(0, path.size() - file_name(path).size());
-    for (size_t at = 0; at < directory.size();) {
+    const size_t root = kWindowsPaths ? root_length(directory) : 0;
+    std::string out(directory.substr(0, root));
+    for (size_t at = root; at < directory.size();) {
         const size_t end = std::min(directory.find('/', at), directory.size());
         const bool last = end + 1 >= directory.size();
         const std::string_view part = directory.substr(at, end - at);
@@ -65,20 +96,10 @@ std::string normal_path(const std::string &path) {
     const fs::path whole = absolute.has_filename() ? absolute : absolute.parent_path(); // drops a trailing slash
     if (fs::is_directory(whole, ec)) {
         const fs::path real = fs::canonical(whole, ec);
-        return ec ? whole.string() : real.string();
+        return ec ? whole.generic_string() : real.generic_string();
     }
     const fs::path directory = fs::weakly_canonical(whole.parent_path(), ec);
-    return ec ? whole.string() : (directory / whole.filename()).string();
-}
-
-std::string home_directory() {
-    const char *home = getenv("HOME");
-    return home && *home ? home : "/";
-}
-
-std::string xdg_directory(const char *variable, std::string_view fallback_below_home) {
-    const char *value = getenv(variable);
-    return value && *value == '/' ? value : join_path(home_directory(), fallback_below_home);
+    return ec ? whole.generic_string() : (directory / whole.filename()).generic_string();
 }
 
 std::string percent_encoded(std::string_view path) {

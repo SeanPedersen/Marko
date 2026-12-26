@@ -1,6 +1,8 @@
 // Printing the open document: made into a PDF, which the desktop's print dialog takes.
 #include "app.h"
 #include "file_store.h"
+#include "paths.h"
+#include "platform/system.h"
 #include "print_layout.h"
 #include "text.h"
 
@@ -26,13 +28,13 @@ void App::update_print() {
 
 // Desktops without a print dialog for all programs still have a PDF viewer that can print.
 void App::show_pdf() {
-    const std::string directory = xdg_directory("XDG_STATE_HOME", ".local/state") + "/marko", path = directory + "/print.pdf";
+    const std::string directory = state_directory(), path = join_path(directory, "print.pdf");
     std::error_code ignored;
     std::filesystem::create_directories(directory, ignored);
     size_t hash = 0;
     std::string error;
     const std::string pdf = print_dialog_.take_pdf();
     if (pdf.empty() || !write_text_file(path, pdf, {}, hash, error)) return notify("Printing did not work");
-    run_detached({"xdg-open", path});
-    notify("There is no print dialog; print from the PDF viewer");
+    open_externally(path);
+    notify("Opened as a PDF; print it from there");
 }

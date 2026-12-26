@@ -1,6 +1,6 @@
 // A single line of editable text, such as the find bar or a file name.
 #pragma once
-#include "keymap.h"
+#include "keys.h"
 
 #include <cstddef>
 #include <string>

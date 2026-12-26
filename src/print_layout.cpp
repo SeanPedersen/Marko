@@ -1,5 +1,6 @@
 // See print_layout.h.
 #include "print_layout.h"
+#include "platform/system.h"
 #include "layout.h"
 #include "pdf.h"
 #include "text.h"
@@ -138,13 +139,7 @@ private:
 
 Paper usual_paper() {
     constexpr Paper kA4{595.28f, 841.89f}, kLetter{612, 792};
-    const char *locale = nullptr;
-    for (const char *name : {"LC_ALL", "LC_PAPER", "LANG"}) if (!locale || !*locale) locale = getenv(name);
-    const std::string_view text = locale ? locale : "";
-    const size_t country = text.find('_');
-    if (country == text.npos) return kA4;
-    for (const std::string_view code : {"US", "CA", "MX", "PH", "CL", "CO", "VE", "CR", "GT", "PR"}) if (text.substr(country + 1, 2) == code) return kLetter;
-    return kA4;
+    return uses_letter_paper() ? kLetter : kA4;
 }
 
 std::string document_as_pdf(const Document &doc, Fonts &fonts, Typeface typeface, std::string_view title, Paper paper) {

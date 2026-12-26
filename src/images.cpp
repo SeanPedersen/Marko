@@ -2,14 +2,15 @@
 #include "images.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
@@ -72,15 +73,24 @@ std::string_view svg_attribute(std::string_view tag, std::string_view name) {
     return {};
 }
 
+// The number `text` starts with, and what follows it. Apple's C++ library cannot read fractions with from_chars.
+std::optional<std::pair<float, std::string_view>> leading_number(std::string_view text) {
+    constexpr size_t kMaxDigits = 40;
+    if (text.empty() || !std::string_view("0123456789.-").contains(text[0])) return {};
+    const std::string digits(text.substr(0, kMaxDigits)); // ends with a zero, unlike `text`
+    char *end = nullptr;
+    const float value = strtof(digits.c_str(), &end);
+    if (end == digits.c_str() || !std::isfinite(value)) return {};
+    return std::pair{value, text.substr((size_t)(end - digits.c_str()))};
+}
+
 // 0 for relative lengths such as "100%", which mean nothing outside of a page.
 float svg_length(std::string_view text) {
     struct Unit { std::string_view name; float pixels; };
     constexpr Unit kUnits[] = {{"", 1}, {"px", 1}, {"pt", kSvgDpi / 72}, {"pc", kSvgDpi / 6}, {"in", kSvgDpi}, {"cm", kSvgDpi / 2.54f}, {"mm", kSvgDpi / 25.4f}};
-    float value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{}) return 0;
-    const std::string_view unit(end, (size_t)(text.data() + text.size() - end));
-    for (const Unit &u : kUnits) if (unit == u.name) return value * u.pixels;
+    const auto number = leading_number(text);
+    if (!number) return 0;
+    for (const Unit &u : kUnits) if (number->second == u.name) return number->first * u.pixels;
     return 0;
 }
 

@@ -35,9 +35,9 @@ std::string Document::block_text(const Block &block) const {
 
 Document parse_document(const std::string &path, std::string source, const ParseOptions &options) {
     Document out;
-    std::string extension = fs::path(path).extension().string();
+    std::string extension = fs::path(path).extension().generic_string();
     std::ranges::transform(extension, extension.begin(), [](unsigned char c) { return (char)tolower(c); });
-    if (extension == ".md" || extension == ".markdown" || extension == ".mdown") parse_markdown(source, fs::path(path).parent_path().string(), options, out);
+    if (extension == ".md" || extension == ".markdown" || extension == ".mdown") parse_markdown(source, fs::path(path).parent_path().generic_string(), options, out);
     else if (extension.empty() || extension == ".txt" || extension == ".log") parse_source_lines(std::move(source), "", true, options.editable, out);
     else parse_source_lines(std::move(source), std::string_view(extension).substr(1), false, options.editable, out);
     out.text.shrink_to_fit();

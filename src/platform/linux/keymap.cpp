@@ -89,7 +89,7 @@ private:
 
 } // namespace
 
-Modifiers Modifiers::from_mask(uint32_t mask) {
+Modifiers modifiers_from_mask(uint32_t mask) {
     return {.shift = (mask & 1) != 0, .ctrl = (mask & 4) != 0, .alt = (mask & 8) != 0, .super = (mask & 64) != 0, .caps = (mask & 2) != 0, .level3 = (mask & 128) != 0};
 }
 

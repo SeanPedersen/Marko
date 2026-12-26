@@ -1,8 +1,8 @@
 // A single Wayland toplevel window, spoken directly over the socket (no libwayland).
 #pragma once
-#include "canvas.h"
 #include "file_clipboard.h"
 #include "keymap.h"
+#include "../window.h"
 
 #include <array>
 #include <deque>
@@ -11,57 +11,35 @@
 #include <string_view>
 #include <vector>
 
-#include <poll.h>
-
-enum class Cursor : uint32_t {
-    Default = 1, Pointer = 4, Text = 9, ResizeE = 18, ResizeN = 19, ResizeNE = 20, ResizeNW = 21, ResizeS = 22, ResizeSE = 23, ResizeSW = 24, ResizeW = 25, ResizeColumn = 30,
-};
-
-enum ResizeEdge : uint32_t { kEdgeNone = 0, kEdgeTop = 1, kEdgeBottom = 2, kEdgeLeft = 4, kEdgeRight = 8 };
-
-struct Event {
-    enum class Kind : uint8_t { Resize, Close, Key, PointerMove, PointerLeave, PointerDown, PointerUp, Scroll, FocusGained, FocusLost } kind;
-    float x = 0, y = 0;       // pointer position in physical pixels
-    float delta = 0;          // Scroll: logical pixels, positive = down
-    bool smooth_device = false; // Scroll: touchpad rather than wheel
-    bool horizontal = false;    // Scroll: sideways, positive = right
-    uint32_t button = 0;      // evdev button code
-    uint32_t time_ms = 0;
-    char32_t key = 0;
-    Modifiers mods;
-};
-
-class Window {
+class WaylandWindow final : public Window {
 public:
-    Window() = default;
-    Window(const Window &) = delete;
-    ~Window();
+    ~WaylandWindow() override;
 
-    bool open(const std::string &title, int logical_w, int logical_h, std::string &error);
-    // Waits for the socket or one of `others` (negative ones are ignored) and queues events. False when the connection is lost.
-    bool wait(int timeout_ms, std::span<pollfd> others);
-    bool next_event(Event &out);
+    bool open(const std::string &title, int logical_w, int logical_h, std::string &error) override;
+    bool wait(int timeout_ms, std::span<Waitable> others) override;
+    bool next_event(Event &out) override;
 
-    bool can_draw() const { return configured_ && !frame_pending_; }
-    bool begin_frame(Canvas &canvas); // false when the compositor still holds every buffer
-    void end_frame();
+    bool can_draw() const override { return configured_ && !frame_pending_; }
+    bool begin_frame(Canvas &canvas) override; // false when the compositor still holds every buffer
+    void end_frame() override;
 
-    int width() const { return pixels(logical_w_); }
-    int height() const { return pixels(logical_h_); }
-    float scale() const { return scale120_ / 120.0f; }
-    bool maximized() const { return maximized_; }
+    int width() const override { return pixels(logical_w_); }
+    int height() const override { return pixels(logical_h_); }
+    float scale() const override { return scale120_ / 120.0f; }
+    bool maximized() const override { return maximized_; }
 
-    void set_title(const std::string &title);
-    void set_cursor(Cursor cursor);
-    void start_move();
-    void start_resize(uint32_t edges);
-    void toggle_maximized();
-    void minimize();
-    void copy_text(std::string text);
-    void copy(std::vector<ClipboardItem> items); // the same content in several formats
-    std::string clipboard_text();
-    bool has_clipboard_text() const;
-    std::string clipboard(std::string_view mime); // empty if it is not offered
+    void set_title(const std::string &title) override;
+    void set_cursor(Cursor cursor) override;
+    void start_move() override;
+    void start_resize(uint32_t edges) override;
+    void toggle_maximized() override;
+    void minimize() override;
+
+    void copy_text(std::string text) override;
+    void copy_files(const CopiedFiles &files) override;
+    std::string clipboard_text() override;
+    bool has_clipboard_text() const override;
+    CopiedFiles clipboard_files() override;
 
 private:
     struct Buffer { uint32_t id = 0; uint32_t *data = nullptr; int w = 0, h = 0; bool busy = false; };
@@ -87,6 +65,8 @@ private:
     void set_scale(int scale120);
     void push_resize();
     void write_selection(int fd, std::string_view content);
+    void copy(std::vector<ClipboardItem> items); // the same content in several formats
+    std::string clipboard(std::string_view mime); // empty if it is not offered
     std::vector<std::string> clipboard_types() const;
     void on_data_device(uint32_t opcode, Reader &args);
     bool create_buffer(Buffer &buffer, int w, int h);

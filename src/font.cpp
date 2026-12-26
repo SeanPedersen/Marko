@@ -1,5 +1,8 @@
 // Font files are memory-mapped, so only the pages actually used occupy RAM.
 #include "font.h"
+#include "platform/font_files.h"
+#include "platform/mapped_file.h"
+#include "text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,42 +12,48 @@
 #include <span>
 #include <utility>
 
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <unistd.h>
-
 #define STBTT_STATIC
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "../third_party/stb/stb_truetype.h"
 
 namespace fs = std::filesystem;
 
+namespace {
+
+struct Style { bool bold = false, italic = false; };
+
+// A collection holds a family's weights and widths in no fixed order; this finds the one of normal width that comes closest.
+int font_in_collection(const unsigned char *data, Style wanted) {
+    constexpr int kRegularWeight = 400, kBoldWeight = 700, kNormalWidth = 5, kWrongStyle = 10000;
+    auto *bytes = const_cast<unsigned char *>(data); // stb_truetype only reads it
+    int best = 0, best_distance = std::numeric_limits<int>::max();
+    for (int i = 0; i < stbtt_GetNumberOfFonts(data); i++) {
+        const auto offset = (stbtt_uint32)stbtt_GetFontOffsetForIndex(data, i);
+        const stbtt_uint32 os2 = stbtt__find_table(bytes, offset, "OS/2");
+        if (!os2) continue;
+        const int weight = ttUSHORT(bytes + os2 + 4), width = ttUSHORT(bytes + os2 + 6);
+        const bool italic = ttUSHORT(bytes + os2 + 62) & 1;
+        const int distance = std::abs(weight - (wanted.bold ? kBoldWeight : kRegularWeight)) + (width != kNormalWidth ? kWrongStyle : 0) + (italic != wanted.italic ? kWrongStyle : 0);
+        if (distance < best_distance) { best = i; best_distance = distance; }
+    }
+    return best;
+}
+
+} // namespace
+
 struct Fonts::File {
-    void *data = nullptr;
-    size_t size = 0;
+    MappedFile mapped;
     stbtt_fontinfo info{};
     float unit_scale = 0; // pixels per font unit at size 1
     float ascent = 0, descent = 0;
 
-    File() = default;
-    File(const File &) = delete;
-    File &operator=(const File &) = delete;
-    ~File() { if (data) munmap(data, size); }
-
-    static std::unique_ptr<File> open(const std::string &path, int collection_index) {
-        const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
-        struct stat st {};
-        if (fd < 0 || fstat(fd, &st) != 0 || st.st_size == 0) { if (fd >= 0) close(fd); return nullptr; }
+    static std::unique_ptr<File> open(const std::string &path, int index, Style style) {
         auto file = std::make_unique<File>();
-        void *mapped = mmap(nullptr, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-        close(fd);
-        if (mapped == MAP_FAILED) return nullptr;
-        file->data = mapped;
-        file->size = (size_t)st.st_size;
-        madvise(mapped, file->size, MADV_RANDOM); // no read-ahead: glyph lookups are scattered
-        const auto *bytes = static_cast<const unsigned char *>(mapped);
-        int offset = stbtt_GetFontOffsetForIndex(bytes, collection_index);
+        file->mapped = MappedFile(path);
+        const unsigned char *bytes = file->mapped.data();
+        if (!bytes) return nullptr;
+        const bool collection = stbtt_GetNumberOfFonts(bytes) > 1;
+        int offset = stbtt_GetFontOffsetForIndex(bytes, !collection ? 0 : index == kMatchStyle ? font_in_collection(bytes, style) : index);
         if (offset < 0) offset = stbtt_GetFontOffsetForIndex(bytes, 0);
         if (offset < 0 || !stbtt_InitFont(&file->info, bytes, offset)) return nullptr;
         int ascent = 0, descent = 0, gap = 0;
@@ -62,46 +71,37 @@ constexpr int16_t kKernUnknown = std::numeric_limits<int16_t>::min();
 constexpr int kSubpixelSteps = 4;
 constexpr float kSizeSteps = 8.0f;
 constexpr size_t kGlyphBlockBytes = 64 * 1024, kMaxGlyphBlocks = 16;
-constexpr int kNotoCjkSimplifiedChinese = 2; // index inside NotoSansCJK-*.ttc
-
-using Candidates = std::vector<const char *>;
-
-const Candidates kFaceFiles[] = {
-    {"NotoSans-Regular.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Ubuntu-R.ttf", "Cantarell-Regular.otf"},
-    {"NotoSans-Bold.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "Ubuntu-B.ttf"},
-    {"NotoSans-Italic.ttf", "DejaVuSans-Oblique.ttf", "LiberationSans-Italic.ttf", "Ubuntu-RI.ttf"},
-    {"NotoSans-BoldItalic.ttf", "DejaVuSans-BoldOblique.ttf", "LiberationSans-BoldItalic.ttf", "Ubuntu-BI.ttf"},
-    {"NotoSansMono-Regular.ttf", "DejaVuSansMono.ttf", "LiberationMono-Regular.ttf", "UbuntuMono-R.ttf"},
-    {"NotoSansMono-Bold.ttf", "DejaVuSansMono-Bold.ttf", "LiberationMono-Bold.ttf", "UbuntuMono-B.ttf"},
-    {"NotoSerif-Regular.ttf", "DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"},
-    {"NotoSerif-Bold.ttf", "DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"},
-    {"NotoSerif-Italic.ttf", "DejaVuSerif-Italic.ttf", "LiberationSerif-Italic.ttf"},
-    {"NotoSerif-BoldItalic.ttf", "DejaVuSerif-BoldItalic.ttf", "LiberationSerif-BoldItalic.ttf"},
-};
-const Candidates kFallbackFiles = {"NotoSansCJK-Regular.ttc", "NotoSansSymbols-Regular.ttf", "NotoSansSymbols2-Regular.ttf", "NotoSansMath-Regular.ttf", "DejaVuSans.ttf"};
-const Candidates kFallbackBoldFiles = {"NotoSansCJK-Bold.ttc"};
 
 using FontIndex = std::unordered_map<std::string, std::string>; // file name -> path
 
+const FontFiles &files_for(size_t face) {
+    const SystemFonts &fonts = system_fonts();
+    if (face < (size_t)Face::Mono) return fonts.sans[face];
+    if (face < (size_t)Face::Serif) return fonts.mono[face - (size_t)Face::Mono];
+    return fonts.serif[face - (size_t)Face::Serif];
+}
+
 FontIndex index_font_files() {
+    const SystemFonts &fonts = system_fonts();
+    std::vector<std::string> wanted;
+    const auto want = [&](const FontFiles &files) { for (const FontFile &file : files) wanted.push_back(file.name); };
+    for (size_t face = 0; face < (size_t)Face::Count; face++) want(files_for(face));
+    want(fonts.fallback);
+    want(fonts.fallback_bold);
     FontIndex index;
-    std::vector<std::string> roots{"/usr/share/fonts", "/usr/local/share/fonts"};
-    if (const char *home = getenv("HOME")) roots.push_back(std::string(home) + "/.local/share/fonts");
-    auto wanted = [](const std::string &name) {
-        auto listed = [&](const Candidates &c) { return std::ranges::any_of(c, [&](const char *n) { return name == n; }); };
-        return std::ranges::any_of(kFaceFiles, listed) || listed(kFallbackFiles) || listed(kFallbackBoldFiles);
-    };
-    for (const auto &root : roots) {
+    for (const std::string &root : fonts.directories) {
         std::error_code ec;
         for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-            const std::string name = it->path().filename().string();
-            if (wanted(name)) index.try_emplace(name, it->path().string());
+            const std::string name = it->path().filename().generic_string();
+            const auto match = std::ranges::find_if(wanted, [&](const std::string &w) { return equal_ignoring_ascii_case(w, name); }); // Windows writes them in either case
+            if (match != wanted.end()) index.try_emplace(*match, it->path().generic_string());
         }
     }
     return index;
 }
 
 bool is_bold(Face f) { return f == Face::Bold || f == Face::BoldItalic || f == Face::MonoBold || f == Face::SerifBold || f == Face::SerifBoldItalic; }
+bool is_italic(Face f) { return f == Face::Italic || f == Face::BoldItalic || f == Face::SerifItalic || f == Face::SerifBoldItalic; }
 bool is_mono(Face f) { return f == Face::Mono || f == Face::MonoBold; }
 
 } // namespace
@@ -109,19 +109,21 @@ bool is_mono(Face f) { return f == Face::Mono || f == Face::MonoBold; }
 Fonts::Fonts() = default;
 Fonts::~Fonts() = default;
 
-int Fonts::open_file(const char *name) {
-    const auto path = index_.find(name);
+int Fonts::open_file(const FontFile &font, Face face) {
+    const auto path = index_.find(font.name);
     if (path == index_.end()) return -1;
-    if (const auto it = opened_.find(name); it != opened_.end()) return it->second;
-    auto file = File::open(path->second, kNotoCjkSimplifiedChinese);
+    const Style style{.bold = is_bold(face), .italic = is_italic(face)};
+    const std::string key = std::string(font.name) + (style.bold ? "b" : "") + (style.italic ? "i" : ""); // a collection is opened once per style
+    if (const auto it = opened_.find(key); it != opened_.end()) return it->second;
+    auto file = File::open(path->second, font.index, style);
     if (!file) return -1;
     files_.push_back(std::move(file));
-    return opened_[name] = (uint8_t)(files_.size() - 1);
+    return opened_[key] = (uint8_t)(files_.size() - 1);
 }
 
 bool Fonts::load_face(size_t face) {
     int found = -1;
-    for (const char *name : kFaceFiles[face]) if ((found = open_file(name)) >= 0) break;
+    for (const FontFile &font : files_for(face)) if ((found = open_file(font, (Face)face)) >= 0) break;
     primary_[face] = found >= 0 ? (uint8_t)found : primary_[0];
     return found >= 0;
 }
@@ -130,11 +132,11 @@ bool Fonts::load(std::string &error) {
     index_ = index_font_files();
     for (size_t face = 0; face < (size_t)Face::Serif; face++) {
         if (load_face(face) || face > 0) continue;
-        error = "no usable font found; install noto-fonts or ttf-dejavu";
+        error = std::string("no usable font found; ") + system_fonts().advice;
         return false;
     }
-    for (const char *name : kFallbackBoldFiles) if (const int f = open_file(name); f >= 0) fallback_bold_.push_back((uint8_t)f);
-    for (const char *name : kFallbackFiles) if (const int f = open_file(name); f >= 0) fallback_.push_back((uint8_t)f);
+    for (const FontFile &font : system_fonts().fallback_bold) if (const int f = open_file(font, Face::Bold); f >= 0) fallback_bold_.push_back((uint8_t)f);
+    for (const FontFile &font : system_fonts().fallback) if (const int f = open_file(font, Face::Sans); f >= 0) fallback_.push_back((uint8_t)f);
     for (size_t face = 0; face < (size_t)Face::Serif; face++)
         for (char32_t cp = 0; cp < kAscii; cp++) ascii_[face][cp] = find((Face)face, cp);
     return true;

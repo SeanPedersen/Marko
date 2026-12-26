@@ -10,9 +10,10 @@ namespace {
 
 // The nearest repository above `directory`; without one, git is never started.
 bool in_repository(std::string directory) {
-    while (directory.size() > 1) {
+    while (!directory.empty()) {
         if (file_exists(join_path(directory, ".git"))) return true;
-        directory = parent_path(directory);
+        if (is_root(directory)) return false;
+        directory = std::string(parent_path(directory));
     }
     return false;
 }
@@ -63,8 +64,8 @@ void App::finish_job() {
 void App::finish_all_jobs() {
     std::erase_if(jobs_, [](const Job &job) { return job.kind == Job::Kind::Status; });
     while (!jobs_.empty()) { // the last one goes on without us
-        pollfd output{process_.fd(), POLLIN, 0};
-        if (process_.running()) poll(&output, 1, -1);
+        Waitable output{process_.handle()};
+        if (process_.running()) wait_until_ready(output);
         if (process_.running() && !process_.finished()) continue;
         start_job();
     }

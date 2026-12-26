@@ -3,7 +3,7 @@
 #include "file_ops.h"
 #include "file_store.h"
 #include "paths.h"
-#include "process.h"
+#include "platform/system.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -237,7 +237,7 @@ void App::rename_tab(size_t index, std::string name) {
     const std::string from = tabs_.tabs[index].path, old_name(file_name(from));
     if (file_stem(name).size() == name.size()) name += old_name.substr(file_stem(old_name).size()); // keeps the extension
     if (name == old_name) return;
-    if (name.contains('/') || name == "." || name == "..") return notify("That is not a file name");
+    if (!is_valid_file_name(name)) return notify("That is not a file name");
     const std::string to = join_path(parent_path(from), name);
     std::string error;
     if (index == tabs_.active && editor_.dirty() && !save(false, true)) return;
@@ -284,11 +284,10 @@ std::string App::working_directory() const {
     return editor_.path().empty() ? home_directory() : std::string(parent_path(editor_.path()));
 }
 
-// Asks the file manager to select the file; without one that can, the folder is opened.
-void App::reveal(const std::string &path) const {
-    std::string uri = "file://" + percent_encoded(path); // free of commas, which would separate list items
-    run_detached({"sh", "-c", "dbus-send --session --print-reply --dest=org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems \"array:string:$1\" string: || xdg-open \"$2\"", "sh",
-                  std::move(uri), std::string(parent_path(path))});
+void App::open_from_outside(const std::string &path) {
+    const std::string target = normal_path(path);
+    if (std::error_code ec; std::filesystem::is_directory(target, ec)) return open_folder(target);
+    open_path(target, true);
 }
 
 void App::update_watch() {

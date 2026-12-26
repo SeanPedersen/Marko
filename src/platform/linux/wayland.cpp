@@ -1,6 +1,6 @@
 // Wayland wire protocol: messages are {object, size<<16|opcode, args...}; opcodes follow the protocol XML order.
 #include "wayland.h"
-#include "clock.h"
+#include "../../clock.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -22,7 +22,6 @@ namespace {
 
 constexpr uint32_t kDisplay = 1;
 constexpr uint32_t kFormatXrgb8888 = 1;
-constexpr int kMinLogicalW = 420, kMinLogicalH = 280;
 constexpr const char *kTextMimeTypes[] = {"text/plain;charset=utf-8", "text/plain", "UTF8_STRING"};
 
 namespace req {
@@ -49,7 +48,7 @@ enum DataOffer { kReceive = 1, kOfferDestroy = 2 };
 
 } // namespace
 
-class Window::Message {
+class WaylandWindow::Message {
 public:
     Message(uint32_t object, uint32_t opcode) : opcode_(opcode) { words_ = {object, 0}; }
     Message &u32(uint32_t v) { words_.push_back(v); return *this; }
@@ -73,7 +72,7 @@ private:
 };
 
 // Bounds-checked: a short message yields zeros instead of reading past the end.
-class Window::Reader {
+class WaylandWindow::Reader {
 public:
     Reader(const char *data, size_t size) : data_(data), size_(size) {}
     uint32_t u32() {
@@ -101,22 +100,24 @@ private:
     size_t size_, pos_ = 0;
 };
 
+std::unique_ptr<Window> make_window() { return std::make_unique<WaylandWindow>(); }
+
 // ---- Connection ----
 
-Window::~Window() {
+WaylandWindow::~WaylandWindow() {
     for (Buffer &b : buffers_) if (b.data) munmap(b.data, (size_t)b.w * b.h * 4);
     for (const int fd : fds_) close(fd);
     if (socket_ >= 0) close(socket_);
 }
 
-uint32_t Window::new_id() {
+uint32_t WaylandWindow::new_id() {
     if (free_ids_.empty()) return ++last_id_;
     const uint32_t id = free_ids_.back();
     free_ids_.pop_back();
     return id;
 }
 
-void Window::send(const Message &message, int fd) {
+void WaylandWindow::send(const Message &message, int fd) {
     const auto words = message.finish();
     const char *data = reinterpret_cast<const char *>(words.data());
     size_t left = words.size() * 4;
@@ -144,14 +145,14 @@ void Window::send(const Message &message, int fd) {
     }
 }
 
-int Window::take_fd() {
+int WaylandWindow::take_fd() {
     if (fds_.empty()) return -1;
     const int fd = fds_.front();
     fds_.pop_front();
     return fd;
 }
 
-bool Window::read_socket() {
+bool WaylandWindow::read_socket() {
     constexpr size_t kReadBytes = 4096;
     constexpr size_t kMaxFds = 16;
     const size_t have = inbox_.size();
@@ -191,21 +192,21 @@ bool Window::read_socket() {
     return fatal_.empty();
 }
 
-bool Window::roundtrip() {
+bool WaylandWindow::roundtrip() {
     sync_callback_ = new_id();
     send(Message(kDisplay, req::kSync).u32(sync_callback_));
     while (sync_callback_) if (!read_socket()) return false;
     return true;
 }
 
-uint32_t Window::bind(const Global &global, const char *interface, uint32_t version) {
+uint32_t WaylandWindow::bind(const Global &global, const char *interface, uint32_t version) {
     if (!global.name) return 0;
     const uint32_t id = new_id();
     send(Message(registry_, 0).u32(global.name).str(interface).u32(std::min(version, global.version)).u32(id));
     return id;
 }
 
-bool Window::open(const std::string &title, int logical_w, int logical_h, std::string &error) {
+bool WaylandWindow::open(const std::string &title, int logical_w, int logical_h, std::string &error) {
     const char *display = getenv("WAYLAND_DISPLAY"), *runtime = getenv("XDG_RUNTIME_DIR");
     std::string path = display && *display ? display : "wayland-0";
     if (path[0] != '/') path = std::string(runtime ? runtime : "") + "/" + path;
@@ -245,7 +246,7 @@ bool Window::open(const std::string &title, int logical_w, int logical_h, std::s
     toplevel_ = new_id();
     send(Message(xdg_surface_, req::kGetToplevel).u32(toplevel_));
     send(Message(toplevel_, req::kSetAppId).str("marko"));
-    send(Message(toplevel_, req::kSetMinSize).i32(kMinLogicalW).i32(kMinLogicalH));
+    send(Message(toplevel_, req::kSetMinSize).i32(kMinLogicalWidth).i32(kMinLogicalHeight));
     set_title(title);
     if (seat_) {
         data_manager_ = bind(data_global_, "wl_data_device_manager", 3);
@@ -261,7 +262,7 @@ bool Window::open(const std::string &title, int logical_w, int logical_h, std::s
 
 // ---- Event handling ----
 
-void Window::on_global(Reader &args) {
+void WaylandWindow::on_global(Reader &args) {
     const uint32_t name = args.u32();
     const auto interface = args.str();
     const Global global{name, args.u32()};
@@ -272,7 +273,7 @@ void Window::on_global(Reader &args) {
     for (const auto &[wanted_name, slot] : wanted) if (interface == wanted_name && !slot->name) *slot = global;
 }
 
-void Window::dispatch(uint32_t object, uint32_t opcode, Reader args) {
+void WaylandWindow::dispatch(uint32_t object, uint32_t opcode, Reader args) {
     if (object == kDisplay) {
         if (opcode == 1) { free_ids_.push_back(args.u32()); return; }
         const uint32_t culprit = args.u32(), code = args.u32();
@@ -339,7 +340,7 @@ void Window::dispatch(uint32_t object, uint32_t opcode, Reader args) {
     for (Buffer &b : buffers_) if (b.id == object && b.id) b.busy = false;
 }
 
-void Window::apply_configure(uint32_t serial) {
+void WaylandWindow::apply_configure(uint32_t serial) {
     send(Message(xdg_surface_, req::kAckConfigure).u32(serial));
     const int w = pending_w_ > 0 ? pending_w_ : logical_w_, h = pending_h_ > 0 ? pending_h_ : logical_h_;
     const bool changed = !configured_ || w != logical_w_ || h != logical_h_ || pending_maximized_ != maximized_;
@@ -351,22 +352,22 @@ void Window::apply_configure(uint32_t serial) {
     if (changed) push_resize();
 }
 
-void Window::set_scale(int scale120) {
+void WaylandWindow::set_scale(int scale120) {
     if (scale120 <= 0 || scale120 == scale120_) return;
     scale120_ = scale120;
     geometry_dirty_ = true;
     push_resize();
 }
 
-void Window::push_resize() {
+void WaylandWindow::push_resize() {
     if (events_.empty() || events_.back().kind != Event::Kind::Resize) events_.push_back({.kind = Event::Kind::Resize});
 }
 
-Event Window::pointer_event(Event::Kind kind) const {
+Event WaylandWindow::pointer_event(Event::Kind kind) const {
     return {.kind = kind, .x = pointer_x_ * scale(), .y = pointer_y_ * scale(), .mods = mods_};
 }
 
-void Window::on_pointer(uint32_t opcode, Reader &args) {
+void WaylandWindow::on_pointer(uint32_t opcode, Reader &args) {
     enum { kEnter, kLeave, kMotion, kButton, kAxis, kFrame, kAxisSource };
     switch (opcode) {
         case kEnter:
@@ -411,7 +412,7 @@ void Window::on_pointer(uint32_t opcode, Reader &args) {
     }
 }
 
-void Window::on_keyboard(uint32_t opcode, Reader &args) {
+void WaylandWindow::on_keyboard(uint32_t opcode, Reader &args) {
     enum { kKeymap, kEnter, kLeave, kKey, kModifiers, kRepeatInfo };
     switch (opcode) {
         case kKeymap: {
@@ -433,7 +434,7 @@ void Window::on_keyboard(uint32_t opcode, Reader &args) {
         case kModifiers: {
             args.u32();
             const uint32_t depressed = args.u32(), latched = args.u32(), locked = args.u32();
-            mods_ = Modifiers::from_mask(depressed | latched | locked);
+            mods_ = modifiers_from_mask(depressed | latched | locked);
             key_group_ = args.u32();
             return;
         }
@@ -442,7 +443,7 @@ void Window::on_keyboard(uint32_t opcode, Reader &args) {
     }
 }
 
-void Window::load_keymap(int fd, uint32_t size) {
+void WaylandWindow::load_keymap(int fd, uint32_t size) {
     if (fd < 0) return;
     void *text = size ? mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
     close(fd);
@@ -451,7 +452,7 @@ void Window::load_keymap(int fd, uint32_t size) {
     munmap(text, size);
 }
 
-void Window::press_key(uint32_t code, uint32_t time_ms) {
+void WaylandWindow::press_key(uint32_t code, uint32_t time_ms) {
     char32_t key = keymap_.lookup(code, mods_, key_group_);
     if (is_dead_key(key)) { dead_key_ = key; return; }
     if (key && dead_key_) {
@@ -461,23 +462,23 @@ void Window::press_key(uint32_t code, uint32_t time_ms) {
     if (key) events_.push_back({.kind = Event::Kind::Key, .time_ms = time_ms, .key = key, .mods = mods_});
 }
 
-void Window::repeat_key_if_due() {
+void WaylandWindow::repeat_key_if_due() {
     if (!repeat_code_ || now_ms() < repeat_due_ms_) return;
     press_key(repeat_code_, 0);
     repeat_due_ms_ = now_ms() + 1000 / repeat_rate_;
 }
 
-int Window::next_timeout(int timeout_ms) const {
+int WaylandWindow::next_timeout(int timeout_ms) const {
     if (!repeat_code_) return timeout_ms;
     const int until_repeat = (int)std::max<int64_t>(0, repeat_due_ms_ - now_ms());
     return timeout_ms < 0 ? until_repeat : std::min(timeout_ms, until_repeat);
 }
 
-bool Window::wait(int timeout_ms, std::span<pollfd> others) {
+bool WaylandWindow::wait(int timeout_ms, std::span<Waitable> others) {
     std::vector<pollfd> fds{{socket_, POLLIN, 0}};
-    fds.insert(fds.end(), others.begin(), others.end());
+    for (const Waitable &other : others) fds.push_back({(int)other.handle, POLLIN, 0}); // poll ignores negative ones
     const int ready = poll(fds.data(), fds.size(), events_.empty() ? next_timeout(timeout_ms) : 0);
-    std::copy(fds.begin() + 1, fds.end(), others.begin());
+    for (size_t i = 0; i < others.size(); i++) others[i].ready = fds[i + 1].revents != 0;
     if (ready > 0 && (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) && !read_socket()) {
         if (!fatal_.empty()) fprintf(stderr, "marko: %s\n", fatal_.c_str());
         return false;
@@ -486,7 +487,7 @@ bool Window::wait(int timeout_ms, std::span<pollfd> others) {
     return fatal_.empty();
 }
 
-bool Window::next_event(Event &out) {
+bool WaylandWindow::next_event(Event &out) {
     if (events_.empty()) return false;
     out = events_.front();
     events_.pop_front();
@@ -495,7 +496,7 @@ bool Window::next_event(Event &out) {
 
 // ---- Drawing ----
 
-bool Window::create_buffer(Buffer &buffer, int w, int h) {
+bool WaylandWindow::create_buffer(Buffer &buffer, int w, int h) {
     const size_t bytes = (size_t)w * h * 4;
     const int fd = memfd_create("marko-frame", MFD_CLOEXEC);
     if (fd < 0) return false;
@@ -510,7 +511,7 @@ bool Window::create_buffer(Buffer &buffer, int w, int h) {
     return true;
 }
 
-void Window::destroy_buffer(Buffer &buffer) {
+void WaylandWindow::destroy_buffer(Buffer &buffer) {
     if (!buffer.id) return;
     send(Message(buffer.id, req::kBufferDestroy));
     munmap(buffer.data, (size_t)buffer.w * buffer.h * 4);
@@ -518,7 +519,7 @@ void Window::destroy_buffer(Buffer &buffer) {
 }
 
 // The second buffer is only created if the compositor still reads the first one.
-bool Window::begin_frame(Canvas &canvas) {
+bool WaylandWindow::begin_frame(Canvas &canvas) {
     const int w = width(), h = height();
     for (Buffer &b : buffers_) if (b.id && !b.busy && (b.w != w || b.h != h)) destroy_buffer(b);
     drawing_ = nullptr;
@@ -530,7 +531,7 @@ bool Window::begin_frame(Canvas &canvas) {
     return true;
 }
 
-void Window::end_frame() {
+void WaylandWindow::end_frame() {
     if (geometry_dirty_) {
         geometry_dirty_ = false;
         send(Message(xdg_surface_, req::kSetGeometry).i32(0).i32(0).i32(logical_w_).i32(logical_h_));
@@ -548,27 +549,34 @@ void Window::end_frame() {
 
 // ---- Window management ----
 
-void Window::set_title(const std::string &title) { send(Message(toplevel_, req::kSetTitle).str(title.substr(0, 1000))); }
+void WaylandWindow::set_title(const std::string &title) { send(Message(toplevel_, req::kSetTitle).str(title.substr(0, 1000))); }
 
-void Window::set_cursor(Cursor cursor) {
+void WaylandWindow::set_cursor(Cursor cursor) {
     if (cursor == cursor_ || !cursor_device_) return;
     cursor_ = cursor;
     send(Message(cursor_device_, req::kSetShape).u32(pointer_serial_).u32((uint32_t)cursor));
 }
 
-void Window::start_move() { send(Message(toplevel_, req::kMove).u32(seat_).u32(input_serial_)); }
-void Window::start_resize(uint32_t edges) { send(Message(toplevel_, req::kResize).u32(seat_).u32(input_serial_).u32(edges)); }
-void Window::toggle_maximized() { send(Message(toplevel_, maximized_ ? (uint32_t)req::kUnsetMaximized : (uint32_t)req::kSetMaximized)); }
-void Window::minimize() { send(Message(toplevel_, req::kSetMinimized)); }
+void WaylandWindow::start_move() { send(Message(toplevel_, req::kMove).u32(seat_).u32(input_serial_)); }
+void WaylandWindow::start_resize(uint32_t edges) { send(Message(toplevel_, req::kResize).u32(seat_).u32(input_serial_).u32(edges)); }
+void WaylandWindow::toggle_maximized() { send(Message(toplevel_, maximized_ ? (uint32_t)req::kUnsetMaximized : (uint32_t)req::kSetMaximized)); }
+void WaylandWindow::minimize() { send(Message(toplevel_, req::kSetMinimized)); }
 
-void Window::copy_text(std::string text) {
+void WaylandWindow::copy_text(std::string text) {
     if (text.empty()) return;
     std::vector<ClipboardItem> items;
     for (const char *mime : kTextMimeTypes) items.push_back({mime, text});
     copy(std::move(items));
 }
 
-void Window::copy(std::vector<ClipboardItem> items) {
+void WaylandWindow::copy_files(const CopiedFiles &files) { copy(format_copied_files(files)); }
+
+CopiedFiles WaylandWindow::clipboard_files() {
+    CopiedFiles files = parse_gnome_files(clipboard(kGnomeFilesMime));
+    return files.paths.empty() ? parse_uri_list(clipboard(kUriListMime), clipboard(kKdeCutMime)) : files;
+}
+
+void WaylandWindow::copy(std::vector<ClipboardItem> items) {
     if (!data_device_) return;
     if (data_source_) send(Message(data_source_, req::kSourceDestroy));
     selection_ = std::move(items);
@@ -578,7 +586,7 @@ void Window::copy(std::vector<ClipboardItem> items) {
     send(Message(data_device_, req::kSetSelection).u32(data_source_).u32(input_serial_));
 }
 
-void Window::on_data_device(uint32_t opcode, Reader &args) {
+void WaylandWindow::on_data_device(uint32_t opcode, Reader &args) {
     enum { kDataOffer, kEnter, kLeave, kMotion, kDrop, kSelection };
     if (opcode == kDataOffer) { incoming_offer_ = {.id = args.u32(), .types = {}}; return; }
     if (opcode == kEnter && incoming_offer_.id) { // drag and drop is not supported
@@ -591,25 +599,25 @@ void Window::on_data_device(uint32_t opcode, Reader &args) {
     incoming_offer_ = {};
 }
 
-std::vector<std::string> Window::clipboard_types() const {
+std::vector<std::string> WaylandWindow::clipboard_types() const {
     if (!data_source_) return clipboard_offer_.types;
     std::vector<std::string> types;
     for (const ClipboardItem &item : selection_) types.push_back(item.mime);
     return types;
 }
 
-bool Window::has_clipboard_text() const {
+bool WaylandWindow::has_clipboard_text() const {
     const auto offered = clipboard_types();
     return std::ranges::any_of(kTextMimeTypes, [&](const char *mime) { return std::ranges::contains(offered, mime); });
 }
 
-std::string Window::clipboard_text() {
+std::string WaylandWindow::clipboard_text() {
     const auto offered = clipboard_types();
     for (const char *mime : kTextMimeTypes) if (std::ranges::contains(offered, mime)) return clipboard(mime);
     return {};
 }
 
-std::string Window::clipboard(std::string_view mime) {
+std::string WaylandWindow::clipboard(std::string_view mime) {
     constexpr int kStallTimeoutMs = 1000;
     constexpr size_t kMaxBytes = 64u << 20;
     if (data_source_) { // our own; asking the compositor would deadlock
@@ -634,7 +642,7 @@ std::string Window::clipboard(std::string_view mime) {
 }
 
 // Gives up on readers that stall, so a broken client cannot freeze the window.
-void Window::write_selection(int fd, std::string_view content) {
+void WaylandWindow::write_selection(int fd, std::string_view content) {
     constexpr int kStallTimeoutMs = 1000;
     if (fd < 0) return;
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);

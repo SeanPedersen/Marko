@@ -1,12 +1,14 @@
 // Turns MD4C callbacks into the flat Document arrays and records where in the source each piece came from.
 // Raw HTML is reduced to its text, line breaks and images.
 #include "document.h"
+#include "paths.h"
 #include "highlight.h"
 #include "images.h"
 #include "line_prefix.h"
 #include "text.h"
 
 #include <algorithm>
+#include <cmath>
 #include <charconv>
 #include <filesystem>
 #include <utility>
@@ -455,8 +457,10 @@ private:
     // Shows a local image; for anything else the caller falls back to its description.
     bool image(const std::string &source, std::string_view origin, int shown_width = 0, int shown_height = 0) { // 0: as large as it is
         if (source.empty() || source.contains("://") || doc_.images.size() >= kNoImage) return false;
-        const auto path = std::filesystem::path(base_dir_) / percent_decode(source.substr(0, source.find_first_of("?#")));
-        ImageRef ref{.path = path.string()};
+        const std::string address = percent_decode(source.substr(0, source.find_first_of("?#")));
+        if (is_network_path(address)) return false; // a document must not make this computer contact another one
+        const auto path = std::filesystem::path(base_dir_) / address;
+        ImageRef ref{.path = path.generic_string()};
         if (!image_size(ref.path, ref.width, ref.height)) return false;
         const float ratio = (float)ref.height / (float)ref.width;
         if (shown_width > 0) { ref.width = shown_width; ref.height = shown_height > 0 ? shown_height : std::max(1, (int)std::lround(shown_width * ratio)); }

@@ -1,11 +1,12 @@
 // Copied and cut files in the formats that GNOME and KDE file managers exchange over the clipboard.
 #pragma once
+#include "../window.h"
+
 #include <string>
 #include <string_view>
 #include <vector>
 
 struct ClipboardItem { std::string mime, data; };
-struct CopiedFiles { std::vector<std::string> paths; bool cut = false; };
 
 inline constexpr const char *kGnomeFilesMime = "x-special/gnome-copied-files", *kUriListMime = "text/uri-list", *kKdeCutMime = "application/x-kde-cutselection";
 

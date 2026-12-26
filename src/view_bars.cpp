@@ -18,14 +18,15 @@ void App::draw_title_bar(Canvas &canvas) {
     const float height = px(kTitleBarHeight), side = px(kButtonSize), y = (height - side) / 2, gap = px(4), round = px(kWindowButton);
     canvas.fill({0, 0, (float)width_, height}, theme()[Role::Sidebar]);
     canvas.fill({0, height - 1, (float)width_, 1}, theme()[Role::Border]);
-    float left = px(8);
+    const float system_buttons = window_ ? window_->system_buttons_width() : 0;
+    float left = px(8 + system_buttons);
     icon_button(canvas, {left, y, side, side}, {.icon = Icon::Folder, .action = Action::Sidebar, .tip = "Files  Ctrl+D", .active = sidebar_width() > 0});
     left += side + gap;
     icon_button(canvas, {left, y, side, side}, {.icon = Icon::Home, .action = Action::Home, .tip = "Home", .active = !has_document()});
     left += side + gap;
 
     float right = (float)width_ - px(8);
-    for (const IconButton &b : {IconButton{.icon = Icon::Cross, .action = Action::Close, .danger = true}, {.icon = Icon::Maximize, .action = Action::Maximize}, {.icon = Icon::Minimize, .action = Action::Minimize}}) {
+    if (system_buttons == 0) for (const IconButton &b : {IconButton{.icon = Icon::Cross, .action = Action::Close, .danger = true}, {.icon = Icon::Maximize, .action = Action::Maximize}, {.icon = Icon::Minimize, .action = Action::Minimize}}) {
         right -= round;
         const Rect circle{right, (height - round) / 2, round, round};
         canvas.fill_round(circle, round / 2, theme()[hovered(circle) ? (b.danger ? Role::Danger : Role::BorderStrong) : Role::Hover]);

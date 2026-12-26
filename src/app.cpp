@@ -2,6 +2,7 @@
 #include "app.h"
 #include "clock.h"
 #include "paths.h"
+#include "platform/system.h"
 
 #include <algorithm>
 #include <climits>
@@ -29,7 +30,7 @@ float column_limit(ColumnWidth width) {
 // ---- Lifecycle ----
 
 bool App::start(const std::string &path, std::string &error) {
-    if (window_) store_.load(xdg_directory("XDG_STATE_HOME", ".local/state") + "/marko/session");
+    if (window_) store_.load(join_path(state_directory(), "session"));
     if (settings().typeface == Typeface::Serif) fonts_.load_serif();
     if (path.empty()) {
         keeps_session_ = true;
@@ -63,15 +64,16 @@ void App::resize(int width, int height, float scale) {
     relayout();
 }
 
-std::array<pollfd, 3> App::poll_fds() const { return {{{watch_.fd(), POLLIN, 0}, {process_.fd(), POLLIN, 0}, {print_dialog_.fd(), POLLIN, 0}}}; }
+std::array<Waitable, 3> App::waitables() const { return {{{watch_.handle()}, {process_.handle()}, {print_dialog_.handle()}}}; }
 
-void App::on_ready(std::span<const pollfd> fds) {
+void App::on_ready(std::span<const Waitable> ready) {
     constexpr int64_t kFolderRefreshDelayMs = 200; // saving causes several events
-    if (fds[1].revents) finish_job();
-    if (fds[2].revents) update_print();
-    if (!fds[0].revents) return;
+    if (ready[1].ready) finish_job();
+    if (ready[2].ready) update_print();
+    if (!ready[0].ready) return;
     FileWatch::Changes changes = watch_.read();
-    if (changes.file) file_changed();
+    if (changes.file && FileWatch::kSettleMs == 0) file_changed();
+    else if (changes.file) arm(Timer::FileReload, FileWatch::kSettleMs);
     moves_.insert(moves_.end(), changes.moved.begin(), changes.moved.end());
     if (changes.folders) arm(Timer::FolderRefresh, kFolderRefreshDelayMs);
 }
@@ -195,6 +197,7 @@ void App::fire(Timer timer) {
         case Timer::Tooltip: tooltip_shown_ = dirty_ = true; return;
         case Timer::Autosave: save(false, false); return;
         case Timer::SessionSave: remember_session(); return store_.flush();
+        case Timer::FileReload: return has_document() ? file_changed() : (void)0;
         case Timer::FolderRefresh: return folder_changed();
         case Timer::GitStatus: return refresh_git();
         case Timer::Search: return continue_search();

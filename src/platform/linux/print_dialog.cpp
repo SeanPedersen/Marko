@@ -1,5 +1,5 @@
-// See print_dialog.h. Messages are little-endian; every value is aligned to its size, counted from the start of the message.
-#include "print_dialog.h"
+// The print dialog of org.freedesktop.portal.Print. Speaks just enough of the D-Bus protocol for that one call. Messages are little-endian; every value is aligned to its size, counted from the start of the message.
+#include "../print_dialog.h"
 
 #include <algorithm>
 #include <array>
@@ -170,11 +170,21 @@ int memory_file(std::string_view data) {
 
 } // namespace
 
+struct PrintDialog::Native {
+    int bus = -1, pdf = -1;
+    std::string received;
+    Result handle(std::string_view message);
+};
+
+PrintDialog::PrintDialog() : native_(std::make_unique<Native>()) {}
+PrintDialog::~PrintDialog() { close(); }
+intptr_t PrintDialog::handle() const { return native_->bus; }
+
 bool PrintDialog::open(std::string_view pdf, std::string_view title) {
     close();
-    pdf_ = memory_file(pdf);
-    bus_ = pdf_ < 0 ? -1 : connect_to_bus();
-    if (bus_ < 0) return false;
+    native_->pdf = memory_file(pdf);
+    native_->bus = native_->pdf < 0 ? -1 : connect_to_bus();
+    if (native_->bus < 0) return false;
 
     Writer body;
     body.text(""); // no parent window
@@ -184,33 +194,33 @@ bool PrintDialog::open(std::string_view pdf, std::string_view title) {
     body.align(8);
     const std::string hello = message({kHelloSerial, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "Hello", "", 0}, "");
     const std::string print = message({kPrintSerial, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Print", "Print", "ssha{sv}", 1}, body.out);
-    if (authenticate(bus_) && send_all(bus_, hello)) {
+    if (authenticate(native_->bus) && send_all(native_->bus, hello)) {
         std::array<char, 1024> greeting; // the bus loses attached files until it has let us in, so its answer comes first
-        const ssize_t size = recv(bus_, greeting.data(), greeting.size(), 0);
-        if (size > 0) received_.assign(greeting.data(), (size_t)size);
-        if (size > 0 && send_all(bus_, print, pdf_)) return true;
+        const ssize_t size = recv(native_->bus, greeting.data(), greeting.size(), 0);
+        if (size > 0) native_->received.assign(greeting.data(), (size_t)size);
+        if (size > 0 && send_all(native_->bus, print, native_->pdf)) return true;
     }
-    received_.clear();
-    ::close(bus_);
-    bus_ = -1;
+    native_->received.clear();
+    ::close(native_->bus);
+    native_->bus = -1;
     return false;
 }
 
 void PrintDialog::close() {
-    for (int *file : {&bus_, &pdf_}) {
+    for (int *file : {&native_->bus, &native_->pdf}) {
         if (*file >= 0) ::close(*file);
         *file = -1;
     }
-    received_.clear();
+    native_->received.clear();
 }
 
 std::string PrintDialog::take_pdf() {
     std::string out;
-    if (pdf_ < 0) return out;
-    const off_t size = lseek(pdf_, 0, SEEK_END);
+    if (native_->pdf < 0) return out;
+    const off_t size = lseek(native_->pdf, 0, SEEK_END);
     out.resize((size_t)std::max<off_t>(size, 0));
     size_t at = 0;
-    for (ssize_t n = 0; at < out.size() && (n = pread(pdf_, out.data() + at, out.size() - at, (off_t)at)) > 0;) at += (size_t)n;
+    for (ssize_t n = 0; at < out.size() && (n = pread(native_->pdf, out.data() + at, out.size() - at, (off_t)at)) > 0;) at += (size_t)n;
     out.resize(at);
     close();
     return out;
@@ -219,24 +229,24 @@ std::string PrintDialog::take_pdf() {
 PrintDialog::Result PrintDialog::update() {
     std::array<char, 4096> buffer;
     while (true) {
-        const ssize_t n = recv(bus_, buffer.data(), buffer.size(), MSG_DONTWAIT);
+        const ssize_t n = recv(native_->bus, buffer.data(), buffer.size(), MSG_DONTWAIT);
         if (n < 0 && errno == EINTR) continue;
         if (n < 0 && errno == EAGAIN) break;
         if (n <= 0) return Result::Failed;
-        received_.append(buffer.data(), (size_t)n);
+        native_->received.append(buffer.data(), (size_t)n);
     }
-    while (received_.size() >= kFixedHeader) {
-        const size_t size = aligned(kFixedHeader + (size_t)read_u32(received_, kFixedHeader - 4), 8) + read_u32(received_, 4);
-        if (size > kMaxMessage || received_[0] != 'l') return Result::Failed;
-        if (received_.size() < size) break;
-        const Result result = handle(std::string_view(received_).substr(0, size));
+    while (native_->received.size() >= kFixedHeader) {
+        const size_t size = aligned(kFixedHeader + (size_t)read_u32(native_->received, kFixedHeader - 4), 8) + read_u32(native_->received, 4);
+        if (size > kMaxMessage || native_->received[0] != 'l') return Result::Failed;
+        if (native_->received.size() < size) break;
+        const Result result = native_->handle(std::string_view(native_->received).substr(0, size));
         if (result != Result::Waiting) return result;
-        received_.erase(0, size);
+        native_->received.erase(0, size);
     }
     return Result::Waiting;
 }
 
-PrintDialog::Result PrintDialog::handle(std::string_view message) {
+PrintDialog::Result PrintDialog::Native::handle(std::string_view message) {
     constexpr uint32_t kEndedOtherwise = 2;
     const Header header = read_header(message);
     if (message[1] == kError && header.reply_serial == kPrintSerial) return Result::Failed;

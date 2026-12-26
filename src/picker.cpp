@@ -1,6 +1,7 @@
 // See picker.h.
 #include "picker.h"
 #include "paths.h"
+#include "platform/system.h"
 #include "text.h"
 
 #include <algorithm>
@@ -21,14 +22,15 @@ void Picker::enter(const std::string &directory) {
 }
 
 void Picker::filter(std::string_view typed) {
-    if (!typed.starts_with('/') && !typed.starts_with('~')) {
+    if (!is_absolute(typed) && !typed.starts_with('~')) {
         directory_ = base_;
         return list(typed);
     }
-    const std::string path = typed.starts_with('~') ? home_directory() + std::string(typed.substr(1)) : std::string(typed);
+    std::string path = typed.starts_with('~') ? home_directory() + std::string(typed.substr(1)) : std::string(typed);
+    if (is_absolute(typed)) path = fs::path(path).generic_string(); // backslashes are fine on Windows
     const size_t slash = path.rfind('/');
     std::error_code ec;
-    const std::string directory = path.substr(0, std::max<size_t>(slash, 1));
+    const std::string directory(parent_path(path.ends_with('/') ? path + "x" : path));
     if (fs::is_directory(directory, ec)) directory_ = directory;
     list(std::string_view(path).substr(slash + 1));
 }
@@ -39,7 +41,7 @@ void Picker::list(std::string_view wanted) {
     std::error_code ec;
     for (fs::directory_iterator it(directory_, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
         std::error_code unreadable;
-        Entry entry{it->path().filename().string(), it->is_directory(unreadable)};
+        Entry entry{it->path().filename().generic_string(), it->is_directory(unreadable)};
         if ((entry.name.starts_with('.') && !wanted.starts_with('.')) || entry.name.contains('\n')) continue;
         if (!entry.directory && (for_folders_ || !is_document(entry.name))) continue;
         if (wanted.empty() || find_ignoring_ascii_case(entry.name, wanted, 0) != entry.name.npos) entries_.push_back(std::move(entry));

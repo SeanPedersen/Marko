@@ -98,7 +98,7 @@ void App::start_new_file(const std::string &directory) {
 
 void App::create_new_file(std::string name) {
     if (name.empty()) return;
-    if (name.contains('/') || name == "." || name == "..") return notify("That is not a file name");
+    if (!is_valid_file_name(name)) return notify("That is not a file name");
     if (!name.contains('.')) name += ".md";
     const std::string path = join_path(new_file_directory_, name);
     std::string error;

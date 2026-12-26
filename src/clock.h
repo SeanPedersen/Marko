@@ -1,10 +1,8 @@
 // Monotonic time for timers.
 #pragma once
+#include <chrono>
 #include <cstdint>
-#include <ctime>
 
 inline int64_t now_ms() {
-    timespec ts{};
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return ts.tv_sec * 1000ll + ts.tv_nsec / 1000000;
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }

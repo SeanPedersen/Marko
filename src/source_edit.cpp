@@ -14,7 +14,7 @@ constexpr std::string_view kStyleMarkers = "*_~`";
 constexpr std::string_view kFence = "```";
 
 Edited replace(std::string_view source, size_t begin, size_t end, std::string_view text) {
-    return {apply(source, {{begin, end, std::string(text)}}), begin + text.size()};
+    return {::apply(source, {{begin, end, std::string(text)}}), begin + text.size()};
 }
 
 const Block *block_ptr(const Document &doc, uint32_t text) { return doc.blocks.empty() ? nullptr : &doc.blocks[block_at(doc, text)]; }
@@ -117,7 +117,7 @@ EditResult join_patches(const EditContext &c, const Block &a, const Block &b, Pa
     if (to < from) return {};
     first.push_back({from, to, {}});
     first.insert(first.end(), last.begin(), last.end());
-    return Edited{apply(c.source, first), from};
+    return Edited{::apply(c.source, first), from};
 }
 
 // Replaces a selection. Within one block the new text takes over the style of what it replaces.
@@ -148,7 +148,7 @@ EditResult replace_range(const EditContext &c, TextRange range, const std::strin
     for (size_t i = 0; i + 1 < pieces.size(); i++) last -= pieces[i].end - pieces[i].begin;
     const size_t caret = pieces.front().begin;
     pieces.front().text = inserted;
-    Edited e{apply(c.source, pieces), caret};
+    Edited e{::apply(c.source, pieces), caret};
     if (a.kind != BlockKind::Code) {
         const Span *right = span_after(doc, range.end); // styled text that lost its beginning
         if (pieces.size() > 1 && is_styled(right) && right->begin < range.end) { e.caret = last; tidy_markers(e); e.caret = caret; }
@@ -177,7 +177,7 @@ Edited strip_prefix(std::string_view source, size_t at) {
     if (end + 1 < source.size() && !is_blank(line_at(source, end + 1))) after = "\n" + container;
     Patches patches{{start, start, before}, {from, to, {}}};
     if (!after.empty()) patches.push_back({end, end, after});
-    return {apply(source, patches), from + before.size()};
+    return {::apply(source, patches), from + before.size()};
 }
 
 std::string escape_for_cell(std::string_view text) {
@@ -580,7 +580,7 @@ EditResult erase_backward(const EditContext &c) {
         const size_t here = line_start(c.source, c.caret_source), open = here ? line_start(c.source, here - 1) : 0;
         size_t close = line_end(c.source, here);
         if (!line.substr(p.container).starts_with(kFence) && close < c.source.size()) close = line_end(c.source, close + 1);
-        return Edited{apply(c.source, {{open, close, {}}}), open};
+        return Edited{::apply(c.source, {{open, close, {}}}), open};
     }
     if (p.content > 0 && (p.has_list() || p.heading || line.substr(0, p.container).contains('>'))) return strip_prefix(c.source, c.caret_source);
     if (index == 0) return {};
@@ -593,12 +593,12 @@ EditResult erase_backward(const EditContext &c) {
     if (above == 0) return {};
     if (previous.kind == BlockKind::Rule || previous.kind == BlockKind::Image) { // delete the picture or line above
         const size_t victim = line_start(c.source, above - 1);
-        return Edited{apply(c.source, {{victim, here, {}}}), c.caret_source - (here - victim)};
+        return Edited{::apply(c.source, {{victim, here, {}}}), c.caret_source - (here - victim)};
     }
     const auto target = source_before(doc, previous.kind == BlockKind::Table ? doc.spans[doc.cells[previous.last - 1].last_span - 1].end : previous.text_end);
     if (!target) return {};
     if (block.text_begin != block.text_end) return Edited{std::string(c.source), *target};
-    return Edited{apply(c.source, {{above - 1, line_end(c.source, here), {}}}), *target};
+    return Edited{::apply(c.source, {{above - 1, line_end(c.source, here), {}}}), *target};
 }
 
 EditResult erase_forward(const EditContext &c) {
@@ -729,7 +729,7 @@ EditResult change_link(const EditContext &c, const LinkSource &link, std::string
         patches = {{link.address_begin, link.address_end, std::string(address)}};
     } else if (link.form == Form::Inline) patches = {{link.address_begin, link.address_end, safe_address(address, in_cell)}}; // keeps a title
     else patches = {{link.begin, link.text_begin, "["}, {link.text_end, link.end, tail}};
-    return Edited{apply(c.source, patches), link.form == Form::Wiki ? link.begin : std::min(c.caret_source, link.text_begin)};
+    return Edited{::apply(c.source, patches), link.form == Form::Wiki ? link.begin : std::min(c.caret_source, link.text_begin)};
 }
 
 } // namespace
@@ -752,7 +752,7 @@ EditResult set_link(const EditContext &c, std::string_view address) {
     }
     Patches patches;
     if (!restyle_unit(c, *unit, range, 0, true, patches, tail)) return {};
-    return Edited{apply(c.source, patches), c.caret_source};
+    return Edited{::apply(c.source, patches), c.caret_source};
 }
 
 // ---- Styles ----
@@ -776,7 +776,7 @@ EditResult toggle_style(const EditContext &c, Style style) {
     Patches patches;
     for (const TextRange &u : units) if (u.begin < range.end && u.end > range.begin) restyle_unit(c, u, range, style, !all_have_it, patches);
     if (patches.empty()) return {};
-    return Edited{apply(c.source, patches), c.caret_source};
+    return Edited{::apply(c.source, patches), c.caret_source};
 }
 
 EditResult toggle_task(const EditContext &c, size_t block) {
@@ -820,7 +820,7 @@ static Edited insert_block(const EditContext &c, std::string_view block, size_t 
     std::string before = replaces ? "" : "\n\n";
     if (replaces && start > 0 && !is_blank(line_at(c.source, start - 1))) before = "\n";
     const bool crowded = end + 1 < c.source.size() && !is_blank(line_at(c.source, end + 1));
-    return {apply(c.source, {{at, end, before + std::string(block) + (crowded ? "\n" : "")}}), at + before.size() + caret_offset};
+    return {::apply(c.source, {{at, end, before + std::string(block) + (crowded ? "\n" : "")}}), at + before.size() + caret_offset};
 }
 
 EditResult insert_table(const EditContext &c) {
@@ -890,5 +890,5 @@ EditResult edit_table(const EditContext &c, TableEdit edit) {
         }
         text += join_row(rows[r]) + (r + 1 < rows.size() ? "\n" : "");
     }
-    return Edited{apply(c.source, {{table->begin, table->end, text}}), table->begin + caret};
+    return Edited{::apply(c.source, {{table->begin, table->end, text}}), table->begin + caret};
 }

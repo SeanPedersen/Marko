@@ -1,5 +1,5 @@
 // Checks the keymap reader (German layout) against named (`xkbcli compile-keymap --layout de`) and numeric (keymap_numeric.txt) input on stdin.
-#include "../src/keymap.h"
+#include "../src/platform/linux/keymap.h"
 
 #include <cstdio>
 #include <iterator>

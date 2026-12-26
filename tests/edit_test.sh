@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 FTLC=${FTLC:-$(command -v ftlc || echo "$HOME/.ftlc/bin/ftlc")}
 out=$1; shift; mkdir -p "$out"
-"$FTLC" -O1 -g -fsanitize=undefined -w tests/edit_test.cpp $(ls src/*.cpp | grep -E '/(editor|source_edit|row_style|line_prefix|file_store|text|document|markdown|highlight|images)\.cpp$') third_party/md4c/md4c.c -o "$out/edit_test"
+"$FTLC" -O1 -g -fsanitize=undefined -w tests/edit_test.cpp $(ls src/*.cpp src/platform/posix/files.cpp | grep -E '/(files|paths|editor|source_edit|row_style|line_prefix|file_store|text|document|markdown|highlight|images)\.cpp$') third_party/md4c/md4c.c -o "$out/edit_test"
 i=0
 for file in "$@"; do
     for seed in 1 51 101; do

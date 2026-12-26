@@ -1,6 +1,7 @@
 // Pointer, keyboard shortcuts and text fields.
 #include "app.h"
 #include "paths.h"
+#include "platform/system.h"
 #include "text.h"
 
 #include <algorithm>
@@ -9,10 +10,9 @@
 
 namespace {
 
-constexpr uint32_t kLeftButton = 0x110, kRightButton = 0x111, kMiddleButton = 0x112, kSideButton = 0x113, kExtraButton = 0x114;
 constexpr uint32_t kDoubleClickMs = 400;
 constexpr int64_t kTooltipDelayMs = 600;
-constexpr float kWheelLines = 5, kWheelStep = 15; // compositors report 15 per wheel notch
+constexpr float kWheelLines = 5;
 constexpr float kZoomStep = 1.1f;
 constexpr float kDragThreshold = 5;
 
@@ -28,7 +28,7 @@ const Hit *App::hit_at(float x, float y) const {
 }
 
 uint32_t App::resize_edge(float x, float y) const {
-    if (!window_ || window_->maximized()) return kEdgeNone;
+    if (!window_ || window_->maximized() || window_->system_buttons_width() > 0) return kEdgeNone;
     const float border = px(kResizeBorder);
     return (y < border ? kEdgeTop : y >= height_ - border ? kEdgeBottom : 0u) | (x < border ? kEdgeLeft : x >= width_ - border ? kEdgeRight : 0u);
 }
@@ -83,6 +83,7 @@ void App::handle(const Event &e) {
             if (const std::string link = std::exchange(pressed_link_, {}); !link.empty() && text().selection().empty()) follow_link(link, e.mods.ctrl);
             return;
         case Kind::Scroll: return wheel(e);
+        case Kind::OpenFile: return open_from_outside(e.path);
     }
 }
 
@@ -253,7 +254,7 @@ void App::run(const Hit &hit) {
             if (tab && !(forward ? tab->forward : tab->back).empty()) switch_to([this, forward] { tabs_.step_history(forward); });
             return;
         }
-        case Action::Reveal: return reveal(editor_.path());
+        case Action::Reveal: return show_in_file_manager(editor_.path());
         case Action::RecentFile: return open_recent(store_.data().recent_files[hit.index]);
         case Action::RecentFolder: return open_folder(std::string(store_.data().recent_folders[hit.index]));
         case Action::Sidebar: return change_settings([](Settings &s) { s.sidebar_open = !s.sidebar_open; });
