@@ -6,6 +6,16 @@
 
 #include <utility>
 
+namespace {
+
+// Loaded on demand, because linking PDFKit would slow down every start.
+PDFDocument *open_document(std::string_view pdf) {
+    [[NSBundle bundleWithPath:@"/System/Library/Frameworks/PDFKit.framework"] load];
+    return [[NSClassFromString(@"PDFDocument") alloc] initWithData:[NSData dataWithBytes:pdf.data() length:pdf.size()]];
+}
+
+} // namespace
+
 struct PrintDialog::Native { std::string pdf; };
 
 PrintDialog::PrintDialog() : native_(std::make_unique<Native>()) {}
@@ -14,7 +24,7 @@ intptr_t PrintDialog::handle() const { return kNoHandle; }
 
 bool PrintDialog::open(std::string_view pdf, std::string_view title) {
     @autoreleasepool {
-        PDFDocument *document = [[PDFDocument alloc] initWithData:[NSData dataWithBytes:pdf.data() length:pdf.size()]];
+        PDFDocument *document = open_document(pdf);
         NSPrintInfo *paper = [NSPrintInfo.sharedPrintInfo copy];
         paper.topMargin = paper.bottomMargin = paper.leftMargin = paper.rightMargin = 0; // the pages have their own
         NSPrintOperation *operation = [document printOperationForPrintInfo:paper scalingMode:kPDFPrintPageScaleDownToFit autoRotate:NO];

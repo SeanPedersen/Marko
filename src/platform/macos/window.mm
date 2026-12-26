@@ -335,6 +335,7 @@ bool MacWindow::open(const std::string &title, int logical_w, int logical_h, std
         window_.titlebarAppearsTransparent = YES;
         window_.titleVisibility = NSWindowTitleHidden;
         window_.tabbingMode = NSWindowTabbingModeDisallowed;
+        window_.animationBehavior = NSWindowAnimationBehaviorNone; // there at once, instead of zooming in
         window_.contentMinSize = NSMakeSize(kMinLogicalWidth, kMinLogicalHeight);
         window_.delegate = delegate_;
         [window_ center];

@@ -20,7 +20,7 @@ printf '%s\n' third_party/md4c/md4c.c src/*.cpp src/platform/posix/*.cpp src/pla
     exec $compiler $common -O2 "$@" -c "$source" -o "$object"' sh '{}' "$@"
 
 app=build/marko.app; rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-xcrun clang++ $common "$out"/*.o -Wl,-dead_strip -framework Cocoa -framework QuartzCore -framework IOSurface -framework PDFKit -framework CoreServices -o "$app/Contents/MacOS/marko"
+xcrun clang++ $common "$out"/*.o -Wl,-dead_strip -framework Cocoa -framework QuartzCore -framework IOSurface -framework CoreServices -o "$app/Contents/MacOS/marko"
 cp packaging/macos/Info.plist "$app/Contents/Info.plist"
 cp packaging/macos/marko.icns "$app/Contents/Resources/marko.icns"
 if [ -n "${SIGN:-}" ]; then codesign --force --options runtime --timestamp --sign "$SIGN" "$app"; else codesign --force --sign - "$app"; fi
