@@ -31,7 +31,7 @@ void App::open_context_menu(const Hit &hit) {
         case Action::SelectTab:
         case Action::CloseTab: items = tab_menu(hit.index); break;
         case Action::TreeRow:
-        case Action::Unpin: items = tree_menu(tree_.rows()[hit.index]); break;
+        case Action::TogglePin: items = tree_menu(tree_.rows()[hit.index]); break;
         case Action::SidebarArea: if (tree_.root().empty() || search_open_) return;
             items = folder_items(tree_.root()); break;
         case Action::FoundName: items = file_items(std::string(search_.by_name()[hit.index].path)); break;

@@ -51,7 +51,7 @@ Tabs, folder, scroll positions and settings are kept in `~/.local/state/marko/se
 Files open ready to edit; there is no separate reading mode. Changes are **saved automatically** 1.5 seconds after the last one and when the window loses focus.
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
 
-- **Sidebar:** click opens a file in the current tab, middle click in a new one. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
+- **Sidebar:** click opens a file in the current tab, middle click in a new one. The pin on a row keeps it at the top of its folder. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.

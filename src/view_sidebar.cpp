@@ -7,7 +7,7 @@
 
 namespace {
 
-constexpr float kHeaderHeight = 36, kRowHeight = 25, kFoundRowHeight = 38, kSectionHeight = 28, kIndent = 12, kButton = 24, kTreeIcon = 14;
+constexpr float kHeaderHeight = 36, kRowHeight = 25, kFoundRowHeight = 38, kSectionHeight = 28, kIndent = 12, kButton = 24, kTreeIcon = 14, kPinWidth = 18;
 
 std::string upper(std::string_view text) {
     std::string out(text);
@@ -127,11 +127,11 @@ void App::draw_tree_row(Canvas &canvas, size_t index, const Rect &area, float in
         const char letter = git_letter(state);
         draw_label_in(canvas, {&letter, 1}, {right, area.y, px(14), area.h}, Face::Bold, px(kUiTextSize - 2), git_color(state));
     }
-    if (row.pinned) {
-        right -= px(16);
-        const Rect pin{right, visible.y, px(14), visible.h};
-        draw_icon(canvas, Icon::Pin, {right, area.y, px(14), area.h}, px(12), theme()[hovered(pin) ? Role::Text : Role::Muted]);
-        if (visible.h > 0) hits_.push_back({Action::Unpin, (uint32_t)index, pin, "Unpin"});
+    right -= px(kPinWidth); // kept free on every row, so names do not change when the pointer passes
+    if (row.pinned || over) {
+        const Rect pin{right, visible.y, px(kPinWidth), visible.h};
+        draw_icon(canvas, Icon::Pin, {right, area.y, px(kPinWidth), area.h}, px(12), theme()[hovered(pin) ? Role::Text : row.pinned ? Role::Accent : Role::Muted]);
+        if (visible.h > 0) hits_.push_back({Action::TogglePin, (uint32_t)index, pin, row.pinned ? "Unpin" : "Pin to top"});
     }
     draw_label_in(canvas, row.name(), {x + icon + px(6), area.y, right - x - icon - px(10), area.h}, Face::Sans, size, state == GitState::None || active ? color : git_color(state));
 }

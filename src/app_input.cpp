@@ -254,7 +254,7 @@ void App::run(const Hit &hit) {
         case Action::SidebarArea: return;
         case Action::SidebarEdge: drag_ = Drag::Sidebar; return;
         case Action::TreeRow: return open_tree_row(hit.index, false);
-        case Action::Unpin: tree_.toggle_pin(std::string(tree_.rows()[hit.index].path)); return tree_changed();
+        case Action::TogglePin: tree_.toggle_pin(std::string(tree_.rows()[hit.index].path)); return tree_changed();
         case Action::SortTree: return toggle_sort();
         case Action::SearchTree: return search_open_ ? close_search() : open_search();
         case Action::NewTreeFile: return start_new_file(tree_.root());

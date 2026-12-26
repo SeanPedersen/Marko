@@ -31,7 +31,7 @@ enum class Action : uint8_t {
     Outline, Find, Theme, Minimize, Maximize, Close, Heading, Fold, Link, Task, Command, FocusField, Replace, ReplaceAll, DialogButton,
     Home, SelectTab, CloseTab, NewTab, Back, Forward, Reveal, Toolbar, ResetZoom, Settings, CloseSettings, Setting,
     RecentFile, RecentFolder, ForgetFile, ForgetFolder,
-    Sidebar, SidebarArea, SidebarEdge, TreeRow, Unpin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
+    Sidebar, SidebarArea, SidebarEdge, TreeRow, TogglePin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
     NewBoard, BoardText, Card, CardText, CardLink, CardDetails, CloseCard, DeleteCard, NewCard, NewCardOnTop, NewColumn, CollapseColumn, DeleteColumn,
     MenuItem, CloseMenu, StartCommit, Commit, Revert, CancelField,
