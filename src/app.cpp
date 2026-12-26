@@ -63,11 +63,12 @@ void App::resize(int width, int height, float scale) {
     relayout();
 }
 
-std::array<pollfd, 2> App::poll_fds() const { return {{{watch_.fd(), POLLIN, 0}, {process_.fd(), POLLIN, 0}}}; }
+std::array<pollfd, 3> App::poll_fds() const { return {{{watch_.fd(), POLLIN, 0}, {process_.fd(), POLLIN, 0}, {print_dialog_.fd(), POLLIN, 0}}}; }
 
 void App::on_ready(std::span<const pollfd> fds) {
     constexpr int64_t kFolderRefreshDelayMs = 200; // saving causes several events
     if (fds[1].revents) finish_job();
+    if (fds[2].revents) update_print();
     if (!fds[0].revents) return;
     FileWatch::Changes changes = watch_.read();
     if (changes.file) file_changed();

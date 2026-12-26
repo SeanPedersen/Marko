@@ -18,6 +18,12 @@ struct Glyph {
     int offset_x = 0, offset_y = 0; // from the pen position on the baseline
 };
 
+struct GlyphOutline { // in units of the text size, y grows upwards
+    struct Step { enum Kind : uint8_t { Move, Line, Curve } kind = Move; float x = 0, y = 0, ax = 0, ay = 0, bx = 0, by = 0; }; // a, b: control points
+    std::vector<Step> steps;
+    float advance = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+};
+
 class Fonts {
 public:
     Fonts();
@@ -28,6 +34,9 @@ public:
     // Advance of `cp` in pixels, including kerning against `previous` (0 = none).
     float advance(Face face, float size, char32_t cp, char32_t previous = 0);
     const Glyph &glyph(Face face, float size, char32_t cp, float x_fraction);
+    uint32_t glyph_id(Face face, char32_t cp); // the same shape has the same one
+    const GlyphOutline &outline(uint32_t glyph_id);
+    void forget_outlines() { outlines_.clear(); }
     float baseline(Face face, float size, float line_height) const; // centers the font in a line box
 
 private:
@@ -52,6 +61,7 @@ private:
     std::unordered_map<uint32_t, Resolved> resolved_;
     std::array<std::vector<int16_t>, kFaces> kerning_; // ASCII pairs, filled on demand
     std::unordered_map<uint64_t, Glyph> glyphs_;
+    std::unordered_map<uint32_t, GlyphOutline> outlines_; // only while printing
     std::vector<std::unique_ptr<uint8_t[]>> glyph_blocks_;
     size_t glyph_block_used_ = 0;
     uint8_t *allocate_mask(size_t bytes);

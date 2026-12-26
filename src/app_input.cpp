@@ -218,6 +218,7 @@ void App::run(const Hit &hit) {
         case Action::None:
         case Action::Blocked: return;
         case Action::Outline: return change_settings([](Settings &s) { s.outline_open = !s.outline_open; });
+        case Action::Print: return print();
         case Action::Toolbar: return change_settings([](Settings &s) { s.toolbar_open = !s.toolbar_open; });
         case Action::Find: return find_open_ ? close_find() : open_find(Field::Query);
         case Action::Task: text().edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
@@ -327,6 +328,7 @@ bool App::shortcut(const Event &e) {
         case 'b': if (shift) return false; run({.action = Action::Outline}); return true;
         case 't': if (shift) reopen_tab(); else run({.action = Action::Theme}); return true;
         case 'n': new_document(); return true;
+        case 'p': print(); return true;
         case 'w': if (has_document()) close_tab(tabs_.active); else run({.action = Action::Close}); return true;
         case 'q': run({.action = Action::Close}); return true;
         case 'r': if (has_document()) leave_document([this] { reload(); }, true); return true;

@@ -6,11 +6,11 @@ def git(*arguments): return subprocess.run(["git", "-C", folder, *arguments], ca
 make_notes(); git("init", "-q"); git("add", "."); git("commit", "-qm", "start")
 p = start(folder); click(80, row(1)); time.sleep(.2)
 typed("Hi "); key("s", CTRL); time.sleep(.8); shot("modified"); expect("the edit is saved", read("alpha.md").startswith("# Hi Alpha"), read("alpha.md"))
-RIGHT_EDGE = WINDOW_WIDTH - 36 - 220 - 20  # of the text, which leaves room for the outline; file header, from there: find, formatting, revert, commit
-click(RIGHT_EDGE - 26 * 3 - 12 - 13, 56); typed("first"); shot("commit"); d.key(ENTER)
+RIGHT_EDGE = WINDOW_WIDTH - 36 - 220 - 20  # of the text, which leaves room for the outline; file header, from there: find, formatting, print, revert, commit
+click(RIGHT_EDGE - 26 * 4 - 14 - 13, 56); typed("first"); shot("commit"); d.key(ENTER)
 expect("commit", wait_for(lambda: git("log", "-1", "--format=%s").strip() == "first") and not git("status", "--porcelain"), git("log", "--stat"))
-time.sleep(.6); typed("Bad "); key("s", CTRL); time.sleep(.8); click(RIGHT_EDGE - 26 * 2 - 12 - 13, 56); shot("revert"); d.key(ENTER); time.sleep(.3); expect("Enter keeps the changes", "Bad" in read("alpha.md"))
-click(RIGHT_EDGE - 26 * 2 - 12 - 13, 56); click((WINDOW_WIDTH - 430) // 2 + 16 + 118 + 30, 285 + 150 - 31); shot("reverted"); expect("revert", wait_for(lambda: "Bad" not in read("alpha.md")), read("alpha.md"))
+time.sleep(.6); typed("Bad "); key("s", CTRL); time.sleep(.8); click(RIGHT_EDGE - 26 * 3 - 14 - 13, 56); shot("revert"); d.key(ENTER); time.sleep(.3); expect("Enter keeps the changes", "Bad" in read("alpha.md"))
+click(RIGHT_EDGE - 26 * 3 - 14 - 13, 56); click((WINDOW_WIDTH - 430) // 2 + 16 + 118 + 30, 285 + 150 - 31); shot("reverted"); expect("revert", wait_for(lambda: "Bad" not in read("alpha.md")), read("alpha.md"))
 typed("Q"); key("s", CTRL); time.sleep(.3); expect("the reverted text is what is edited", "Bad" not in read("alpha.md") and "Q" in read("alpha.md"), read("alpha.md"))
 menu(80, row(2), 4, 1, "tree_menu"); menu(80, row(0), 6, 1); expect("copy and paste into a folder", wait_for(lambda: exists("sub/beta.md")) and exists("beta.md"), os.listdir(folder + "/sub")); time.sleep(.5); shot("pasted")
 # rows: sub, deep, beta, gamma, alpha, beta, photo

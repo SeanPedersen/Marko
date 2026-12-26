@@ -120,6 +120,10 @@ void App::draw_header(Canvas &canvas) {
         end -= side + px(2);
         icon_button(canvas, {end, y, side, side}, {.icon = Icon::Format, .action = Action::Toolbar, .tip = "Formatting", .active = settings().toolbar_open});
     }
+    if (can_print()) {
+        end -= side + px(2);
+        icon_button(canvas, {end, y, side, side}, {.icon = Icon::Print, .action = Action::Print, .tip = "Print  Ctrl+P"});
+    }
     if (const GitState state = git_state(editor_.path()); state != GitState::None && editing()) {
         end -= side + px(10);
         icon_button(canvas, {end, y, side, side}, {.icon = Icon::Revert, .action = Action::Revert, .tip = "Revert to the last commit", .enabled = state != GitState::Untracked && state != GitState::Added});

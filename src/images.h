@@ -7,6 +7,7 @@
 struct Bitmap { std::vector<uint32_t> argb; int w = 0, h = 0; };
 
 bool image_size(const std::string &path, int &w, int &h); // reads only the start of the file
+bool is_vector_image(const std::string &path); // sharp at any size
 
 class ImageCache {
 public:

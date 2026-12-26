@@ -3,7 +3,7 @@
 A small, low-memory Markdown, text and YAML editor for Wayland, for single files and whole folders of notes.
 
 - **About 14 MB of RAM** with a typical document open, for reading and editing alike
-- One static executable of about 1 MB, with no GPU, toolkit or shared libraries
+- One static executable of about 1.3 MB, with no GPU, toolkit or shared libraries
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
 - Tables, task lists, coloured code, PNG/JPEG/SVG images, outline, find and replace, five themes, live reload
 - Kanban boards in plain Markdown files, compatible with the Obsidian Kanban plugin and Marko
@@ -58,6 +58,7 @@ marko asks before discarding changes, or when another program has changed the fi
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
 - **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.
+- **Print:** the printer button or Ctrl+P opens the desktop's print dialog, which can also save a PDF. Paper always gets dark text on white. Without a print dialog (it needs `xdg-desktop-portal`), your PDF viewer opens instead.
 - **Boards:** a file with `kanban-plugin: board` or `marko-kanban-plugin: board` in its front matter opens as a board; see below.
 
 | Key | Action |
@@ -76,6 +77,7 @@ marko asks before discarding changes, or when another program has changed the fi
 | Ctrl+D, Ctrl+B | sidebar, outline |
 | Ctrl+T, Ctrl + / - / 0, Ctrl+, | light / dark, zoom, settings |
 | Ctrl+A / C / X / V | select all, copy, cut, paste |
+| Ctrl+P | print, or save as PDF |
 | Ctrl+R, Ctrl+Q | reload, quit |
 
 Markdown typed by hand works too: `# `, `- `, `1. `, `> `, `- [ ] `, `**bold**`, three backticks and Enter.
@@ -111,6 +113,8 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `tabs`, `text_field`, `picker` | open files, one-line input, choosing files and folders |
 | `file_tree`, `folder_search`, `file_ops` | the sidebar's rows, searching a folder, creating, moving and trashing files |
 | `session`, `git`, `process` | what is remembered, reading git's output, running external programs |
+| `app_print`, `print_layout`, `print_dialog` | splitting a document into pages, handing it to the desktop's print dialog over D-Bus |
+| `pdf`, `deflate` | writing PDF files |
 | `document`, `markdown`, `highlight` | parse a file into flat arrays |
 | `layout` | line breaking and positions |
 | `editor`, `source_edit`, `row_style`, `line_prefix` | open file, caret and undo; the pure editing rules, for text and for whole rows |
@@ -125,7 +129,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 
     tests/run_all.sh
 
-This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), both board formats, and real windows in a private, headless `labwc` session.
+This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), both board formats, printing, and real windows in a private, headless `labwc` session.
 The window tests need `labwc`, `xkbcli`, `wl-clipboard`, `git` and `python3`, and never touch your own session or trash.
 
 To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 README.md`

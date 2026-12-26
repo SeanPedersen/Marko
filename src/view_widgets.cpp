@@ -27,9 +27,9 @@ float App::label_width(std::string_view text, Face face, float size) {
 float App::draw_label(Canvas &canvas, std::string_view text, float x, float baseline, float max_width, Face face, float size, Color color) {
     constexpr char32_t kEllipsis = U'…';
     const float start = x, limit = x + max_width - fonts_.advance(face, size, kEllipsis);
-    const auto draw_char = [&](char32_t cp, float advance) {
-        const float left = std::floor(x);
-        const Glyph &g = fonts_.glyph(face, size, cp, x - left);
+    const auto draw_char = [&](char32_t cp, float advance, float shift = 0) {
+        const float left = std::floor(x + shift);
+        const Glyph &g = fonts_.glyph(face, size, cp, x + shift - left);
         canvas.mask(g.mask, (int)left + g.offset_x, (int)std::lround(baseline) + g.offset_y, color);
         x += advance;
     };
@@ -42,7 +42,7 @@ float App::draw_label(Canvas &canvas, std::string_view text, float x, float base
         if (rest >= 0 && x + rest > start + max_width + 0.5f) { draw_char(kEllipsis, 0); return max_width; }
         if (rest >= 0) rest = std::max(0.0f, rest - advance);
         at += d.length;
-        if (advance > 0) draw_char(d.cp, advance);
+        if (advance > 0) draw_char(d.cp, advance, kerning_shift(fonts_, face, size, d.cp, previous));
         previous = d.cp;
     }
     return x - start;

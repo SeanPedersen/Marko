@@ -127,6 +127,8 @@ bool image_size(const std::string &path, int &w, int &h) {
     return true;
 }
 
+bool is_vector_image(const std::string &path) { return svg_size(path).has_value(); }
+
 const Bitmap &ImageCache::get(const std::string &path, int w, int h) {
     const auto found = std::ranges::find_if(entries_, [&](const Entry &e) { return e.path == path && e.bitmap.w == w && e.bitmap.h == h; });
     if (found != entries_.end()) {

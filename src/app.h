@@ -12,6 +12,7 @@
 #include "images.h"
 #include "layout.h"
 #include "picker.h"
+#include "print_dialog.h"
 #include "process.h"
 #include "session.h"
 #include "tabs.h"
@@ -29,7 +30,7 @@
 enum class Action : uint8_t {
     None, Blocked, // Blocked: covers what lies below without doing anything
     Outline, Find, Theme, Minimize, Maximize, Close, Heading, Fold, Link, Task, Command, FocusField, Replace, ReplaceAll, DialogButton,
-    Home, SelectTab, CloseTab, NewTab, Back, Forward, Reveal, Toolbar, ResetZoom, Settings, CloseSettings, Setting,
+    Home, SelectTab, CloseTab, NewTab, Back, Forward, Reveal, Print, Toolbar, ResetZoom, Settings, CloseSettings, Setting,
     RecentFile, RecentFolder, ForgetFile, ForgetFolder,
     Sidebar, SidebarArea, SidebarEdge, TreeRow, TogglePin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
@@ -56,7 +57,7 @@ public:
     void finish();                                           // before the program ends
     void resize(int width, int height, float scale);
     void handle(const Event &event);
-    std::array<pollfd, 2> poll_fds() const;
+    std::array<pollfd, 3> poll_fds() const;
     void on_ready(std::span<const pollfd> fds);
     void tick(int64_t now); // scroll animation and timers
     int wait_ms(int64_t now) const; // until the next tick is needed; -1: no timer is running
@@ -212,6 +213,12 @@ private:
     void copy_file(const std::string &path, bool cut);
     void paste_files(const std::string &directory);
     void trash(const std::string &path);
+
+    // app_print.cpp
+    bool can_print() const;
+    void print();
+    void update_print();
+    void show_pdf();
 
     // app_text_menu.cpp
     std::string selected_text();
@@ -387,6 +394,7 @@ private:
     bool menu_formats_ = false; // with a row of buttons for the style of the selection
     bool editing_link_ = false; // rather than adding one, while Field::Link is open
     Process process_;
+    PrintDialog print_dialog_;
     Job job_;                    // the one that is running
     std::vector<Job> jobs_;      // waiting
     GitStatus git_;

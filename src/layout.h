@@ -44,6 +44,7 @@ struct LayoutStyle {
 Layout layout_document(const Document &doc, Fonts &fonts, const LayoutStyle &style);
 
 float char_advance(Fonts &fonts, Face face, float size, char32_t cp, char32_t previous);
+float kerning_shift(Fonts &fonts, Face face, float size, char32_t cp, char32_t previous); // how much closer `cp` is drawn to `previous`; part of its advance
 float run_advance(Fonts &fonts, const Run &run, char32_t cp, char32_t previous);
 float text_x(const Document &doc, Fonts &fonts, const Run &run, uint32_t offset); // x of a byte offset inside a run
 uint32_t offset_at(const Document &doc, const Layout &layout, Fonts &fonts, float x, float y); // nearest text position

@@ -311,6 +311,8 @@ float char_advance(Fonts &fonts, Face face, float size, char32_t cp, char32_t pr
     return is_zero_width(cp) ? 0 : fonts.advance(face, size, cp, previous);
 }
 
+float kerning_shift(Fonts &fonts, Face face, float size, char32_t cp, char32_t previous) { return cp > ' ' && previous > ' ' ? char_advance(fonts, face, size, cp, previous) - char_advance(fonts, face, size, cp, 0) : 0; }
+
 float run_advance(Fonts &fonts, const Run &run, char32_t cp, char32_t previous) {
     return run.image != kNoImage ? run.width : char_advance(fonts, run.face, run.size, cp, previous);
 }

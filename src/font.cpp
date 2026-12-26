@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <limits>
+#include <span>
 #include <utility>
 
 #include <fcntl.h>
@@ -229,4 +230,46 @@ const Glyph &Fonts::glyph(Face face, float size, char32_t cp, float x_fraction) 
         g.mask = {data, w, h};
     }
     return glyphs_[key] = g;
+}
+
+uint32_t Fonts::glyph_id(Face face, char32_t cp) {
+    const Resolved r = resolve(face, cp);
+    return (uint32_t)r.file << 16 | r.glyph;
+}
+
+const GlyphOutline &Fonts::outline(uint32_t glyph_id) {
+    const auto [entry, is_new] = outlines_.try_emplace(glyph_id);
+    GlyphOutline &out = entry->second;
+    if (!is_new) return out;
+    const File &file = *files_[glyph_id >> 16];
+    const int glyph = (int)(glyph_id & 0xFFFF);
+    const float scale = file.unit_scale;
+    int advance = 0, bearing = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    stbtt_GetGlyphHMetrics(&file.info, glyph, &advance, &bearing);
+    stbtt_GetGlyphBox(&file.info, glyph, &x0, &y0, &x1, &y1);
+    out = {.advance = (float)advance * scale, .x0 = (float)x0 * scale, .y0 = (float)y0 * scale, .x1 = (float)x1 * scale, .y1 = (float)y1 * scale};
+    stbtt_vertex *vertices = nullptr;
+    const int count = stbtt_GetGlyphShape(&file.info, glyph, &vertices);
+    float x = 0, y = 0;
+    for (const stbtt_vertex &v : std::span(vertices, (size_t)std::max(count, 0))) {
+        GlyphOutline::Step step{.x = (float)v.x * scale, .y = (float)v.y * scale};
+        const float cx = (float)v.cx * scale, cy = (float)v.cy * scale;
+        if (v.type != STBTT_vmove) step.kind = v.type == STBTT_vline ? GlyphOutline::Step::Line : GlyphOutline::Step::Curve;
+        if (v.type == STBTT_vcurve) { // a quadratic curve as a cubic one
+            step.ax = x + (cx - x) * 2 / 3;
+            step.ay = y + (cy - y) * 2 / 3;
+            step.bx = step.x + (cx - step.x) * 2 / 3;
+            step.by = step.y + (cy - step.y) * 2 / 3;
+        } else if (v.type == STBTT_vcubic) {
+            step.ax = cx;
+            step.ay = cy;
+            step.bx = (float)v.cx1 * scale;
+            step.by = (float)v.cy1 * scale;
+        }
+        out.steps.push_back(step);
+        x = step.x;
+        y = step.y;
+    }
+    stbtt_FreeShape(&file.info, vertices);
+    return out;
 }
