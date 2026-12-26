@@ -15,6 +15,8 @@ char git_letter(GitState state);
 // Commands for Process. The folder is its working directory.
 std::vector<std::string> git_status_command();
 std::vector<std::string> git_commit_command(const std::string &path, const std::string &message); // only this file
+std::vector<std::string> git_push_command(); // the current branch
 std::vector<std::string> git_revert_command(const std::string &path);
 
 GitStatus parse_git_status(std::string_view output); // of git_status_command
+std::string git_push_error(std::string_view output); // the line of git_push_command that says what went wrong

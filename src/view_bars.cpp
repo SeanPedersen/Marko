@@ -129,6 +129,8 @@ void App::draw_header(Canvas &canvas) {
         end -= side + px(10);
         icon_button(canvas, {end, y, side, side}, {.icon = Icon::Revert, .action = Action::Revert, .tip = "Revert to the last commit", .enabled = state != GitState::Untracked && state != GitState::Added});
         end -= side;
+        icon_button(canvas, {end, y, side, side}, {.icon = Icon::ArrowUp, .action = Action::StartCommitAndPush, .tip = "Commit and push this file"});
+        end -= side;
         icon_button(canvas, {end, y, side, side}, {.icon = Icon::Check, .action = Action::StartCommit, .tip = "Commit this file"});
         end -= px(18);
         const char letter = git_letter(state);

@@ -40,8 +40,20 @@ std::vector<std::string> git_commit_command(const std::string &path, const std::
     return git_script("git --literal-pathspecs add -- \"$1\" && exec git --literal-pathspecs commit --quiet -m \"$2\" -- \"$1\"", {path, message});
 }
 
+// The output is held back until the end: git would be killed by writing to marko after it was closed.
+std::vector<std::string> git_push_command() {
+    return git_script("output=$(git push --quiet 2>&1); result=$?; printf '%s\\n' \"$output\"; exit $result", {});
+}
+
 std::vector<std::string> git_revert_command(const std::string &path) {
     return git_script("exec git --literal-pathspecs checkout --quiet HEAD -- \"$1\"", {path});
+}
+
+std::string git_push_error(std::string_view output) {
+    if (output.starts_with("To ")) output.remove_prefix(std::min(output.find('\n'), output.size() - 1) + 1); // the address comes first when the remote rejects
+    output = output.substr(0, output.find('\n'));
+    output.remove_prefix(std::min(output.find_first_not_of(" !"), output.size()));
+    return std::string(output);
 }
 
 GitStatus parse_git_status(std::string_view output) {

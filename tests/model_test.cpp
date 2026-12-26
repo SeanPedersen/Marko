@@ -121,6 +121,12 @@ void test_git(const std::string &root) {
     put(note, "2\n");
     check(status()[note] == GitState::Modified, "modified");
     check(run(process, root, git_revert_command(note)) == 0 && get(note) == "1\n" && !status().contains(note), "revert");
+    check(run(process, root, git_push_command()) != 0 && git_push_error(process.output()).starts_with("fatal: "), "push without a remote: " + process.output());
+    check(run(process, root, {"sh", "-c", "git init -q --bare remote.git && git remote add origin ./remote.git && git push -qu origin HEAD"}) == 0, "remote: " + process.output());
+    put(note, "3\n");
+    check(run(process, root, git_commit_command(note, "three")) == 0 && run(process, root + "/notes", git_push_command()) == 0, "push: " + process.output());
+    check(run(process, root, {"sh", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git -C remote.git rev-parse HEAD)\""}) == 0, "the remote has the commit");
+    check(run(process, root, {"sh", "-c", "git commit -q --amend -m other"}) == 0 && run(process, root, git_push_command()) != 0 && git_push_error(process.output()).starts_with("[rejected]"), "rejected push: " + process.output());
 }
 
 std::string order(const TabList &list) {

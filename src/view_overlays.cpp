@@ -193,10 +193,11 @@ void App::draw_commit(Canvas &canvas) {
     canvas.fill({0, 0, (float)width_, (float)height_}, kDim);
     draw_popup(canvas, box, px(10));
     hits_.push_back({Action::Blocked, 0, box, {}});
-    draw_label(canvas, "Commit " + tab_title(*tabs_.current()), box.x + padding, box.y + px(32), width - 2 * padding, Face::Bold, px(15), theme()[Role::Text]);
+    const std::string verb = commit_pushes_ ? "Commit and push" : "Commit";
+    draw_label(canvas, verb + " " + tab_title(*tabs_.current()), box.x + padding, box.y + px(32), width - 2 * padding, Face::Bold, px(15), theme()[Role::Text]);
     canvas.fill_round({input.x - 1, input.y - 1, input.w + 2, input.h + 2}, px(7), theme()[Role::Accent]);
     canvas.fill_round(input, px(6), theme()[Role::Surface]);
     draw_field(canvas, Field::Commit, {input.x + px(10), input.y, input.w - px(20), input.h}, "Describe the change");
-    const float y = box.y + height - px(46), next = text_button(canvas, "Commit", box.x + px(16), y, px(30), {.action = Action::Commit}, true);
+    const float y = box.y + height - px(46), next = text_button(canvas, verb, box.x + px(16), y, px(30), {.action = Action::Commit}, true);
     text_button(canvas, "Cancel", next + px(8), y, px(30), {.action = Action::CancelField}, false);
 }

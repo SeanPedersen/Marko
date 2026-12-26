@@ -35,7 +35,7 @@ enum class Action : uint8_t {
     Sidebar, SidebarArea, SidebarEdge, TreeRow, TogglePin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
     NewBoard, BoardText, Card, CardText, CardLink, CardDetails, CloseCard, DeleteCard, NewCard, NewCardOnTop, NewColumn, CollapseColumn, DeleteColumn,
-    SaveLink, MenuItem, CloseMenu, StartCommit, Commit, Revert, CancelField,
+    SaveLink, MenuItem, CloseMenu, StartCommit, StartCommitAndPush, Commit, Revert, CancelField,
 };
 
 enum class Command : uint8_t {
@@ -73,7 +73,7 @@ private:
     static constexpr size_t kNone = SIZE_MAX;
     struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; std::string_view shortcut = {}; }; // separated: a line above it
     struct Job { // an external program and what to do when it ends
-        enum class Kind : uint8_t { Status, Commit, Revert, Paste } kind = Kind::Status;
+        enum class Kind : uint8_t { Status, Commit, Push, Revert, Paste } kind = Kind::Status;
         std::string directory;
         std::vector<std::string> command;
         std::vector<Transfer> transfers; // of a paste
@@ -261,12 +261,15 @@ private:
     // app_jobs.cpp: git and copying files
     void queue_job(Job job);
     void start_job();
+    bool job_ended(); // true once, when the running job has ended
+    void drop_push();
+    bool push_waits() const { return !jobs_.empty() && jobs_.front().kind == Job::Kind::Push; }
     void finish_job();
     void finish_all_jobs();
     bool changing_files() const;
     void refresh_git();
     GitState git_state(const std::string &path) const;
-    void start_commit(); // of the current document
+    void start_commit(bool and_push); // of the current document
     void commit(const std::string &message);
     void revert();
 
@@ -405,6 +408,7 @@ private:
     bool dirty_ = true, quit_ = false;
     bool keeps_session_ = false; // windows opened for a single file do not replace the saved tabs
     bool find_open_ = false, settings_open_ = false, search_open_ = false, tooltip_shown_ = false;
+    bool commit_pushes_ = false; // what the open commit box does after committing
 
     float scroll_ = 0, scroll_target_ = 0, outline_scroll_ = 0, home_scroll_ = 0, sidebar_scroll_ = 0, picker_scroll_ = 0;
     float dragged_sidebar_width_ = 0; // logical pixels; 0: use the setting

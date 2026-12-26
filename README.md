@@ -7,7 +7,7 @@ A small, low-memory Markdown, text and YAML editor for Linux (Wayland), Windows 
 - Edits formatted text in place and changes only the bytes you touch; the rest of the file stays exactly as it was
 - Tables, task lists, coloured code, PNG/JPEG/SVG images, outline, find and replace, five themes, live reload
 - Kanban boards in plain Markdown files, compatible with the Obsidian Kanban plugin and Marko
-- Folder sidebar with search, tabs, and git status, commit and revert for single files
+- Folder sidebar with search, tabs, and git status, commit (and push) and revert for single files
 
 marko talks to each system directly: the Wayland protocol on Linux, Win32 on Windows, AppKit on macOS. It draws on the CPU and memory-maps the fonts already on your system.
 
@@ -80,7 +80,7 @@ marko asks before discarding changes, or when another program has changed the fi
 - **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder.
-- **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit or revert the open file.
+- **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit, commit and push, or revert the open file.
 - **Print:** the printer button or Ctrl+P opens the desktop's print dialog, which can also save a PDF. Paper always gets dark text on white. Without a print dialog (it needs `xdg-desktop-portal`), your PDF viewer opens instead, as it always does on Windows.
 - **Boards:** a file with `kanban-plugin: board` or `marko-kanban-plugin: board` in its front matter opens as a board; see below.
 
@@ -123,7 +123,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 
 - No input methods (Chinese, Japanese or Korean typing), colour emoji, text inside SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
 - On Linux, Wayland only
-- Git needs the `git` command; pull and push are left to it
+- Git needs the `git` command; pull is left to it, and so is setting up where a branch is pushed to
 - Files that are not UTF-8 or UTF-16, or that mix line endings, open read-only, because saving could damage them
 
 ## Code

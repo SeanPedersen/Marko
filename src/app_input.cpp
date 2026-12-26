@@ -291,7 +291,8 @@ void App::run(const Hit &hit) {
         case Action::DeleteColumn: board_.deleting = {hit.index, 0}; dialog_ = Dialog::DeleteColumn; return;
         case Action::MenuItem: return choose_menu_item(hit.index);
         case Action::CloseMenu: menu_.clear(); return;
-        case Action::StartCommit: return start_commit();
+        case Action::StartCommit: return start_commit(false);
+        case Action::StartCommitAndPush: return start_commit(true);
         case Action::Commit: return commit(field(Field::Commit).text);
         case Action::Revert: dialog_ = Dialog::Revert; return;
         case Action::ForgetFile: { const std::string path = store_.data().recent_files[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_files, path); }); return save_session_soon(); }
