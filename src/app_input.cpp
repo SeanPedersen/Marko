@@ -10,13 +10,28 @@
 
 namespace {
 
-constexpr uint32_t kDoubleClickMs = 400;
+constexpr uint32_t kDoubleClickMs = 400, kMaxClicks = 3;
 constexpr int64_t kTooltipDelayMs = 600;
 constexpr float kWheelLines = 5;
 constexpr float kZoomStep = 1.1f;
 constexpr float kDragThreshold = 5;
 
 bool is_word_char(char32_t cp) { return cp == '_' || (cp >= '0' && cp <= '9') || (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= 0xC0 && cp < 0x2000); }
+
+TextRange word_around(std::string_view text, size_t offset) {
+    size_t begin = offset, end = offset;
+    while (begin > 0 && is_word_char(decode_utf8(text, previous_char(text, begin)).cp)) begin = previous_char(text, begin);
+    while (end < text.size() && is_word_char(decode_utf8(text, end).cp)) end += decode_utf8(text, end).length;
+    return {(uint32_t)begin, (uint32_t)end};
+}
+
+struct Selected { uint32_t anchor, focus; };
+
+// From what was selected first to what is under the pointer, on either side of it.
+Selected span_of(TextRange origin, TextRange reached) {
+    if (reached.begin < origin.begin) return {origin.end, reached.begin};
+    return {origin.begin, std::max(origin.end, reached.end)};
+}
 
 } // namespace
 
@@ -102,6 +117,13 @@ void App::wheel(const Event &e) {
     scroll_to(scroll_target_ + amount, !e.smooth_device);
 }
 
+// Quick clicks in one place count up to three, then start again.
+uint32_t App::count_click(const Event &e) {
+    const bool again = e.time_ms - last_click_.time_ms < kDoubleClickMs && std::hypot(e.x - last_click_.x, e.y - last_click_.y) <= px(kDragThreshold);
+    last_click_ = {e.time_ms, again && last_click_.count < kMaxClicks ? last_click_.count + 1 : 1, e.x, e.y};
+    return last_click_.count;
+}
+
 void App::press(const Event &e) {
     dirty_ = true;
     pressed_link_.clear();
@@ -125,8 +147,9 @@ void App::press(const Event &e) {
     }
     if (e.button != kLeftButton) return;
 
-    const bool double_click = e.time_ms - last_click_ms_ < kDoubleClickMs;
-    last_click_ms_ = double_click ? 0 : e.time_ms;
+    const uint32_t clicks = count_click(e);
+    const bool double_click = clicks == 2;
+    const auto unit = (SelectUnit)(clicks - 1);
     if (const uint32_t edge = resize_edge(e.x, e.y)) return window_->start_resize(edge);
     const bool keeps_field = picking() || field_ == Field::Commit || hit.action == Action::FocusField || (field_ == Field::Link && (hit.action == Action::SaveLink || hit.action == Action::Blocked));
     const bool in_popup = !menu_.empty() || suggestions_ || (field_ == Field::Link && keeps_field);
@@ -145,6 +168,7 @@ void App::press(const Event &e) {
         board_.drag = CardDrag{.card = card_place(hit.index), .start_x = e.x, .start_y = e.y};
         return;
     }
+    if (hit.action == Action::FocusField) return press_field(e, hit, unit);
     const bool places_caret = hit.action == Action::CardText || hit.action == Action::Link;
     if (under && !places_caret) return run(hit);
     if (!board_.open && e.y < px(kTitleBarHeight)) {
@@ -164,7 +188,13 @@ void App::press(const Event &e) {
     goal_x_ = -1;
     if (editing() && !e.mods.shift && to_text_y(e.y) > text_layout().height) { text().set_caret_at_end(); return sync(true); }
     const uint32_t offset = offset_at(text().doc, text_layout(), fonts_, to_text_x(e.x), to_text_y(e.y));
-    if (double_click) return select_word(offset);
+    drag_unit_ = unit;
+    if (unit != SelectUnit::Character) {
+        select_range(unit == SelectUnit::Word ? word_around(text().doc.text, offset) : line_at(text().doc, offset));
+        drag_origin_ = text().selection();
+        drag_ = Drag::Select;
+        return;
+    }
     if (opens_link(hit, e.mods.ctrl) && !e.mods.shift) pressed_link_ = text().doc.links[hit.index];
     drag_ = Drag::Select;
     place_caret(offset, e.mods.shift);
@@ -179,12 +209,13 @@ void App::drag(const Event &e) {
             return relayout();
         case Drag::Tab: return drag_tab(e);
         case Drag::Card: if (board_.drag) drag_card(e); return;
+        case Drag::Field: return drag_field(e);
         case Drag::Scrollbar: {
             const float thumb = viewport_height() * viewport_height() / (viewport_height() + max_scroll());
             return scroll_to((e.y - drag_offset_ - content_top()) / std::max(1.0f, viewport_height() - thumb) * max_scroll(), false);
         }
         case Drag::Select:
-            place_caret(offset_at(text().doc, text_layout(), fonts_, to_text_x(e.x), to_text_y(e.y)), true);
+            extend_selection(offset_at(text().doc, text_layout(), fonts_, to_text_x(e.x), to_text_y(e.y)));
             if (board_.open) return sync(true);
             if (e.y > height_) scroll_to(scroll_ + (e.y - height_), false);
             if (e.y < content_top()) scroll_to(scroll_ + (e.y - content_top()), false);
@@ -205,14 +236,39 @@ void App::drag_tab(const Event &e) {
     }
 }
 
-void App::select_word(uint32_t offset) {
-    uint32_t begin = offset, end = offset;
-    const std::string_view content = text().doc.text;
-    while (begin > 0 && is_word_char(decode_utf8(content, previous_char(content, begin)).cp)) begin = (uint32_t)previous_char(content, begin);
-    while (end < content.size() && is_word_char(decode_utf8(content, end).cp)) end += decode_utf8(content, end).length;
-    text().set_caret(begin, false); // both before `sync`, which may show a formula differently
-    text().set_caret(end, true);
+void App::select_range(TextRange range) {
+    text().set_caret(range.begin, false); // both before `sync`, which may show a formula differently
+    text().set_caret(range.end, true);
     sync(editing());
+}
+
+void App::extend_selection(uint32_t offset) {
+    if (drag_unit_ == SelectUnit::Character) return place_caret(offset, true);
+    const Selected selected = span_of(drag_origin_, drag_unit_ == SelectUnit::Word ? word_around(text().doc.text, offset) : line_at(text().doc, offset));
+    text().set_caret(selected.anchor, false);
+    text().set_caret(selected.focus, true);
+    sync(false);
+}
+
+void App::press_field(const Event &e, const Hit &hit, SelectUnit unit) {
+    const auto which = (Field)hit.index;
+    if (field_ != which) focus(which);
+    TextField &f = field(which);
+    drag_offset_ = hit.rect.x + px(kFieldMargin);
+    const size_t offset = field_offset_at(which, e.x - drag_offset_);
+    const TextRange clicked = unit == SelectUnit::Character ? TextRange{(uint32_t)offset, (uint32_t)offset} : unit == SelectUnit::Word ? word_around(f.text, offset) : TextRange{0, (uint32_t)f.text.size()};
+    f.select(e.mods.shift ? f.anchor : clicked.begin, clicked.end);
+    drag_ = Drag::Field;
+    drag_unit_ = unit;
+    drag_origin_ = e.mods.shift ? TextRange{(uint32_t)f.anchor, (uint32_t)f.anchor} : clicked;
+}
+
+void App::drag_field(const Event &e) {
+    if (field_ == Field::None || drag_unit_ == SelectUnit::Line) return;
+    TextField &f = field(field_);
+    const size_t offset = field_offset_at(field_, e.x - drag_offset_);
+    const Selected selected = span_of(drag_origin_, drag_unit_ == SelectUnit::Word ? word_around(f.text, offset) : TextRange{(uint32_t)offset, (uint32_t)offset});
+    f.select(selected.anchor, selected.focus);
 }
 
 // Clicked formulas show what they are made of, with the caret at its beginning.
@@ -237,7 +293,6 @@ void App::run(const Hit &hit) {
         case Action::Task: text().edit([&](const EditContext &c) { return toggle_task(c, hit.index); }); return sync(false);
         case Action::Command: menu_.clear(); return command((Command)hit.index);
         case Action::SaveLink: return apply_link(std::string(field(Field::Link).text));
-        case Action::FocusField: if (field_ != (Field)hit.index) focus((Field)hit.index); return;
         case Action::Replace: return replace_match();
         case Action::ReplaceAll: return replace_all();
         case Action::DialogButton: return answer_dialog(hit.index);
@@ -290,6 +345,7 @@ void App::run(const Hit &hit) {
         case Action::NewBoard: return create_board(working_directory());
         case Action::BoardText: return toggle_board_text();
         case Action::Link:
+        case Action::FocusField:
         case Action::Card:
         case Action::CardText: return; // see press
         case Action::CardLink: return follow_link(std::string(board_.links[hit.index]));

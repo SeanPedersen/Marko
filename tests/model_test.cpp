@@ -173,6 +173,19 @@ void test_paths_from_above(const std::string &root) {
     check(parse_document(root + "/a/b/n.md", "![p](/img/one.svg)\n").images.size() == 1 && parse_document(root + "/a/b/n.md", "![p](/img/none.svg)\n").images.empty(), "pictures from above");
 }
 
+void test_line_at() {
+    const auto line = [](const std::string &markdown, const std::string &at) {
+        const Document doc = parse_document("/x.md", markdown, {.editable = true});
+        const TextRange range = line_at(doc, (uint32_t)doc.text.find(at) + 1);
+        return std::string(doc.slice(range.begin, range.end));
+    };
+    check(line("# Head **bold** end\n\nnext\n", "bold") == "Head bold end" && line("one\n\ntwo words\n\nthree\n", "words") == "two words", "line of a heading and paragraph");
+    check(line("- first item\n- second item\n", "second") == "second item" && line("1. [ ] a task\n", "task") == "a task", "line of a list item, without its marker");
+    check(line("| aa bb | cc |\n| --- | --- |\n| dd ee | ff |\n", "ee") == "dd ee", "a table cell");
+    check(line("```\nint a;\nint b;\nint c;\n```\n", "b;") == "int b;" && line("one  \ntwo\n", "two") == "two", "between line breaks");
+    check(line_at(Document{}, 0).empty(), "line of an empty document");
+}
+
 void test_note_suggestions(const std::string &root) {
     const auto at = [](const std::string &marked) { // '^' is the caret, in the source
         Editor editor;
@@ -292,6 +305,7 @@ int main(int, char **arguments) {
     test_files(root + "/files");
     test_session(root);
     test_git(root + "/git");
+    test_line_at();
     test_pull(root + "/pull");
     test_note_suggestions(root + "/suggestions");
     test_paths_from_above(root + "/above");

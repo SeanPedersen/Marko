@@ -19,6 +19,7 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/pins" pin_window_test.py; echo "exit $?"; } >"$out/pins.log" 2>&1 &
 { tests/window_test.sh "$out/links" link_window_test.py; echo "exit $?"; } >"$out/links.log" 2>&1 &
 { tests/window_test.sh "$out/notes" note_link_window_test.py; echo "exit $?"; } >"$out/notes.log" 2>&1 &
+{ tests/window_test.sh "$out/clicks" click_window_test.py; echo "exit $?"; } >"$out/clicks.log" 2>&1 &
 { tests/window_test.sh "$out/print" print_window_test.py; echo "exit $?"; } >"$out/print.log" 2>&1 &
 { tests/window_test.sh "$out/toolbar" toolbar_window_test.py; echo "exit $?"; } >"$out/toolbar.log" 2>&1 &
 { tests/window_test.sh "$out/textmenu" text_menu_window_test.py; echo "exit $?"; } >"$out/textmenu.log" 2>&1 &
@@ -27,7 +28,7 @@ out=build/tests; mkdir -p "$out"
 { tests/window_test.sh "$out/editor" edit_window_test.py; echo "exit $?"; } >"$out/editor.log" 2>&1 &
 wait
 status=0
-for name in keymap model kanban math chemistry edit reader editor folder menus board boardfile pins links notes textmenu toolbar print size formula; do
+for name in keymap model kanban math chemistry edit reader editor folder menus board boardfile pins links notes clicks textmenu toolbar print size formula; do
     if grep -qax 'exit 0' "$out/$name.log"; then echo "ok   $name"; else echo "FAIL $name, see $out/$name.log"; status=1; fi
 done
 exit $status

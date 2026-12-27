@@ -72,7 +72,8 @@ public:
 private:
     enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert, DeleteCard, DeleteColumn, CreateNote };
     enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FileReload, FolderRefresh, Search, GitStatus, Suggestions, Count };
-    enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar, Card };
+    enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar, Card, Field };
+    enum class SelectUnit : uint8_t { Character, Word, Line }; // what one, two and three clicks select and dragging then adds
     static constexpr size_t kNone = SIZE_MAX;
     struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; std::string_view shortcut = {}; }; // separated: a line above it
     struct Job { // an external program and what to do when it ends
@@ -136,7 +137,12 @@ private:
     void field_changed();
     void submit_field(bool shift);
     void cancel_field();
-    void select_word(uint32_t offset);
+    void select_range(TextRange range);
+    void extend_selection(uint32_t offset);
+    void press_field(const Event &event, const Hit &hit, SelectUnit unit);
+    void drag_field(const Event &event);
+    size_t field_offset_at(Field which, float x); // `x`: from the left edge of the field
+    uint32_t count_click(const Event &event);
     void finish_click(const Event &e);
 
     // app_find.cpp
@@ -393,7 +399,7 @@ private:
     void draw_commit(Canvas &canvas);
 
     static constexpr float kTitleBarHeight = 40, kHeaderHeight = 32, kToolbarHeight = 36, kPagePadding = 36, kResizeBorder = 6, kScrollbarWidth = 12;
-    static constexpr float kOutlineWidth = 220, kOutlineGap = 20, kSidebarGap = 12, kMinWidthForOutline = 640, kOutlineRowHeight = 26, kUiTextSize = 13;
+    static constexpr float kOutlineWidth = 220, kOutlineGap = 20, kSidebarGap = 12, kMinWidthForOutline = 640, kOutlineRowHeight = 26, kUiTextSize = 13, kFieldMargin = 6; // kFieldMargin: beside the text of a field, where clicks count too
     static constexpr float kMinWidthForSidebar = 520, kPickerRowHeight = 28, kPickerListHeight = 308;
 
     static constexpr float kColumnWidth = 280, kColumnPadding = 8, kCardPadding = 10, kCardPaddingY = 8, kCardTextSize = 13, kCardWindowPadding = 20;
@@ -449,9 +455,11 @@ private:
     float mouse_x_ = -1, mouse_y_ = -1;
     Drag drag_ = Drag::None;
     float drag_offset_ = 0;
+    SelectUnit drag_unit_ = SelectUnit::Character;
+    TextRange drag_origin_; // selected by the clicks before dragging; stays selected
     std::string pressed_link_; // opened on release, unless text was selected instead
     size_t drag_tab_ = 0;
-    uint32_t last_click_ms_ = 0;
+    struct { uint32_t time_ms = 0, count = 0; float x = 0, y = 0; } last_click_;
 
     uint32_t laid_out_revision_ = 0;
     float goal_x_ = -1; // column that Up and Down try to keep

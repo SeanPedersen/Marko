@@ -9,6 +9,7 @@
 struct TextField {
     std::string text;
     size_t caret = 0, anchor = 0; // bytes; the selection lies between them
+    float scroll = 0;             // pixels that text too long for its place is moved to the left
 
     void set(std::string value);              // caret at the end
     void select(size_t begin, size_t end);

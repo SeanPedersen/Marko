@@ -52,6 +52,7 @@ struct LinkSource {
 };
 std::optional<LinkSource> link_in(const Document &doc, std::string_view source, TextRange range); // the first one that `range` touches
 TextRange word_at(const Document &doc, uint32_t text);
+TextRange line_at(const Document &doc, uint32_t text); // up to the next line break in the paragraph, list item or table cell, however it is wrapped
 bool can_link(const Document &doc, TextRange range); // within one paragraph or table cell
 EditResult set_link(const EditContext &c, std::string_view address); // of the selection or word; an empty address removes the link
 bool is_web_address(std::string_view text);

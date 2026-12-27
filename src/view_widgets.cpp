@@ -69,14 +69,30 @@ void App::icon_button(Canvas &canvas, const Rect &rect, const IconButton &button
     hits_.push_back({button.enabled ? button.action : Action::Blocked, button.index, rect, button.tip});
 }
 
-// Text that is too long scrolls so that the caret stays visible.
+size_t App::field_offset_at(Field which, float x) {
+    const std::string_view content = field(which).text;
+    const float size = px(kUiTextSize), target = x + field(which).scroll;
+    float left = 0;
+    for (size_t at = 0; at < content.size();) {
+        const size_t next = next_cluster(content, at);
+        const float right = label_width(content.substr(0, next), Face::Sans, size);
+        if (target < (left + right) / 2) return at;
+        left = right;
+        at = next;
+    }
+    return content.size();
+}
+
+// Text that is too long scrolls, but only as far as the caret needs to be visible.
 void App::draw_field(Canvas &canvas, Field which, const Rect &area, std::string_view hint) {
-    const TextField &f = field(which);
+    TextField &f = field(which);
     const float size = px(kUiTextSize), line = std::max(1.0f, std::round(px(1))), inset = px(5);
     const auto x_of = [&](size_t offset) { return label_width(std::string_view(f.text).substr(0, offset), Face::Sans, size); };
-    const float caret = x_of(f.caret), left = area.x - std::max(0.0f, caret - area.w + 2 * line);
+    const float caret = x_of(f.caret), room = area.w - 2 * line, longest = std::max(0.0f, x_of(f.text.size()) - room);
+    f.scroll = std::clamp(std::clamp(f.scroll, std::max(0.0f, caret - room), std::max(caret, 0.0f)), 0.0f, longest);
+    const float left = area.x - f.scroll;
     const Canvas clip = canvas;
-    hits_.push_back({Action::FocusField, (uint32_t)which, area, {}});
+    hits_.push_back({Action::FocusField, (uint32_t)which, {area.x - px(kFieldMargin), area.y, area.w + 2 * px(kFieldMargin), area.h}, {}});
     canvas.set_clip({std::max(area.x, (float)clip.clip_x0), std::max(area.y, (float)clip.clip_y0), area.w, std::min(area.h, (float)clip.clip_y1 - area.y)});
     if (f.text.empty()) draw_label_in(canvas, hint, area, Face::Sans, size, theme()[Role::Muted]);
     if (field_ == which && f.caret != f.anchor) {

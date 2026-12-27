@@ -655,6 +655,20 @@ bool can_style(const Document &doc, TextRange range) {
     return false;
 }
 
+TextRange line_at(const Document &doc, uint32_t text) {
+    if (doc.blocks.empty()) return {text, text};
+    const Block &block = doc.blocks[block_at(doc, text)];
+    TextRange line{block.text_begin, block.text_end};
+    if (const auto cell = cell_at(doc, text)) {
+        const Cell &c = doc.cells[*cell];
+        line = {doc.spans[c.first_span].begin, doc.spans[c.last_span - 1].end};
+    }
+    text = std::clamp(text, line.begin, line.end);
+    const std::string_view content = doc.slice(line.begin, line.end);
+    const size_t at = text - line.begin, before = content.substr(0, at).rfind('\n'), after = content.find('\n', at);
+    return {before == content.npos ? line.begin : line.begin + (uint32_t)before + 1, after == content.npos ? line.end : line.begin + (uint32_t)after};
+}
+
 TextRange word_at(const Document &doc, uint32_t text) {
     TextRange range{text, text};
     const auto is_word = [&](uint32_t at) { const char ch = doc.text[at]; return (unsigned char)ch >= 0x80 || isalnum((unsigned char)ch) || ch == '_'; };
