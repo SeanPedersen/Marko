@@ -19,6 +19,7 @@ void App::sync(bool follow_caret) {
     if (drag_ == Drag::None && !(showing_board() && !board_.open)) text().update_open_formula(); // not while selecting, as it moves the text
     if (board_.open) sync_card(follow_caret);
     else sync_document(follow_caret);
+    update_suggestions();
 }
 
 void App::sync_document(bool follow_caret) {
@@ -178,7 +179,9 @@ bool App::edit_key(const Event &e) {
     if (ctrl || e.mods.alt || e.mods.super || e.key >= kKeyEscape || e.key < ' ') return false;
     std::string typed;
     append_utf8(typed, e.key);
-    return edited(text().type(typed));
+    edited(text().type(typed));
+    open_suggestions();
+    return true;
 }
 
 void App::command(Command command) {

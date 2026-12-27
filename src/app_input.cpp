@@ -108,6 +108,7 @@ void App::press(const Event &e) {
     if (e.button == kSideButton || e.button == kExtraButton) return dialog_ == Dialog::None && !picking() && !settings_open_ && menu_.empty() ? run({.action = e.button == kSideButton ? Action::Back : Action::Forward}) : (void)0;
     const Hit *const under = hit_at(e.x, e.y);
     const Hit hit = under ? *under : Hit{}; // running it may redraw and invalidate the list
+    if (hit.action != Action::Suggestion && hit.action != Action::Blocked) close_suggestions();
     if (e.button == kMiddleButton) {
         if (hit.action == Action::SelectTab || hit.action == Action::CloseTab) close_tab(hit.index);
         if (hit.action == Action::TreeRow) open_tree_row(hit.index, true);
@@ -128,7 +129,7 @@ void App::press(const Event &e) {
     last_click_ms_ = double_click ? 0 : e.time_ms;
     if (const uint32_t edge = resize_edge(e.x, e.y)) return window_->start_resize(edge);
     const bool keeps_field = picking() || field_ == Field::Commit || hit.action == Action::FocusField || (field_ == Field::Link && (hit.action == Action::SaveLink || hit.action == Action::Blocked));
-    const bool in_popup = !menu_.empty() || (field_ == Field::Link && keeps_field);
+    const bool in_popup = !menu_.empty() || suggestions_ || (field_ == Field::Link && keeps_field);
     const bool in_card = in_popup || hit.action == Action::CardText || hit.action == Action::Link || hit.action == Action::Task;
     if (board_.open && !board_.open->window && !in_card) close_card(true);
     if (field_ != Field::None && !keeps_field) blur();
@@ -306,6 +307,9 @@ void App::run(const Hit &hit) {
         case Action::StartCommitAndPush: return start_commit(true);
         case Action::Commit: return commit(field(Field::Commit).text);
         case Action::Revert: dialog_ = Dialog::Revert; return;
+        case Action::Pull: return pull();
+        case Action::Push: return push();
+        case Action::Suggestion: return choose_suggestion(hit.index);
         case Action::ForgetFile: { const std::string path = store_.data().recent_files[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_files, path); }); return save_session_soon(); }
         case Action::ForgetFolder: { const std::string path = store_.data().recent_folders[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_folders, path); }); return save_session_soon(); }
     }
@@ -320,6 +324,7 @@ void App::key(const Event &e) {
     if (settings_open_) { if (e.key == kKeyEscape) settings_open_ = false; return; }
     if (picking()) { if (!picker_key(e)) field_key(e); return; }
     if (field_ == Field::Commit) { field_key(e); return; }
+    if (suggestion_key(e)) return;
     if (board_.open && field_ != Field::Link && card_key(e)) return;
     if (field_ != Field::None && field_key(e)) return;
     if (shortcut(e) || edit_key(e)) return;

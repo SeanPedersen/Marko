@@ -54,6 +54,7 @@ void App::answer_dialog(size_t button) {
     const Dialog dialog = std::exchange(dialog_, Dialog::None);
     dirty_ = true;
     if (dialog == Dialog::Revert) return button == 1 ? revert() : (void)0;
+    if (dialog == Dialog::CreateNote) return button == 0 ? create_missing_note() : (void)0;
     if (dialog == Dialog::DeleteCard || dialog == Dialog::DeleteColumn) {
         const CardPlace place = board_.deleting;
         if (button == 1) edit_board([&](std::string_view source) { return dialog == Dialog::DeleteCard ? delete_card(source, place) : delete_column(source, place.column); });
@@ -121,6 +122,8 @@ void App::park_tab() {
 }
 
 void App::show_tab() {
+    close_suggestions();
+    dismissed_link_ = kNone;
     reset_board();
     board_as_text_ = false;
     images_.clear();

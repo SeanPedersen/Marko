@@ -43,3 +43,15 @@ std::optional<std::string> find_linked_note(const std::string &root, std::string
     }
     return {};
 }
+
+std::optional<std::string> new_note_path(const std::string &root, std::string_view target, const std::string &linking_file) {
+    if (!is_markdown(target) && is_document(target)) return {}; // a missing "data.json" is no note
+    const std::string directory = target.contains('/') && !root.empty() ? root : std::string(parent_path(linking_file));
+    for (std::string_view rest = target;;) {
+        const std::string_view part = rest.substr(0, rest.find('/'));
+        if (!is_valid_file_name(part) || part.starts_with('.')) return {}; // neither outside of the folder nor hidden in it
+        if (part.size() == rest.size()) break;
+        rest.remove_prefix(part.size() + 1);
+    }
+    return join_path(directory, target) + (is_markdown(target) ? "" : ".md");
+}

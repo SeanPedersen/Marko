@@ -52,7 +52,7 @@ bool App::job_ended() {
 
 // While files are being changed, autosave has to wait.
 bool App::changing_files() const {
-    const auto changes = [](const Job &job) { return job.kind != Job::Kind::Status && job.kind != Job::Kind::Push; };
+    const auto changes = [](const Job &job) { return job.kind != Job::Kind::Status && job.kind != Job::Kind::Push && job.kind != Job::Kind::PushEarlier && job.kind != Job::Kind::Fetch; };
     return (process_.running() && changes(job_)) || std::ranges::any_of(jobs_, changes);
 }
 
@@ -61,12 +61,26 @@ void App::finish_job() {
     const bool succeeded = process_.exit_code() == 0;
     dirty_ = true;
     switch (job_.kind) {
-        case Job::Kind::Status: git_ = succeeded ? parse_git_status(process_.output()) : GitStatus{}; break;
+        case Job::Kind::Status:
+            git_ = succeeded ? parse_git_status(process_.output()) : GitStatus{};
+            branch_ = succeeded ? parse_git_branch(process_.output()) : GitBranch{};
+            break;
         case Job::Kind::Commit:
             notify(!succeeded ? "Not committed: " + first_line(process_.output()) : push_waits() ? "Committed, pushing..." : "Committed");
             if (push_waits()) refresh_git();
             break;
         case Job::Kind::Push: notify(succeeded ? "Committed and pushed" : "Committed, but not pushed: " + git_push_error(process_.output())); break;
+        case Job::Kind::PushEarlier: notify(succeeded ? "Pushed" : "Not pushed: " + git_push_error(process_.output())); break;
+        case Job::Kind::Fetch:
+            if (succeeded) merge_fetched();
+            else notify("Not pulled: " + first_line(process_.output()));
+            break;
+        case Job::Kind::Merge: {
+            const std::string result = first_line(process_.output());
+            notify(!succeeded ? "Not pulled: " + result : result == "0" ? "Already up to date" : "Pulled " + result + (result == "1" ? " commit" : " commits"));
+            folder_changed();
+            break;
+        }
         case Job::Kind::Revert: notify(succeeded ? "Changes reverted" : "Not reverted: " + first_line(process_.output())); break;
         case Job::Kind::Paste:
             if (!succeeded) notify("Not everything could be pasted: " + first_line(process_.output()));
@@ -90,11 +104,17 @@ void App::finish_all_jobs() {
 
 // ---- Git ----
 
-void App::refresh_git() {
+std::string App::repository_directory() const {
     const std::string directory = tree_.root().empty() ? std::string(parent_path(editor_.path())) : tree_.root();
-    if (directory.empty() || !in_repository(directory)) {
-        if (!git_.empty()) dirty_ = true;
+    return in_repository(directory) ? directory : "";
+}
+
+void App::refresh_git() {
+    const std::string directory = repository_directory();
+    if (directory.empty()) {
+        if (!git_.empty() || branch_.tracked) dirty_ = true;
         git_.clear();
+        branch_ = {};
         return;
     }
     queue_job({.kind = Job::Kind::Status, .directory = directory, .command = git_status_command()});
@@ -104,6 +124,32 @@ GitState App::git_state(const std::string &path) const {
     const auto known = git_.find(path);
     return known == git_.end() ? GitState::None : known->second;
 }
+
+// Fetching may take long and changes no files, so it is a job of its own and editing goes on meanwhile.
+void App::pull() {
+    const std::string directory = repository_directory();
+    if (directory.empty() || pulling()) return;
+    queue_job({.kind = Job::Kind::Fetch, .directory = directory, .command = git_fetch_command()});
+}
+
+void App::merge_fetched() {
+    if ((editor_.dirty() || card_changed()) && !save(false, false)) return notify("Not pulled: the open file could not be saved");
+    jobs_.insert(jobs_.begin(), {.kind = Job::Kind::Merge, .directory = job_.directory, .command = git_merge_command()});
+}
+
+void App::push() {
+    const std::string directory = repository_directory();
+    if (directory.empty() || pushing()) return;
+    queue_job({.kind = Job::Kind::PushEarlier, .directory = directory, .command = git_push_command()});
+}
+
+bool App::job_pending(std::initializer_list<Job::Kind> kinds) const {
+    const auto wanted = [&](const Job &job) { return std::ranges::contains(kinds, job.kind); };
+    return (process_.running() && wanted(job_)) || std::ranges::any_of(jobs_, wanted);
+}
+
+bool App::pulling() const { return job_pending({Job::Kind::Fetch, Job::Kind::Merge}); }
+bool App::pushing() const { return job_pending({Job::Kind::Push, Job::Kind::PushEarlier}); }
 
 void App::start_commit(bool and_push) {
     commit_pushes_ = and_push;

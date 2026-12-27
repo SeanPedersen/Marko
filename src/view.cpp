@@ -32,6 +32,7 @@ void App::draw(Canvas &canvas) {
     if (picking()) draw_picker(canvas);
     if (field_ == Field::Commit && has_document()) draw_commit(canvas);
     if (field_ == Field::Link && has_document()) draw_link_window(canvas);
+    if (suggestions_ && field_ == Field::None) draw_suggestions(canvas);
     if (!menu_.empty()) draw_menu(canvas);
     if (armed(Timer::Notice)) draw_notice(canvas);
     if (dialog_ != Dialog::None) draw_dialog(canvas);

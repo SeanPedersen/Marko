@@ -5,8 +5,10 @@
 #include "../src/file_tree.h"
 #include "../src/folder_search.h"
 #include "../src/document.h"
+#include "../src/editor.h"
 #include "../src/git.h"
 #include "../src/images.h"
+#include "../src/note_suggestions.h"
 #include "../src/paths.h"
 #include "../src/picker.h"
 #include "../src/platform/process.h"
@@ -135,6 +137,73 @@ void test_git(const std::string &root) {
     check(run(process, root, {"sh", "-c", "git commit -q --amend -m other"}) == 0 && run(process, root, git_push_command()) != 0 && git_push_error(process.output()).starts_with("[rejected]"), "rejected push: " + process.output());
 }
 
+void test_pull(const std::string &root) {
+    fs::create_directories(root);
+    Process process;
+    const std::string here = root + "/here", there = root + "/there", config = "git config user.name t && git config user.email t@example.invalid && git config commit.gpgsign false";
+    const auto shell = [&](const std::string &script) { check(run(process, root, {"sh", "-c", script}) == 0, script + ": " + process.output()); };
+    const auto branch = [&] { run(process, here, git_status_command()); return parse_git_branch(process.output()); };
+    const auto pull = [&] { return run(process, here, git_fetch_command()) == 0 && run(process, here, git_merge_command()) == 0; };
+    shell("git init -q -b main here && cd here && " + config + " && echo 1 >a.md && git add . && git commit -qm 1");
+    check(branch().name == "main" && !branch().tracked, "a branch without a remote");
+    shell("git init -q --bare -b main remote.git && cd here && git remote add origin ../remote.git && git push -qu origin main && cd .. && git clone -q remote.git there && cd there && " + config);
+    check(branch().tracked && branch().ahead == 0 && branch().behind == 0, "a tracked branch");
+    check(pull() && process.output() == "0\n", "nothing to pull: " + process.output());
+    shell("cd there && echo 2 >a.md && git commit -qam 2 && echo 3 >b.md && git add . && git commit -qm 3 && git push -q");
+    check(run(process, here, git_fetch_command()) == 0 && branch().behind == 2 && branch().ahead == 0 && get(here + "/a.md") == "1\n", "fetching changes no files");
+    put(here + "/a.md", "mine\n");
+    check(!pull() && get(here + "/a.md") == "mine\n", "changes that are not committed are kept: " + process.output());
+    put(here + "/a.md", "1\n");
+    check(pull() && process.output() == "2\n" && get(here + "/a.md") == "2\n" && get(here + "/b.md") == "3\n" && branch().behind == 0, "pull: " + process.output());
+    shell("cd here && echo 4 >c.md && git add . && git commit -qm 4");
+    check(branch().ahead == 1 && pull() && process.output() == "0\n", "commits of our own do not matter: " + process.output());
+    shell("cd there && echo 5 >d.md && git add . && git commit -qm 5 && git push -q");
+    check(!pull() && process.output().contains("both sides") && branch().ahead == 1 && branch().behind == 1 && !fs::exists(here + "/d.md"), "both sides changed: " + process.output());
+    shell("rm -rf remote.git");
+    check(run(process, here, git_fetch_command()) != 0, "the remote is gone");
+    (void)there;
+}
+
+void test_paths_from_above(const std::string &root) {
+    fs::create_directories(root + "/a/b"); fs::create_directories(root + "/img/x.png"); fs::create_directories(root + "/a/img");
+    put(root + "/img/one.svg", "<svg width=\"7\" height=\"5\"/>"); put(root + "/a/img/two.svg", ""); put(root + "/img/two.svg", ""); put(root + "/Note.md", "");
+    check(find_from_above(root + "/a/b", "/img/one.svg", {""}) == root + "/img/one.svg" && find_from_above(root + "/a/b", "/img/two.svg", {""}) == root + "/a/img/two.svg", "nearest folder first");
+    check(find_from_above(root + "/a", "/Note", {"", ".md"}) == root + "/Note.md" && find_from_above(root + "/a", root + "/Note.md", {""}) == root + "/Note.md", "ending added, and real absolute paths");
+    check(!find_from_above(root + "/a", "/img/x.png", {""}) && !find_from_above(root + "/a", "/", {""}) && !find_from_above("", "/no such file", {""}), "folders are not files");
+    check(parse_document(root + "/a/b/n.md", "![p](/img/one.svg)\n").images.size() == 1 && parse_document(root + "/a/b/n.md", "![p](/img/none.svg)\n").images.empty(), "pictures from above");
+}
+
+void test_note_suggestions(const std::string &root) {
+    const auto at = [](const std::string &marked) { // '^' is the caret, in the source
+        Editor editor;
+        const size_t caret = marked.find('^');
+        editor.begin_text("/n.md", marked.substr(0, caret) + marked.substr(caret + 1));
+        editor.set_caret(text_from_source(editor.doc, caret), false);
+        return editor;
+    };
+    const auto query = [&](const std::string &marked) { const Editor e = at(marked); const auto q = note_query(e.context()); return q ? std::string(q->text) : "none"; };
+    check(query("a [[^") == "" && query("a [[No te^") == "No te" && query("a [[No^te]] b") == "No", "what is typed in a link");
+    check(query("a [^") == "none" && query("[[a]] b^") == "none" && query("[[a|b^]]") == "none" && query("[[ a^") == "none" && query("[[a\n\nb^") == "none", "not in a link");
+    check(query("`[[a^`") == "none" && query("```\nif [[a^\n```") == "none", "not in code");
+    const auto complete = [&](const std::string &marked) { Editor e = at(marked); const bool done = e.edit([](const EditContext &c) { return complete_note(c, "New"); }); return done ? std::string(e.source()).insert(e.caret_source(), "^") : "none"; };
+    check(complete("a [[N^") == "a [[New]]^" && complete("a [[N^ and [[b]]") == "a [[New]]^ and [[b]]", "closes the link: " + complete("a [[N^"));
+    check(complete("a [[N^ote]] b") == "a [[New]]^ b", "replaces a finished target: " + complete("a [[N^ote]] b"));
+
+    for (const char *part : {"/a", "/b/deep", "/node_modules", "/.hidden"}) fs::create_directories(root + part);
+    for (const char *file : {"/Plan.md", "/a/Same.md", "/b/same.md", "/b/deep/Meal plan.md", "/b/x.txt", "/b/C#.md", "/node_modules/plan.md", "/.hidden/plan.md"}) put(root + file, "");
+    NoteList list;
+    list.start(root);
+    while (list.running()) list.step(1);
+    using Notes = std::vector<std::string>;
+    check(list.notes().size() == 4 && best_notes(list.notes(), "plan", 9) == Notes{"Plan.md", "b/deep/Meal plan.md"} && best_notes(list.notes(), "", 2) == Notes{"Plan.md", "a/Same.md"}, "matching notes");
+    check(best_notes(list.notes(), "mpl", 9) == Notes{"b/deep/Meal plan.md"} && best_notes(list.notes(), "deep/", 9).size() == 1 && best_notes(list.notes(), "zz", 9).empty(), "letters and folders");
+    check(note_target(list.notes(), "b/deep/Meal plan.md") == "Meal plan" && note_target(list.notes(), "a/Same.md") == "a/Same", "folders only where they are needed");
+    for (const std::string &note : list.notes()) check(find_linked_note(root, note_target(list.notes(), note), root + "/x.md") == root + "/" + note, "the suggestion leads back to " + note);
+
+    check(new_note_path(root, "New", root + "/a/x.md") == root + "/a/New.md" && new_note_path(root, "b/New", root + "/a/x.md") == root + "/b/New.md" && new_note_path(root, "v1.2", root + "/x.md") == root + "/v1.2.md", "place for a new note");
+    check(!new_note_path(root, "../x", root + "/a/x.md") && !new_note_path(root, "/x", root + "/a/x.md") && !new_note_path(root, "b//x", root + "/x.md") && !new_note_path(root, ".x", root + "/x.md") && !new_note_path(root, "", root + "/x.md") && !new_note_path(root, "x.json", root + "/x.md"), "no place for a note");
+}
+
 std::string order(const TabList &list) {
     std::string out;
     for (size_t i = 0; i < list.tabs.size(); i++) out += (i == list.active ? "*" : "") + list.tabs[i].path;
@@ -223,6 +292,9 @@ int main(int, char **arguments) {
     test_files(root + "/files");
     test_session(root);
     test_git(root + "/git");
+    test_pull(root + "/pull");
+    test_note_suggestions(root + "/suggestions");
+    test_paths_from_above(root + "/above");
     printf("%s\n", failures ? "models: failed" : "models: ok");
     return failures != 0;
 }

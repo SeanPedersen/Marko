@@ -99,6 +99,24 @@ bool is_document(std::string_view name) {
         ".js", ".jsx", ".ts", ".tsx", ".py", ".rs", ".go", ".c", ".h", ".cpp", ".hpp", ".java", ".rb", ".lua", ".sql", ".sh"});
 }
 
+bool is_generated_directory(std::string_view name) {
+    constexpr std::string_view kNames[] = {"node_modules", "dist", "build", "target", "venv"};
+    return std::ranges::contains(kNames, name);
+}
+
+std::optional<std::string> find_from_above(std::string directory, std::string_view path, std::initializer_list<std::string_view> endings) {
+    while (path.starts_with('/')) path.remove_prefix(1);
+    if (path.empty()) return {};
+    for (;; directory = std::string(parent_path(directory))) {
+        for (const std::string_view ending : endings) {
+            std::string candidate = join_path(directory, path) + std::string(ending);
+            std::error_code unreadable;
+            if (fs::is_regular_file(candidate, unreadable)) return candidate;
+        }
+        if (directory.empty() || is_root(directory)) return {};
+    }
+}
+
 std::string normal_path(const std::string &path) {
     std::error_code ec;
     const fs::path absolute = fs::absolute(path, ec).lexically_normal();

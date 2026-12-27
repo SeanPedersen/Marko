@@ -4,10 +4,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 namespace {
 
-constexpr float kHeaderHeight = 36, kRowHeight = 25, kFoundRowHeight = 38, kSectionHeight = 28, kIndent = 12, kButton = 24, kTreeIcon = 14, kPinWidth = 18;
+constexpr float kHeaderHeight = 36, kRowHeight = 25, kFoundRowHeight = 38, kSectionHeight = 28, kIndent = 12, kButton = 24, kBranchHeight = 32, kTreeIcon = 14, kPinWidth = 18;
 
 std::string upper(std::string_view text) {
     std::string out(text);
@@ -31,12 +32,14 @@ void App::draw_sidebar(Canvas &canvas) {
         return hits_.push_back(resize);
     }
     draw_sidebar_header(canvas, header);
-    const Rect list{left, top + header.h, width - 1, area.h - header.h};
+    const float footer = branch_.tracked ? px(kBranchHeight) : 0;
+    const Rect list{left, top + header.h, width - 1, std::max(0.0f, area.h - header.h - footer)};
     canvas.set_clip(list);
     const float height = search_open_ && !field(Field::Search).text.empty() ? draw_found(canvas, list) : draw_tree(canvas, list);
     canvas.reset_clip();
     const float limited = std::clamp(sidebar_scroll_, 0.0f, std::max(0.0f, height + px(12) - list.h));
     if (limited != sidebar_scroll_) { sidebar_scroll_ = limited; dirty_ = true; } // corrected in the next frame
+    if (footer > 0) draw_branch(canvas, {settings().sidebar_right ? left + 1 : left, area.y + area.h - footer, width - 1, footer});
     hits_.push_back(resize); // above the rows
 }
 
@@ -72,6 +75,32 @@ void App::draw_sidebar_header(Canvas &canvas, const Rect &area) {
     draw_label_in(canvas, title, {name.x, name.y, name.w - px(16), name.h}, Face::Bold, size, color);
     draw_icon(canvas, Icon::ChevronDown, {name.x + used + px(3), name.y, px(10), name.h}, px(10), color);
     hits_.push_back({Action::FolderMenu, 0, name, "Open another folder"});
+}
+
+// The branch, how many commits it is ahead of and behind its remote, and buttons that pull and push.
+void App::draw_branch(Canvas &canvas, const Rect &area) {
+    const float size = px(kUiTextSize - 1), icon = px(11), height = px(kButton), y = area.y + (area.h - height) / 2;
+    const bool busy = pulling() || pushing();
+    hits_.push_back({Action::Blocked, 0, area, {}}); // the rows go on below it
+    canvas.fill({area.x, area.y, area.w, 1}, theme()[Role::Border]);
+    float right = area.x + area.w - px(8);
+    const auto button = [&](std::string_view label, const Hit &hit, bool useful) {
+        right -= label_width(label, Face::Sans, px(kUiTextSize)) + px(18);
+        text_button(canvas, label, right, y, height, hit, useful, Face::Sans, !busy);
+    };
+    button(pulling() ? "Pulling…" : "Pull", {.action = Action::Pull, .tip = "Fetch and add the remote's commits"}, branch_.behind > 0);
+    if (branch_.ahead > 0) button(pushing() ? "Pushing…" : "Push", {.action = Action::Push, .tip = "Push all commits of this branch"}, branch_.behind == 0);
+    right -= px(6);
+    for (const auto &[count, arrow, tip] : {std::tuple{branch_.behind, Icon::ArrowDown, "Commits to pull, as of the last fetch"}, {branch_.ahead, Icon::ArrowUp, "Commits not pushed yet"}}) {
+        if (count == 0) continue;
+        const std::string number = std::to_string(count);
+        const float width = std::ceil(label_width(number, Face::Sans, size)) + 1;
+        right -= width + icon + px(6);
+        draw_icon(canvas, arrow, {right, area.y, icon, area.h}, icon, theme()[Role::Secondary]);
+        draw_label_in(canvas, number, {right + icon + px(1), area.y, width, area.h}, Face::Sans, size, theme()[Role::Secondary]);
+        hits_.push_back({Action::Blocked, 0, {right, area.y, icon + width + px(1), area.h}, tip});
+    }
+    draw_label_in(canvas, branch_.name, {area.x + px(12), area.y, right - area.x - px(18), area.h}, Face::Sans, size, theme()[Role::Muted]);
 }
 
 // Returns the height of all rows.

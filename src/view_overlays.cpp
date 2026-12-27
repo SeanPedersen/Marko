@@ -39,15 +39,18 @@ void App::draw_dialog(Canvas &canvas) {
         {"The file was deleted", "Its text only exists in this window now.", {"Save it again", "Discard", "Cancel"}},
         {"Revert this file?", "Everything since the last commit will be lost.", {"Keep changes", "Revert"}},
         {"Delete this card?", "Ctrl+Z on the board brings it back.", {"Keep it", "Delete"}},
-        {"Delete this column and all its cards?", "Ctrl+Z on the board brings them back.", {"Keep it", "Delete"}}};
+        {"Delete this column and all its cards?", "Ctrl+Z on the board brings them back.", {"Keep it", "Delete"}},
+        {"Create this note?", "", {"Create", "Cancel"}}};
     const Question &question = kQuestions[(size_t)dialog_];
+    const std::string &missing = missing_note_.path;
+    const std::string body = dialog_ != Dialog::CreateNote ? shortcut_label(question.body) : is_inside(missing, tree_.root()) ? missing.substr(parent_path(tree_.root()).size() + !is_root(parent_path(tree_.root()))) : missing;
     const float width = std::min(px(430), (float)width_ - px(20)), height = px(150);
     const Rect box{std::round(((float)width_ - width) / 2), std::round(((float)height_ - height) / 2), width, height};
     cover(Action::Blocked);
     canvas.fill({0, 0, (float)width_, (float)height_}, kDim);
     draw_popup(canvas, box, px(10));
     draw_label(canvas, question.title, box.x + px(20), box.y + px(34), width - px(40), Face::Bold, px(15), theme()[Role::Text]);
-    draw_label(canvas, shortcut_label(question.body), box.x + px(20), box.y + px(64), width - px(40), Face::Sans, px(kUiTextSize), theme()[Role::Secondary]);
+    draw_label(canvas, body, box.x + px(20), box.y + px(64), width - px(40), Face::Sans, px(kUiTextSize), theme()[Role::Secondary]);
     float x = box.x + px(16);
     for (uint32_t i = 0; i < 3 && !question.buttons[i].empty(); i++) x = text_button(canvas, question.buttons[i], x, box.y + height - px(46), px(30), {.action = Action::DialogButton, .index = i}, i == 0) + px(8);
 }

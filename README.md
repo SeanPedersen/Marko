@@ -79,12 +79,12 @@ marko asks before discarding changes, or when another program has changed the fi
 
 - **Sidebar:** click opens a file in the current tab, middle click in a new one. The pin on a row keeps it at the top of its folder. Right click for new file, pin, cut, copy, paste, copy path and trash. Drag its edge to resize it.
 - **File types:** Markdown is formatted; text, YAML, JSON, TOML, HTML, Mermaid and common programming languages are shown as source, with colours. HTML and Mermaid are not rendered. Other text files open from the command line.
-- **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. To edit a link's text, select it with the mouse or use the arrow keys; right click or Ctrl+K changes its address.
+- **Links:** a click opens them, a middle click or Ctrl+click in a new tab. This includes `[[Note]]` and `[[Note|label]]`, found anywhere in the folder. Typing `[[` lists the notes in it: the arrow keys choose, Enter or Tab takes one, Escape closes the list. A link to a note that does not exist offers to create it. Paths such as `/images/a.png`, for links and pictures alike, are looked up in the folder of the file and then in each one above it. To edit a link's text, select it with the mouse or use the arrow keys; right click or Ctrl+K changes its address.
 - **Formatting row:** the *Aa* button shows it. Its buttons are lit when the row at the caret is a heading, list item, task, quote or code block, and switch that on and off. With several rows selected they change all of them.
 - **Text menu:** right click selected text to format it, make it a link, cut, copy, paste or search the folder for it. Lit buttons show the formatting it has; a click removes it. An address on the clipboard is filled in for new links; pasting one over selected text links that text directly.
 - **Tabs:** drag to reorder, double click to rename the file, middle click to close, right click for more.
 - **Search:** Ctrl+Shift+F finds file names and text in the whole folder, except in hidden folders and those named `node_modules`, `dist`, `build`, `target` or `venv`.
-- **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit, commit and push, or revert the open file.
+- **Git:** changed files are coloured and marked in the sidebar. The buttons above the text commit, commit and push, or revert the open file. For a branch with a remote, the bottom of the sidebar shows how many commits it is ahead and behind, as of the last fetch, *Pull* gets the new ones, and *Push* sends all commits that are not on the remote yet. Nothing is merged: if there are new commits on both sides, that is left to git.
 - **Print:** the printer button or Ctrl+P opens the desktop's print dialog, which can also save a PDF. Paper always gets dark text on white. Without a print dialog (it needs `xdg-desktop-portal`), your PDF viewer opens instead, as it always does on Windows.
 - **Boards:** a file with `kanban-plugin: board` or `marko-kanban-plugin: board` in its front matter opens as a board; see below.
 
@@ -128,7 +128,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 - No input methods (Chinese, Japanese or Korean typing), text inside SVG, WebP, remote images, complex scripts (Arabic, Indic) or drag and drop
 - Colour emoji on macOS only; those made of several, such as flags, families and skin tones, show as their parts
 - On Linux, Wayland only
-- Git needs the `git` command; pull is left to it, and so is setting up where a branch is pushed to
+- Git needs the `git` command; merging is left to it, and so is setting up where a branch is pushed to
 - Files that are not UTF-8 or UTF-16, or that mix line endings, open read-only, because saving could damage them
 
 ## Code
@@ -138,7 +138,8 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `main` | event loop |
 | `app`, `app_*` | state and timers; input, editing, find, tabs, folder, menus, the text menu and links, background jobs |
 | `view`, `view_*`, `icons` | drawing a frame: document, bars, sidebar, outline and home page, dialogs |
-| `kanban`, `wiki_link` | reading and editing boards as text, finding linked notes |
+| `kanban`, `wiki_link`, `note_suggestions` | reading and editing boards as text, finding linked notes, suggesting them |
+| `app_suggestions` | the list of notes while a link is typed |
 | `app_board`, `view_board`, `board_view` | the board in the window |
 | `tabs`, `text_field`, `picker` | open files, one-line input, choosing files and folders |
 | `file_tree`, `folder_search`, `file_ops` | the sidebar's rows, searching a folder, creating, moving and trashing files |

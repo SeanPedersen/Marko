@@ -206,6 +206,7 @@ void App::fire(Timer timer) {
         case Timer::FolderRefresh: return folder_changed();
         case Timer::GitStatus: return refresh_git();
         case Timer::Search: return continue_search();
+        case Timer::Suggestions: return continue_suggestions();
         case Timer::Count: return;
     }
 }

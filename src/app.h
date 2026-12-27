@@ -10,6 +10,7 @@
 #include "icons.h"
 #include "images.h"
 #include "layout.h"
+#include "note_suggestions.h"
 #include "picker.h"
 #include "platform/file_watch.h"
 #include "platform/print_dialog.h"
@@ -22,6 +23,7 @@
 
 #include <array>
 #include <functional>
+#include <initializer_list>
 #include <optional>
 #include <set>
 #include <string>
@@ -35,7 +37,7 @@ enum class Action : uint8_t {
     Sidebar, SidebarArea, SidebarEdge, TreeRow, TogglePin, SortTree, SearchTree, NewTreeFile, FolderMenu, FoundName, FoundContent,
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
     NewBoard, BoardText, Card, CardText, CardLink, CardDetails, CloseCard, DeleteCard, NewCard, NewCardOnTop, NewColumn, CollapseColumn, DeleteColumn,
-    SaveLink, MenuItem, CloseMenu, StartCommit, StartCommitAndPush, Commit, Revert, CancelField,
+    SaveLink, MenuItem, CloseMenu, StartCommit, StartCommitAndPush, Commit, Revert, CancelField, Pull, Push, Suggestion,
 };
 
 enum class Command : uint8_t {
@@ -68,13 +70,13 @@ public:
     bool should_quit() const { return quit_; }
 
 private:
-    enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert, DeleteCard, DeleteColumn };
-    enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FileReload, FolderRefresh, Search, GitStatus, Count };
+    enum class Dialog : uint8_t { None, Unsaved, Conflict, Deleted, Revert, DeleteCard, DeleteColumn, CreateNote };
+    enum class Timer : uint8_t { Notice, Tooltip, Autosave, SessionSave, FileReload, FolderRefresh, Search, GitStatus, Suggestions, Count };
     enum class Drag : uint8_t { None, Select, Scrollbar, Tab, Sidebar, Card };
     static constexpr size_t kNone = SIZE_MAX;
     struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; std::string_view shortcut = {}; }; // separated: a line above it
     struct Job { // an external program and what to do when it ends
-        enum class Kind : uint8_t { Status, Commit, Push, Revert, Paste } kind = Kind::Status;
+        enum class Kind : uint8_t { Status, Commit, Push, PushEarlier, Fetch, Merge, Revert, Paste } kind = Kind::Status; // PushEarlier: commits made before, rather than the one just made
         std::string directory;
         std::vector<std::string> command;
         std::vector<Transfer> transfers; // of a paste
@@ -147,6 +149,17 @@ private:
     void replace_all();
     void follow_link(const std::string &href, bool new_tab = false);
     void go_to_anchor(std::string_view anchor);
+    void offer_note(const std::string &target, bool new_tab); // one that a link names but does not exist
+    void create_missing_note();
+
+    // app_suggestions.cpp
+    void open_suggestions();
+    void continue_suggestions();
+    void update_suggestions();
+    void close_suggestions();
+    void choose_suggestion(size_t index);
+    bool suggestion_key(const Event &event);
+    void draw_suggestions(Canvas &canvas);
 
     // app_tabs.cpp: opening, leaving and saving documents
     bool load(const std::string &path, std::string &error); // for editing, or read-only if saving could damage the file
@@ -271,7 +284,14 @@ private:
     void finish_job();
     void finish_all_jobs();
     bool changing_files() const;
+    std::string repository_directory() const; // empty outside of a repository
     void refresh_git();
+    void pull();
+    void merge_fetched();
+    void push();
+    bool pulling() const;
+    bool pushing() const;
+    bool job_pending(std::initializer_list<Job::Kind> kinds) const; // running or waiting
     GitState git_state(const std::string &path) const;
     void start_commit(bool and_push); // of the current document
     void commit(const std::string &message);
@@ -357,6 +377,7 @@ private:
     void draw_sidebar(Canvas &canvas);
     void draw_no_folder(Canvas &canvas, const Rect &area);
     void draw_sidebar_header(Canvas &canvas, const Rect &area);
+    void draw_branch(Canvas &canvas, const Rect &area);
     float draw_tree(Canvas &canvas, const Rect &area);
     void draw_tree_row(Canvas &canvas, size_t index, const Rect &area, float indent);
     float draw_found(Canvas &canvas, const Rect &area);
@@ -399,11 +420,16 @@ private:
     float menu_x_ = 0, menu_y_ = 0;
     bool menu_formats_ = false; // with a row of buttons for the style of the selection
     bool editing_link_ = false; // rather than adding one, while Field::Link is open
+    struct Suggestions { size_t begin = 0; NoteList list; std::vector<std::string> shown; size_t selected = 0; }; // `begin`: of the link's target in the source
+    std::optional<Suggestions> suggestions_; // only while a link is typed
+    size_t dismissed_link_ = kNone;
+    struct { std::string path; bool new_tab = false; } missing_note_; // what Dialog::CreateNote is about
     Process process_;
     PrintDialog print_dialog_;
     Job job_;                    // the one that is running
     std::vector<Job> jobs_;      // waiting
     GitStatus git_;
+    GitBranch branch_;
     std::vector<uint32_t> headings_; // block indices
     std::set<std::string> folded_;   // headings closed in the outline, by their text
     std::vector<Hit> hits_;

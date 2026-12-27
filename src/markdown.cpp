@@ -505,8 +505,8 @@ private:
         if (source.empty() || source.contains("://") || doc_.images.size() >= kNoImage) return false;
         const std::string address = percent_decode(source.substr(0, source.find_first_of("?#")));
         if (is_network_path(address)) return false; // a document must not make this computer contact another one
-        const auto path = std::filesystem::path(base_dir_) / address;
-        ImageRef ref{.path = path.generic_string()};
+        const auto above = address.starts_with('/') ? find_from_above(base_dir_, address, {""}) : std::nullopt;
+        ImageRef ref{.path = above ? *above : (std::filesystem::path(base_dir_) / address).generic_string()};
         if (!image_size(ref.path, ref.width, ref.height)) return false;
         const float ratio = (float)ref.height / (float)ref.width;
         if (shown_width > 0) { ref.width = shown_width; ref.height = shown_height > 0 ? shown_height : std::max(1, (int)std::lround(shown_width * ratio)); }
