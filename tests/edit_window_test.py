@@ -6,7 +6,7 @@ doc = out + "/edit.md"; START = "# Title\n\nFirst para with **bold** text.\n\n- 
 open(doc, "w").write(START); os.chmod(doc, 0o640)
 read = lambda path=doc: open(path, encoding="utf-8").read()
 d = Driver(); d.keyboard(subprocess.run(["xkbcli", "compile-keymap", "--layout", "de"], capture_output=True, check=True).stdout)
-p = subprocess.Popen([root + "/marko", doc]); time.sleep(0.5)
+p = subprocess.Popen([root + "/marko", "--foreground", doc]); time.sleep(0.5)
 SHIFT, CTRL, ALT = 1, 4, 8
 KEYS = dict(zip("1234567890", range(2, 12))) | dict(zip("qwertzuiopü", range(16, 27))) | dict(zip("asdfghjklöä", range(30, 41))) | dict(zip("yxcvbnm,.-", range(44, 54))) | {" ": 57, "\n": 28, "#": 43, "+": 27, "ß": 12}
 SHIFTED = {"*": 27, ">": 86, "_": 53}
@@ -42,8 +42,8 @@ key(KEYS["q"], CTRL); key(ENTER)
 try: code = p.wait(3)
 except subprocess.TimeoutExpired: p.kill(); code = "timeout"
 expect("save and quit", code == 0 and "mineX" in read(), f"{code} {read()!r}")
-new = out + f"/new-{os.getpid()}.md"; p = subprocess.Popen([root + "/marko", new]); time.sleep(.5); typed("# Neu\ntext"); key(KEYS["s"], CTRL); time.sleep(.2); expect("new file", os.path.exists(new) and read(new) == "# Neu\n\ntext", os.path.exists(new) and read(new)); shot("edit_new")
+new = out + f"/new-{os.getpid()}.md"; p = subprocess.Popen([root + "/marko", "--foreground", new]); time.sleep(.5); typed("# Neu\ntext"); key(KEYS["s"], CTRL); time.sleep(.2); expect("new file", os.path.exists(new) and read(new) == "# Neu\n\ntext", os.path.exists(new) and read(new)); shot("edit_new")
 key(KEYS["q"], CTRL); time.sleep(.3); expect("clean quit without a question", p.poll() == 0); p.poll() is None and p.kill()
-latin = out + "/latin1.txt"; original = "Größe\n".encode("latin-1"); open(latin, "wb").write(original); p = subprocess.Popen([root + "/marko", latin]); time.sleep(.5); typed("x"); key(KEYS["s"], CTRL); time.sleep(.2); shot("edit_read_only")
+latin = out + "/latin1.txt"; original = "Größe\n".encode("latin-1"); open(latin, "wb").write(original); p = subprocess.Popen([root + "/marko", "--foreground", latin]); time.sleep(.5); typed("x"); key(KEYS["s"], CTRL); time.sleep(.2); shot("edit_read_only")
 expect("a file that saving could damage stays read-only", open(latin, "rb").read() == original); key(KEYS["q"], CTRL); time.sleep(.3); expect("read-only quits cleanly", p.poll() == 0); p.poll() is None and p.kill()
 sys.exit(not all(results))

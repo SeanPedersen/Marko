@@ -32,7 +32,7 @@ struct Event {
     uint32_t time_ms = 0;
     char32_t key = 0;
     Modifiers mods;
-    std::string path = {};    // OpenFile: chosen in the file manager while marko is running
+    std::string path = {};    // OpenFile: from the file manager or the command line while marko is running
 };
 
 struct CopiedFiles { std::vector<std::string> paths; bool cut = false; };
@@ -73,6 +73,7 @@ public:
     virtual void start_resize(uint32_t edges) = 0;
     virtual void toggle_maximized() = 0;
     virtual void minimize() = 0;
+    virtual void activate(const std::string &) {} // brings the window to the front, for a request from another program; see launch.h for the token
 
     virtual void copy_text(std::string text) = 0;
     virtual void copy_files(const CopiedFiles &files) = 0;

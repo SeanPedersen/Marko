@@ -16,7 +16,6 @@
 
 namespace {
 
-constexpr const wchar_t *kClassName = L"marko";
 constexpr WORD kIconResource = 1;
 constexpr DWORD kStyle = WS_OVERLAPPEDWINDOW;
 constexpr float kUsualDpi = USER_DEFAULT_SCREEN_DPI;
@@ -156,6 +155,7 @@ public:
 private:
     static LRESULT CALLBACK receive(HWND window, UINT message, WPARAM w, LPARAM l);
     LRESULT handle(UINT message, WPARAM w, LPARAM l);
+    bool take_request(const COPYDATASTRUCT &request);
     void drag_border();
     void push(Event event) { events_.push_back(std::move(event)); }
     void push_resize();
@@ -241,6 +241,7 @@ LRESULT WindowsWindow::handle(UINT message, WPARAM w, LPARAM l) {
             EndPaint(window_, &area);
             return 0;
         }
+        case WM_COPYDATA: return take_request(*reinterpret_cast<const COPYDATASTRUCT *>(l));
         case WM_CLOSE: push({.kind = Event::Kind::Close}); return 0;
         case WM_QUERYENDSESSION: return !in_wait_ || !callbacks_.quit || callbacks_.quit();
         case WM_SETFOCUS: push({.kind = Event::Kind::FocusGained}); return 0;
@@ -277,6 +278,16 @@ LRESULT WindowsWindow::handle(UINT message, WPARAM w, LPARAM l) {
         default: break;
     }
     return DefWindowProcW(window_, message, w, l);
+}
+
+// From a later call of marko, which has allowed this one to come to the front.
+bool WindowsWindow::take_request(const COPYDATASTRUCT &request) {
+    if (request.dwData != kOpenRequest) return false;
+    if (request.cbData > 0) push({.kind = Event::Kind::OpenFile, .path = std::string(static_cast<const char *>(request.lpData), request.cbData)});
+    if (!shown_) return true; // `end_frame` will show it
+    if (IsIconic(window_)) ShowWindow(window_, SW_RESTORE);
+    SetForegroundWindow(window_);
+    return true;
 }
 
 void WindowsWindow::push_resize() {
@@ -337,9 +348,9 @@ bool WindowsWindow::open(const std::string &title, const WindowSize &size, std::
     kind.lpfnWndProc = receive;
     kind.hInstance = program;
     kind.hIcon = LoadIconW(program, MAKEINTRESOURCEW(kIconResource));
-    kind.lpszClassName = kClassName;
+    kind.lpszClassName = kWindowClass;
     RegisterClassExW(&kind);
-    if (!CreateWindowExW(0, kClassName, wide(title).c_str(), kStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.width, size.height, nullptr, nullptr, program, this)) {
+    if (!CreateWindowExW(0, kWindowClass, wide(title).c_str(), kStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.width, size.height, nullptr, nullptr, program, this)) {
         error = "cannot open a window: " + last_windows_error().message();
         return false;
     }

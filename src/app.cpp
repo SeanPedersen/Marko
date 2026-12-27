@@ -37,21 +37,18 @@ const WindowSize &App::load_session() {
 bool App::start(const std::string &path, std::string &error) {
     if (settings().typeface == Typeface::Serif) fonts_.load_serif();
     if (path.empty()) {
-        keeps_session_ = true;
         restore_session(false);
         return true;
     }
     const std::string target = normal_path(path);
     if (std::error_code ec; std::filesystem::is_directory(target, ec)) {
-        keeps_session_ = true;
         const bool continued = store_.data().folder == target;
         store_.change([target, continued](Session &s) { s.folder = target; if (!continued) s.tabs.clear(); });
         restore_session(true);
         return true;
     }
     if (!load(target, error)) return false; // reported on the terminal instead of in the window
-    tabs_.open(target, true);
-    show_tab();
+    restore_session(false, target);
     return true;
 }
 
@@ -230,6 +227,7 @@ void App::tick(int64_t now) {
         timers_[i] = 0;
         fire((Timer)i);
     }
+    open_requested();
     if (scroll_ == scroll_target_) return;
     scroll_ += (scroll_target_ - scroll_) * (1 - std::exp(-elapsed / kScrollTimeConstantMs));
     if (std::abs(scroll_target_ - scroll_) < 0.5f) scroll_ = scroll_target_;

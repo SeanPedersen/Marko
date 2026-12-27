@@ -11,6 +11,8 @@
 #include <string_view>
 #include <vector>
 
+std::string wayland_socket_path(); // of the desktop session that the environment names
+
 class WaylandWindow final : public Window {
 public:
     ~WaylandWindow() override;
@@ -35,6 +37,7 @@ public:
     void start_resize(uint32_t edges) override;
     void toggle_maximized() override;
     void minimize() override;
+    void activate(const std::string &token) override;
 
     void copy_text(std::string text) override;
     void copy_files(const CopiedFiles &files) override;
@@ -82,10 +85,11 @@ private:
     uint32_t last_id_ = 1;
     std::string fatal_;
 
-    Global compositor_global_, shm_global_, seat_global_, wm_global_, viewporter_global_, fractional_global_, cursor_global_, data_global_;
+    Global compositor_global_, shm_global_, seat_global_, wm_global_, viewporter_global_, fractional_global_, cursor_global_, data_global_, activation_global_;
     uint32_t registry_ = 0, compositor_ = 0, shm_ = 0, seat_ = 0, wm_base_ = 0, surface_ = 0, xdg_surface_ = 0, toplevel_ = 0;
     uint32_t viewport_ = 0, fractional_ = 0, pointer_ = 0, keyboard_ = 0, cursor_device_ = 0, data_manager_ = 0, data_device_ = 0, data_source_ = 0;
     uint32_t sync_callback_ = 0, frame_callback_ = 0;
+    uint32_t activation_ = 0, activation_token_ = 0; // the token only while the compositor makes one
 
     int logical_w_ = 0, logical_h_ = 0, pending_w_ = 0, pending_h_ = 0;
     int floating_w_ = 0, floating_h_ = 0; // the size while not maximized
@@ -96,7 +100,7 @@ private:
 
     std::deque<Event> events_;
     float pointer_x_ = 0, pointer_y_ = 0;
-    uint32_t pointer_serial_ = 0, input_serial_ = 0;
+    uint32_t pointer_serial_ = 0, input_serial_ = 0, focus_serial_ = 0;
     bool wheel_source_ = true;
     Cursor cursor_ = Cursor::Default;
     Keymap keymap_;

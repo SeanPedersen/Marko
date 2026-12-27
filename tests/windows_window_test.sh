@@ -1,28 +1,8 @@
 #!/bin/bash
-# Drives marko.exe under Wine on a virtual screen. Needs wine, Xvfb, openbox, xdotool, xclip and ImageMagick; see build-windows.sh.
-# Usage: windows_window_test.sh OUTPUT_DIR [EXECUTABLE]      Uses the Wine prefix in WINEPREFIX, so do not point that at one you care about.
+# Drives marko.exe under Wine. Usage: windows_window_test.sh OUTPUT_DIR [EXECUTABLE], see wine_session.sh
 set -u
 cd "$(dirname "$0")/.."
-out=$(realpath -m "$1"); program=${2:-marko.exe}; mkdir -p "$out"
-: "${WINEPREFIX:?set WINEPREFIX to a Wine prefix for tests}"
-export LC_ALL=C.UTF-8 WINEDEBUG=-all DISPLAY=:${TEST_DISPLAY:-93}
-notes=$WINEPREFIX/drive_c/marko-test; note=$notes/Über.md; failed=0
-session=$(echo "$WINEPREFIX"/drive_c/users/*/AppData/Local/marko); rm -rf "$notes" "$session"; mkdir -p "$notes/sub"
-printf '# One\n\nalpha beta\n' >"$note"; printf 'x\n' >"$notes/other.md"
-Xvfb "$DISPLAY" -screen 0 1400x900x24 >/dev/null 2>&1 & screen=$!
-trap 'wineserver -k; kill $screen' EXIT
-sleep .5; openbox >/dev/null 2>&1 &
-wait_for() { for _ in $(seq 50); do "$@" >/dev/null 2>&1 && return 0; sleep .1; done; return 1; }
-check() { local what=$1; shift; if wait_for "$@"; then echo "ok   $what"; else echo "FAIL $what"; failed=1; magick import -window root "$out/$(echo "$what" | tr ' ' _).png"; fi; }
-window() { xdotool search --onlyvisible --name 'marko$' | head -1; }
-is_shown() { [ -n "$(window)" ]; }
-is_gone() { ! is_shown; }
-has() { grep -qF -- "$1" "$note"; }
-has_not() { ! has "$1"; }
-size_is() { [ "$(xdotool getwindowgeometry "$(window)" | awk '/Geometry/{print $2}')" "$1" "$2" ]; }
-clipboard_is() { [ "$(timeout 2 xclip -o -selection clipboard | tr -d '\r')" = "$1" ]; }
-title_has() { xdotool getwindowname "$(window)" | grep -qF -- "$1"; }
-keys() { xdotool key --delay 40 "$@"; sleep .15; }
+. tests/wine_session.sh
 
 wine "$program" 'C:\marko-test\Über.md' >"$out/marko.log" 2>&1 &
 check "window opens" is_shown
@@ -64,6 +44,7 @@ check "quits" is_gone
 check "session is saved" grep -q 'Changed\|ber.md' "$WINEPREFIX"/drive_c/users/*/AppData/Local/marko/session
 wine "$program" 'C:\marko-test' >>"$out/marko.log" 2>&1 &
 check "opens a folder" is_shown
-sleep .8; xdotool windowclose "$(window)" 2>/dev/null
+sleep .8; xdotool windowfocus "$(window)"; keys ctrl+q
+check "and quits" is_gone
 timeout 10 wine "$program" --wrong 2>&1 | grep -q 'usage' && echo "ok   usage" || { echo "FAIL usage"; failed=1; }
 exit $failed

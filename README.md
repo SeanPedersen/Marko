@@ -70,9 +70,15 @@ To open Markdown files with marko by default: `xdg-mime default marko.desktop te
 
     marko           # continue with the last folder and tabs, or start at the home page
     marko FOLDER    # show a folder in the sidebar
-    marko FILE      # one file, with its folder in the sidebar; a name that does not exist yet starts an empty document
+    marko FILE      # open a file in a new tab; a name that does not exist yet starts an empty document
 
-Tabs, folder, scroll positions, settings and the size of the window are kept in `~/.local/state/marko/session` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`). A window opened for a single file leaves the saved tabs alone.
+The command returns at once, and marko keeps running without the terminal. While it is running, files and folders open in its window, which comes to the front if the desktop allows it. `marko --foreground` keeps the terminal until the window is closed.
+
+On a Mac, this makes the command available in the terminal:
+
+    sudo ln -s /Applications/marko.app/Contents/MacOS/marko /usr/local/bin/marko
+
+Tabs, folder, scroll positions, settings and the size of the window are kept in `~/.local/state/marko/session` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`). A file named on the command line is added to the saved tabs.
 
 Files open ready to edit; there is no separate reading mode. Changes are **saved automatically** 1.5 seconds after the last one and when the window loses focus.
 marko asks before discarding changes, or when another program has changed the file. A file deleted elsewhere is only written again if you say so.
@@ -138,7 +144,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 
 | Files in `src/` | Purpose |
 |---|---|
-| `main` | event loop |
+| `main` | command line, event loop |
 | `app`, `app_*` | state and timers; input, editing, find, tabs, folder, menus, the text menu and links, background jobs |
 | `view`, `view_*`, `icons` | drawing a frame: document, bars, sidebar, outline and home page, dialogs |
 | `kanban`, `wiki_link`, `note_suggestions` | reading and editing boards as text, finding linked notes, suggesting them |
@@ -157,7 +163,7 @@ Only when a card gets details is the file converted to Marko's format, which has
 | `file_store`, `paths`, `text` | atomic saving, paths on every system, encodings |
 | `canvas`, `font`, `picture_glyphs`, `images`, `theme` | pixels, glyph cache, emoji, pictures, colours |
 | `keys` | the keys marko knows, and what they are called |
-| `platform/*.h` | everything that differs between systems: window, files, watching, programs, print dialog, fonts |
+| `platform/*.h` | everything that differs between systems: window, handing files to a running marko (`launch`), files, watching, programs, print dialog, fonts |
 | `platform/linux`, `windows`, `macos` | one implementation for each system; `platform/posix` is shared by Linux and macOS |
 
 **How editing works:** the file's text is the only model. The parser records which source bytes every rendered character came from (`Document::map`).
@@ -167,10 +173,10 @@ Only when a card gets details is the file converted to Marko's format, which has
 
     tests/run_all.sh
 
-This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), formulas (against KaTeX's measurements) and chemistry (against mhchem's output), both board formats, printing, and real windows in a private, headless `labwc` session.
+This covers keyboard layouts, folders, sessions and git output, the editing rules (including random edits that must undo cleanly), formulas (against KaTeX's measurements) and chemistry (against mhchem's output), both board formats, printing, starting from a terminal, and real windows in a private, headless `labwc` session.
 The window tests need `labwc`, `xkbcli`, `wl-clipboard`, `git` and `python3`, and never touch your own session or trash.
 
-The Windows version is tested on Linux with Wine, after `./build-windows.sh` and with `WINEPREFIX` set: `tests/windows_test.sh` checks files, programs and paths, `tests/windows_window_test.sh` the window, on a private X display (it needs `Xvfb`, `openbox`, `xdotool`, `xclip` and ImageMagick).
+The Windows version is tested on Linux with Wine, after `./build-windows.sh` and with `WINEPREFIX` set: `tests/windows_test.sh` checks files, programs and paths, `tests/windows_window_test.sh` the window and `tests/windows_launch_test.sh` calls from a terminal, both on a private X display (they need `Xvfb`, `openbox`, `xdotool`, `xclip` and ImageMagick).
 
 To draw one frame without a window: `./marko --snapshot out.ppm 1040 760 0 0 README.md`
 

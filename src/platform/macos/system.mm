@@ -1,10 +1,16 @@
 // See system.h.
 #include "../system.h"
 #include "../../paths.h"
+#include "../posix/launch_system.h"
 
 #import <Cocoa/Cocoa.h>
 
+#include <climits>
 #include <cstdio>
+#include <cstdlib>
+
+#include <mach-o/dyld.h>
+#include <unistd.h>
 
 namespace {
 
@@ -35,5 +41,21 @@ void show_in_file_manager(const std::string &path) {
 }
 
 void report_failure(const std::string &message) { fprintf(stderr, "marko: %s\n", message.c_str()); }
+
+std::string instance_path() {
+    char directory[PATH_MAX];
+    const size_t size = confstr(_CS_DARWIN_USER_TEMP_DIR, directory, sizeof(directory)); // a short path; those of sockets are limited to 103 bytes
+    return size > 0 && size <= sizeof(directory) ? join_path(directory, "org.marko.marko") : std::string();
+}
+
+// The resolved path also lets AppKit find the bundle when marko is started through a link in the PATH.
+std::string program_path() {
+    char path[PATH_MAX], resolved[PATH_MAX];
+    uint32_t size = sizeof(path);
+    return _NSGetExecutablePath(path, &size) == 0 && realpath(path, resolved) ? resolved : "";
+}
+
+// Programs opened from the Finder, the Dock or with `open` are children of launchd. They have to keep their process, and get their files in `openURLs`.
+bool started_by_desktop() { return getppid() == 1; }
 
 std::optional<int> start_platform(int, char **) { return {}; }

@@ -14,6 +14,9 @@
 #include <system_error>
 #include <utility>
 
+inline constexpr const wchar_t *kWindowClass = L"marko";
+inline constexpr ULONG_PTR kOpenRequest = 0x6E6F6F74; // marks the WM_COPYDATA message with a path in UTF-8 that a later call sends, see launch.cpp
+
 std::wstring wide(std::string_view utf8);
 std::string narrow(std::wstring_view utf16);
 std::wstring native_path(std::string_view path);        // with backslashes, which the shell functions insist on
@@ -31,6 +34,7 @@ public:
     Handle &operator=(Handle &&other) noexcept { std::swap(handle_, other.handle_); return *this; }
     ~Handle() { if (handle_) CloseHandle(handle_); }
     HANDLE get() const { return handle_; }
+    HANDLE release() { return std::exchange(handle_, nullptr); }
     explicit operator bool() const { return handle_ != nullptr; }
 
 private:

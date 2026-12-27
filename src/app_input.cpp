@@ -96,7 +96,7 @@ void App::handle(const Event &e) {
             if (const std::string link = std::exchange(pressed_link_, {}); !link.empty() && text().selection().empty()) follow_link(link, e.mods.ctrl);
             return;
         case Kind::Scroll: return wheel(e);
-        case Kind::OpenFile: return open_from_outside(e.path);
+        case Kind::OpenFile: requested_.push_back(e.path); return open_requested();
     }
 }
 

@@ -2,11 +2,14 @@
 #include "../system.h"
 #include "../../paths.h"
 #include "../posix/detached.h"
+#include "../posix/launch_system.h"
+#include "wayland.h"
 #include "xdg.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string_view>
 
 std::string xdg_directory(const char *variable, std::string_view fallback_below_home) {
@@ -40,5 +43,19 @@ void show_in_file_manager(const std::string &path) {
 }
 
 void report_failure(const std::string &message) { fprintf(stderr, "marko: %s\n", message.c_str()); }
+
+// One for each desktop session, because a window cannot move to another one.
+std::string instance_path() {
+    const char *runtime = getenv("XDG_RUNTIME_DIR");
+    if (!runtime || *runtime != '/') return {};
+    return join_path(runtime, "marko-" + std::string(file_name(wayland_socket_path())));
+}
+
+std::string program_path() {
+    std::error_code ec;
+    return std::filesystem::read_symlink("/proc/self/exe", ec).string();
+}
+
+bool started_by_desktop() { return false; }
 
 std::optional<int> start_platform(int, char **) { return {}; }

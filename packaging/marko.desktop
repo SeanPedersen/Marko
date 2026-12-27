@@ -10,4 +10,4 @@ Categories=Utility;TextEditor;
 Keywords=markdown;notes;text;yaml;editor;
 MimeType=text/markdown;text/plain;application/yaml;
 StartupWMClass=marko
-StartupNotify=false
+StartupNotify=true

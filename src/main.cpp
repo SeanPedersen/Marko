@@ -1,13 +1,18 @@
 // marko: a small Markdown, text and YAML reader and editor for Linux, Windows and macOS.
 #include "app.h"
 #include "clock.h"
+#include "paths.h"
+#include "platform/launch.h"
 #include "platform/system.h"
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <memory>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 
 namespace {
 
@@ -16,6 +21,8 @@ constexpr const char *kUsage =
     "       marko             continue where you left off\n"
     "       marko FOLDER      show it in the sidebar\n"
     "       marko FILE        a file that does not exist yet is created when you type\n"
+    "While marko is running, FOLDER and FILE open in its window.\n"
+    "       marko --foreground [FOLDER|FILE]   keep the terminal until the window is closed\n"
     "       marko --snapshot OUT.ppm WIDTH HEIGHT THEME SCROLL FILE   draw one frame without a window\n";
 
 int fail(const std::string &message) {
@@ -30,13 +37,15 @@ void draw_if_needed(App &app, Window &window) {
     window.end_frame();
 }
 
-int run_window(Fonts &fonts, const std::string &path) {
+int run_window(Fonts &fonts, const OpenRequest &first, Instance &instance) {
     const std::unique_ptr<Window> window = make_window();
     App app(fonts, window.get());
     std::string error;
     if (!window->open("marko", app.load_session(), error)) return fail(error);
     app.resize(window->width(), window->height(), window->scale());
-    if (!app.start(path, error)) return fail(error);
+    if (!app.start(first.path, error)) return fail(error);
+    if (!first.activation_token.empty()) window->activate(first.activation_token);
+    report_started();
     const auto handle_events = [&] { for (Event event; window->next_event(event);) app.handle(event); };
     window->set_callbacks({
         .run_once = [&] { handle_events(); app.tick(now_ms()); draw_if_needed(app, *window); },
@@ -45,23 +54,33 @@ int run_window(Fonts &fonts, const std::string &path) {
             if (app.should_quit()) app.finish();
             return app.should_quit();
         }});
+    const auto handle_request = [&] {
+        const std::optional<OpenRequest> request = instance.next_request();
+        if (!request) return;
+        if (!request->path.empty()) app.handle({.kind = Event::Kind::OpenFile, .path = request->path});
+        window->activate(request->activation_token);
+    };
     while (!app.should_quit()) {
         app.tick(now_ms());
         draw_if_needed(app, *window);
-        auto waitables = app.waitables();
+        const auto [file_watch, process, print_dialog] = app.waitables();
+        std::array waitables{file_watch, process, print_dialog, Waitable{instance.handle()}};
         if (!window->wait(app.wait_ms(now_ms()), waitables)) { app.finish(); return 1; }
         handle_events(); // first, so typing counts as unsaved when the file changes
-        app.on_ready(waitables);
+        app.on_ready(std::span(waitables).first<3>());
+        if (waitables.back().ready) handle_request();
     }
     app.finish();
     return 0;
 }
 
-int snapshot(Fonts &fonts, char **arguments) {
+int snapshot(char **arguments) {
     const int width = atoi(arguments[1]), height = atoi(arguments[2]);
     if (width < 100 || height < 100 || width > 8000 || height > 8000) return fail("snapshot size must be 100 to 8000");
-    App app(fonts, nullptr);
+    Fonts fonts;
     std::string error;
+    if (!fonts.load(error)) return fail(error);
+    App app(fonts, nullptr);
     app.resize(width, height, 1);
     if (!app.start(arguments[5], error)) return fail(error);
     app.set_theme((size_t)atoi(arguments[3]));
@@ -76,14 +95,26 @@ int snapshot(Fonts &fonts, char **arguments) {
     return 0;
 }
 
+// The fonts are loaded last: a call that only hands its file over does not need them.
+int open_window(const std::string &path) {
+    const OpenRequest request{.path = path.empty() ? "" : normal_path(path), .activation_token = take_activation_token()};
+    Instance instance;
+    if (instance.hand_over(request)) return 0;
+    Fonts fonts;
+    std::string error;
+    if (!fonts.load(error)) return fail(error);
+    return run_window(fonts, request, instance);
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
     if (const std::optional<int> done = start_platform(argc, argv)) return *done;
-    const bool is_snapshot = argc == 8 && strcmp(argv[1], "--snapshot") == 0;
-    if (!is_snapshot && (argc > 2 || (argc == 2 && argv[1][0] == '-'))) { report_failure(kUsage); return 2; }
-    Fonts fonts;
-    std::string error;
-    if (!fonts.load(error)) return fail(error);
-    return is_snapshot ? snapshot(fonts, argv + 2) : run_window(fonts, argc == 2 ? argv[1] : "");
+    const std::span<char *> arguments(argv + 1, argc > 0 ? (size_t)argc - 1 : 0);
+    if (arguments.size() == 7 && std::string_view(arguments[0]) == "--snapshot") return snapshot(arguments.data() + 1);
+    const bool foreground = !arguments.empty() && std::string_view(arguments[0]) == "--foreground";
+    const auto paths = arguments.subspan(foreground ? 1 : 0);
+    if (paths.size() > 1 || (paths.size() == 1 && paths[0][0] == '-')) { report_failure(kUsage); return 2; }
+    if (!foreground) if (const std::optional<int> done = leave_terminal(argv)) return *done;
+    return open_window(paths.empty() ? "" : paths[0]);
 }

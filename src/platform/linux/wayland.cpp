@@ -44,6 +44,8 @@ enum DataManager { kCreateSource, kGetDevice };
 enum DataSource { kOffer, kSourceDestroy };
 enum DataDevice { kSetSelection = 1 };
 enum DataOffer { kReceive = 1, kOfferDestroy = 2 };
+enum Activation { kGetToken = 1, kActivate = 2 };
+enum ActivationToken { kSetSerial, kSetTokenAppId, kTokenCommit = 3, kTokenDestroy };
 } // namespace req
 
 } // namespace
@@ -99,6 +101,12 @@ private:
     const char *data_;
     size_t size_, pos_ = 0;
 };
+
+std::string wayland_socket_path() {
+    const char *display = getenv("WAYLAND_DISPLAY"), *runtime = getenv("XDG_RUNTIME_DIR");
+    const std::string name = display && *display ? display : "wayland-0";
+    return name[0] == '/' ? name : std::string(runtime ? runtime : "") + "/" + name;
+}
 
 std::unique_ptr<Window> make_window() { return std::make_unique<WaylandWindow>(); }
 
@@ -207,9 +215,7 @@ uint32_t WaylandWindow::bind(const Global &global, const char *interface, uint32
 }
 
 bool WaylandWindow::open(const std::string &title, const WindowSize &size, std::string &error) {
-    const char *display = getenv("WAYLAND_DISPLAY"), *runtime = getenv("XDG_RUNTIME_DIR");
-    std::string path = display && *display ? display : "wayland-0";
-    if (path[0] != '/') path = std::string(runtime ? runtime : "") + "/" + path;
+    const std::string path = wayland_socket_path();
     sockaddr_un address{};
     address.sun_family = AF_UNIX;
     if (path.size() >= sizeof(address.sun_path)) { error = "WAYLAND_DISPLAY path is too long"; return false; }
@@ -256,6 +262,7 @@ bool WaylandWindow::open(const std::string &title, const WindowSize &size, std::
             send(Message(data_manager_, req::kGetDevice).u32(data_device_).u32(seat_));
         }
     }
+    activation_ = bind(activation_global_, "xdg_activation_v1", 1);
     send(Message(surface_, req::kCommit));
     while (!configured_) if (!read_socket()) { error = fatal_.empty() ? "the compositor closed the connection" : fatal_; return false; }
     return true;
@@ -270,7 +277,7 @@ void WaylandWindow::on_global(Reader &args) {
     const std::pair<std::string_view, Global *> wanted[] = {
         {"wl_compositor", &compositor_global_}, {"wl_shm", &shm_global_}, {"wl_seat", &seat_global_}, {"xdg_wm_base", &wm_global_},
         {"wp_viewporter", &viewporter_global_}, {"wp_fractional_scale_manager_v1", &fractional_global_},
-        {"wp_cursor_shape_manager_v1", &cursor_global_}, {"wl_data_device_manager", &data_global_}};
+        {"wp_cursor_shape_manager_v1", &cursor_global_}, {"wl_data_device_manager", &data_global_}, {"xdg_activation_v1", &activation_global_}};
     for (const auto &[wanted_name, slot] : wanted) if (interface == wanted_name && !slot->name) *slot = global;
 }
 
@@ -331,6 +338,12 @@ void WaylandWindow::dispatch(uint32_t object, uint32_t opcode, Reader args) {
             data_source_ = 0;
             selection_ = {};
         }
+        return;
+    }
+    if (object == activation_token_ && activation_token_) {
+        send(Message(activation_, req::kActivate).str(args.str()).u32(surface_));
+        send(Message(activation_token_, req::kTokenDestroy));
+        activation_token_ = 0;
         return;
     }
     if (object == data_device_ && data_device_) return on_data_device(opcode, args);
@@ -425,7 +438,7 @@ void WaylandWindow::on_keyboard(uint32_t opcode, Reader &args) {
             load_keymap(take_fd(), args.u32());
             return;
         }
-        case kEnter: events_.push_back({.kind = Event::Kind::FocusGained}); return;
+        case kEnter: focus_serial_ = args.u32(); events_.push_back({.kind = Event::Kind::FocusGained}); return;
         case kLeave: repeat_code_ = 0; dead_key_ = 0; events_.push_back({.kind = Event::Kind::FocusLost}); return;
         case kKey: {
             input_serial_ = args.u32();
@@ -566,6 +579,18 @@ void WaylandWindow::start_move() { send(Message(toplevel_, req::kMove).u32(seat_
 void WaylandWindow::start_resize(uint32_t edges) { send(Message(toplevel_, req::kResize).u32(seat_).u32(input_serial_).u32(edges)); }
 void WaylandWindow::toggle_maximized() { send(Message(toplevel_, maximized_ ? (uint32_t)req::kUnsetMaximized : (uint32_t)req::kSetMaximized)); }
 void WaylandWindow::minimize() { send(Message(toplevel_, req::kSetMinimized)); }
+
+// Terminals pass no token on. The window then asks for one itself, and the compositor decides whether that is enough for the focus.
+// The request leaves out the surface: wlroots refuses one that names a surface without the focus.
+void WaylandWindow::activate(const std::string &token) {
+    if (!activation_ || activation_token_) return;
+    if (!token.empty()) return send(Message(activation_, req::kActivate).str(token).u32(surface_));
+    activation_token_ = new_id();
+    send(Message(activation_, req::kGetToken).u32(activation_token_));
+    if (const uint32_t serial = std::max(input_serial_, focus_serial_)) send(Message(activation_token_, req::kSetSerial).u32(serial).u32(seat_)); // some compositors insist on one, also if nothing was typed yet
+    send(Message(activation_token_, req::kSetTokenAppId).str("marko"));
+    send(Message(activation_token_, req::kTokenCommit));
+}
 
 void WaylandWindow::copy_text(std::string text) {
     if (text.empty()) return;

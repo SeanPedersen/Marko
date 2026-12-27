@@ -4,7 +4,7 @@ from wl_driver import Driver
 out = sys.argv[1]; root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 doc = out + "/live.md"; text = "# Live\n\n" + "".join(f"## Part {i}\n\nLorem needle ipsum [web](#part-3) dolor {i}.\n\n- a\n- b\n\n" for i in range(40)); open(doc, "w").write(text)
 d = Driver(); d.keyboard(subprocess.run(["xkbcli", "compile-keymap", "--layout", "de"], capture_output=True, check=True).stdout)
-p = subprocess.Popen([root + "/marko", doc]); time.sleep(0.6)
+p = subprocess.Popen([root + "/marko", "--foreground", doc]); time.sleep(0.6)
 def rss(tag):
     s = {l.split(":")[0]: l.split()[1] for l in open(f"/proc/{p.pid}/status") if ":" in l and len(l.split()) > 1}
     print(f"{tag:12} RSS {int(s['VmRSS'])/1024:.1f} MB (anon {int(s['RssAnon'])/1024:.1f}, file {int(s['RssFile'])/1024:.1f}, shared {int(s['RssShmem'])/1024:.1f})", flush=True)

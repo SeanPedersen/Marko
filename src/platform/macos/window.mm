@@ -141,6 +141,7 @@ public:
     void start_resize(uint32_t) override {} // AppKit handles the edges
     void toggle_maximized() override { [window_ performZoom:nil]; }
     void minimize() override { [window_ performMiniaturize:nil]; }
+    void activate(const std::string &) override;
 
     void copy_text(std::string text) override;
     void copy_files(const CopiedFiles &files) override;
@@ -514,6 +515,14 @@ void MacWindow::end_frame() {
     frame_due_ms_ = now_ms() + 1000 / (rate > 0 ? rate : kUsualRefreshRate);
     if (std::exchange(shown_, true)) return;
     [window_ makeKeyAndOrderFront:nil]; // only now, so it does not appear empty
+    [NSApp activateIgnoringOtherApps:YES];
+}
+
+void MacWindow::activate(const std::string &) {
+    if (!shown_) return; // `end_frame` will do it
+    if (window_.miniaturized) [window_ deminiaturize:nil];
+    [window_ makeKeyAndOrderFront:nil];
+    [window_ orderFrontRegardless]; // newer systems may refuse the focus while another program is active
     [NSApp activateIgnoringOtherApps:YES];
 }
 

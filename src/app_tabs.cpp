@@ -287,10 +287,15 @@ std::string App::working_directory() const {
     return editor_.path().empty() ? home_directory() : std::string(parent_path(editor_.path()));
 }
 
-void App::open_from_outside(const std::string &path) {
-    const std::string target = normal_path(path);
-    if (std::error_code ec; std::filesystem::is_directory(target, ec)) return open_folder(target);
-    open_path(target, true);
+void App::open_requested() {
+    while (dialog_ == Dialog::None && !requested_.empty()) {
+        const std::string target = normal_path(requested_.front());
+        requested_.erase(requested_.begin());
+        menu_.clear();
+        settings_open_ = false;
+        if (std::error_code ec; std::filesystem::is_directory(target, ec)) open_folder(target);
+        else open_path(target, true);
+    }
 }
 
 void App::update_watch() {
@@ -299,7 +304,7 @@ void App::update_watch() {
 
 // ---- Session ----
 
-void App::restore_session(bool show_sidebar) {
+void App::restore_session(bool show_sidebar, const std::string &file) {
     const Session saved = store_.data();
     for (size_t i = 0; i < saved.tabs.size(); i++) {
         const SavedTab &tab = saved.tabs[i];
@@ -307,6 +312,7 @@ void App::restore_session(bool show_sidebar) {
         if (i == saved.active_tab) tabs_.active = tabs_.tabs.size();
         tabs_.tabs.push_back({.path = tab.path, .parked = {.caret = (size_t)tab.caret, .on_disk = true}, .scroll = tab.scroll});
     }
+    if (!file.empty()) tabs_.open(file, true);
     if (!saved.folder.empty()) open_folder(saved.folder, show_sidebar || saved.settings.sidebar_open);
     show_tab();
 }
@@ -327,7 +333,6 @@ void App::remember_session() {
         replace(s.expanded, expanded);
         replace(s.pinned, pinned);
     });
-    if (!keeps_session_) return;
     std::vector<SavedTab> saved;
     for (size_t i = 0; i < tabs_.tabs.size(); i++) {
         const Tab &tab = tabs_.tabs[i];

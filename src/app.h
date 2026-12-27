@@ -191,9 +191,9 @@ private:
     void apply_moves();
     void check_deleted();
     std::string working_directory() const; // for new files
-    void open_from_outside(const std::string &path); // chosen in the file manager
+    void open_requested(); // from outside, once no dialog is open
     void update_watch();
-    void restore_session(bool show_sidebar);
+    void restore_session(bool show_sidebar, const std::string &file = {}); // `file` is shown in a tab of its own
     void remember_session();
     void remember_window_size();
     std::string tab_title(const Tab &tab) const;
@@ -444,7 +444,6 @@ private:
     int width_ = 0, height_ = 0;
     float scale_ = 1;
     bool dirty_ = true, quit_ = false;
-    bool keeps_session_ = false; // windows opened for a single file do not replace the saved tabs
     bool find_open_ = false, settings_open_ = false, search_open_ = false, tooltip_shown_ = false;
     bool commit_pushes_ = false; // what the open commit box does after committing
 
@@ -466,6 +465,7 @@ private:
     float goal_x_ = -1; // column that Up and Down try to keep
     std::string notice_;
     Dialog dialog_ = Dialog::None;
+    std::vector<std::string> requested_; // files and folders to open, from the file manager or the command line
     std::function<void()> after_leave_;
 
     Field field_ = Field::None;

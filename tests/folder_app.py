@@ -21,7 +21,7 @@ def exists(name): return os.path.exists(f"{folder}/{name}")
 def key(character, mods=0): d.key(KEYS[character], mods)
 def typed(text):
     for c in text: d.key(KEYS[c.lower()], SHIFT if c.isupper() else 0)
-def start(*arguments): process = subprocess.Popen([root + "/marko", *arguments]); time.sleep(.6); return process
+def start(*arguments): process = subprocess.Popen([root + "/marko", "--foreground", *arguments]); time.sleep(.6); return process
 def stop(process):
     key("q", CTRL)
     try: return process.wait(3) == 0

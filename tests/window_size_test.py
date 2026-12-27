@@ -10,7 +10,7 @@ results = []
 def expect(name, ok, seen): results.append(ok); print(("ok   " if ok else "FAIL ") + name + ("" if ok else f": {seen}"), flush=True)
 def saved(): return tuple(int(re.search(rf"^window-{key}\t(\d+)$", open(session).read(), re.M)[1]) for key in ("width", "height", "maximized"))
 def save(width, height, maximized): open(session, "w").write(f"window-width\t{width}\nwindow-height\t{height}\nwindow-maximized\t{maximized}\n")
-def start(): p = subprocess.Popen([root + "/marko", doc]); time.sleep(.8); return p
+def start(): p = subprocess.Popen([root + "/marko", "--foreground", doc]); time.sleep(.8); return p
 def stop(p): d.key(KEY_Q, CTRL); expect("clean exit", p.wait(3) == 0, p.returncode)
 def box(name):
     """Left, top, right and bottom of the window: everything that is not the black desktop."""
