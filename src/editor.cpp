@@ -9,7 +9,6 @@ namespace {
 
 constexpr size_t kMaxHistoryBytes = 4u << 20;
 
-bool is_word_char(char32_t cp) { return cp == '_' || (cp >= '0' && cp <= '9') || (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= 0xC0 && cp < 0x2000); }
 
 } // namespace
 

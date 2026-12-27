@@ -88,6 +88,14 @@ void App::move_vertically(bool down, bool extend, float distance) {
     goal_x_ = goal;
 }
 
+// To the start of the paragraph or the end of it, and from there to that of the next one.
+void App::move_by_paragraph(bool down, bool extend) {
+    const auto edge = [&](uint32_t at) { const TextRange line = line_at(text().doc, at); return down ? line.end : line.begin; };
+    const uint32_t from = text().focus, here = edge(from);
+    goal_x_ = -1;
+    place_caret(here == from ? edge(text().next_stop(from, down)) : here, extend);
+}
+
 void App::move_to_line_edge(bool end, bool extend) {
     const Run *run = caret_run();
     if (!run) return;
@@ -139,7 +147,10 @@ bool App::edit_key(const Event &e) {
             return true;
         }
         case kKeyUp:
-        case kKeyDown: move_vertically(e.key == kKeyDown, shift); return true;
+        case kKeyDown:
+            if (ctrl) move_by_paragraph(e.key == kKeyDown, shift);
+            else move_vertically(e.key == kKeyDown, shift);
+            return true;
         case kKeyPageUp:
         case kKeyPageDown: move_vertically(e.key == kKeyPageDown, shift, page); return true;
         case kKeyHome:

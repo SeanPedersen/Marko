@@ -49,6 +49,7 @@ char32_t special_key(WPARAM key) {
         case VK_DOWN: return kKeyDown;
         case VK_F3: return kKeyF3;
         case VK_DELETE: return kKeyDelete;
+        case VK_INSERT: return kKeyInsert;
         default: return kKeyNone;
     }
 }

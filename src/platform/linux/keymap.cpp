@@ -17,7 +17,7 @@ struct Named { std::string_view name; char32_t code; };
 constexpr Named kNames[] = {
     {"Escape", kKeyEscape}, {"Return", kKeyReturn}, {"KP_Enter", kKeyReturn}, {"BackSpace", kKeyBackspace}, {"Tab", kKeyTab},
     {"Home", kKeyHome}, {"End", kKeyEnd}, {"Prior", kKeyPageUp}, {"Page_Up", kKeyPageUp}, {"Next", kKeyPageDown}, {"Page_Down", kKeyPageDown},
-    {"Left", kKeyLeft}, {"Right", kKeyRight}, {"Up", kKeyUp}, {"Down", kKeyDown}, {"F3", kKeyF3}, {"Delete", kKeyDelete},
+    {"Left", kKeyLeft}, {"Right", kKeyRight}, {"Up", kKeyUp}, {"Down", kKeyDown}, {"F3", kKeyF3}, {"Delete", kKeyDelete}, {"Insert", kKeyInsert},
     {"dead_grave", kKeyDeadGrave}, {"dead_acute", kKeyDeadAcute}, {"dead_circumflex", kKeyDeadCircumflex}, {"dead_tilde", kKeyDeadTilde}, {"dead_diaeresis", kKeyDeadDiaeresis},
     {"space", ' '}, {"exclam", '!'}, {"quotedbl", '"'}, {"numbersign", '#'}, {"dollar", '$'}, {"percent", '%'}, {"ampersand", '&'},
     {"apostrophe", '\''}, {"parenleft", '('}, {"parenright", ')'}, {"asterisk", '*'}, {"plus", '+'}, {"comma", ','}, {"minus", '-'},
@@ -34,7 +34,7 @@ char32_t numeric_keysym_code(uint32_t keysym) {
     constexpr uint32_t kUnicodeFlag = 0x01000000, kEuro = 0x20AC, kKeypadZero = 0xFFB0;
     constexpr std::pair<uint32_t, char32_t> kFunctionKeys[] = {
         {0xFF1B, kKeyEscape}, {0xFF0D, kKeyReturn}, {0xFF8D, kKeyReturn}, {0xFF08, kKeyBackspace}, {0xFF09, kKeyTab}, {0xFF50, kKeyHome}, {0xFF57, kKeyEnd},
-        {0xFF55, kKeyPageUp}, {0xFF56, kKeyPageDown}, {0xFF51, kKeyLeft}, {0xFF52, kKeyUp}, {0xFF53, kKeyRight}, {0xFF54, kKeyDown}, {0xFFC0, kKeyF3}, {0xFFAB, '+'}, {0xFFAD, '-'}, {0xFFFF, kKeyDelete}, {0xFFAA, '*'}, {0xFFAF, '/'},
+        {0xFF55, kKeyPageUp}, {0xFF56, kKeyPageDown}, {0xFF51, kKeyLeft}, {0xFF52, kKeyUp}, {0xFF53, kKeyRight}, {0xFF54, kKeyDown}, {0xFFC0, kKeyF3}, {0xFFAB, '+'}, {0xFFAD, '-'}, {0xFFFF, kKeyDelete}, {0xFF63, kKeyInsert}, {0xFFAA, '*'}, {0xFFAF, '/'},
         {0xFE50, kKeyDeadGrave}, {0xFE51, kKeyDeadAcute}, {0xFE52, kKeyDeadCircumflex}, {0xFE53, kKeyDeadTilde}, {0xFE57, kKeyDeadDiaeresis}};
     if ((keysym >= 0x20 && keysym < 0x7F) || (keysym >= 0xA0 && keysym < 0x100) || keysym == kEuro) return keysym;
     if (keysym > kUnicodeFlag && keysym <= kUnicodeFlag + 0x10FFFF) return keysym - kUnicodeFlag;

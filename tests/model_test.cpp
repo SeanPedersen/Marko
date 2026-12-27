@@ -241,6 +241,17 @@ void test_field() {
     field.key(kKeyLeft, {}); field.key(kKeyBackspace, {});
     check(field.text == "notes b", "typing in a field: " + field.text);
     field.key(kKeyEnd, {}); field.key(kKeyBackspace, {.ctrl = true}); check(field.text == "notes ", "erase a word: " + field.text);
+    field.set("ab, c-d äö"); field.key(kKeyHome, {});
+    std::string stops; for (int i = 0; i < 5; i++) { field.key(kKeyRight, {.ctrl = true}); stops += std::to_string(field.caret) + " "; }
+    for (int i = 0; i < 5; i++) { field.key(kKeyLeft, {.ctrl = true}); stops += std::to_string(field.caret) + " "; }
+    check(stops == "2 5 7 12 12 8 6 4 0 0 ", "by words in a field: " + stops);
+    field.key(kKeyRight, {.shift = true, .ctrl = true}); check(field.selected() == "ab", "select a word"); field.key(kKeyRight, {}); check(field.caret == 2 && field.selected().empty(), "an arrow key leaves the selection at its end");
+    field.key(kKeyDelete, {.ctrl = true}); check(field.text == "ab-d äö", "delete a word forward: " + field.text); field.key(kKeyDown, {.shift = true}); check(field.selected() == "-d äö", "down goes to the end"); field.key(kKeyUp, {}); check(field.caret == 0, "up to the start");
+    const auto undo = [&] { field.key('z', {.ctrl = true}); return field.text; }; const auto redo = [&] { field.key('Z', {.shift = true, .ctrl = true}); return field.text; };
+    field.set("one"); for (const char32_t c : U" two") if (c) field.key(c, {}); field.key(kKeyBackspace, {.ctrl = true}); field.insert("pasted");
+    check(undo() == "one " && undo() == "one two" && undo() == "one" && undo() == "one", "undo in a field: " + field.text); check(redo() == "one two" && redo() == "one " && redo() == "one pasted" && redo() == "one pasted", "redo in a field: " + field.text);
+    undo(); field.key('x', {}); check(redo() == "one x" && undo() == "one ", "typing ends redoing"); field.set("new"); check(undo() == "new", "another text cannot be undone to the last");
+    check(usual_clipboard_key({kKeyInsert, {.shift = true}}).key == 'v' && usual_clipboard_key({kKeyInsert, {.ctrl = true}}).key == 'c' && usual_clipboard_key({kKeyDelete, {.shift = true}}).key == 'x' && usual_clipboard_key({kKeyDelete, {}}).key == kKeyDelete, "older clipboard keys");
     field.key('a', {.ctrl = true}); field.insert("x\ny"); check(field.text == "x" && field.caret == 1, "paste over a selection");
 }
 

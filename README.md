@@ -106,7 +106,9 @@ On a Mac, use Command for Ctrl. Different there: Command+Option+F replaces, Comm
 | Ctrl+Shift+F | search the folder |
 | Ctrl+D, Ctrl+T | sidebar, outline |
 | Ctrl + / - / 0, Ctrl+, | zoom, settings |
-| Ctrl+A / C / X / V | select all, copy, cut, paste |
+| Ctrl+A / C / X / V | select all, copy, cut, paste; also Ctrl+Insert, Shift+Delete, Shift+Insert |
+| Ctrl+Left / Right, Ctrl+Up / Down | move by words, by paragraphs; with Shift they select |
+| Ctrl+Backspace, Ctrl+Delete | delete a word |
 | Ctrl+P | print, or save as PDF |
 | Ctrl+R, Ctrl+Q | reload, quit |
 

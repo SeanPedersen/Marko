@@ -11,6 +11,8 @@ size_t previous_char(std::string_view text, size_t at);
 void append_utf8(std::string &out, char32_t cp);
 size_t previous_cluster(std::string_view text, size_t at); // user-perceived characters: combining marks, emoji sequences, flags
 size_t next_cluster(std::string_view text, size_t at);
+bool is_word_char(char32_t cp);
+size_t next_word_edge(std::string_view text, size_t at, bool forward); // the end of the next word, or the start of the previous one
 
 // How a file stores its text, so that saving can restore it.
 struct TextFormat {

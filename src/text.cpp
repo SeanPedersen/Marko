@@ -129,6 +129,17 @@ bool is_flag_half(char32_t cp) { return cp >= 0x1F1E6 && cp <= 0x1F1FF; }
 
 } // namespace
 
+bool is_word_char(char32_t cp) { return cp == '_' || (cp >= '0' && cp <= '9') || (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= 0xC0 && cp < 0x2000); }
+
+size_t next_word_edge(std::string_view text, size_t at, bool forward) {
+    const auto word_beside = [&] { return is_word_char(decode_utf8(text, forward ? at : previous_char(text, at)).cp); };
+    const auto at_end = [&] { return forward ? at >= text.size() : at == 0; };
+    const auto step = [&] { at = forward ? next_cluster(text, at) : previous_cluster(text, at); };
+    while (!at_end() && !word_beside()) step();
+    while (!at_end() && word_beside()) step();
+    return at;
+}
+
 size_t next_cluster(std::string_view text, size_t at) {
     if (at >= text.size()) return text.size();
     Decoded d = decode_utf8(text, at);

@@ -313,6 +313,7 @@ private:
     void document_changed();
     void place_caret(uint32_t offset, bool extend);
     void move_vertically(bool down, bool extend, float distance = 0);
+    void move_by_paragraph(bool down, bool extend);
     void move_to_line_edge(bool end, bool extend);
     void paste();
     const Run *caret_run();

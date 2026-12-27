@@ -16,8 +16,6 @@ constexpr float kWheelLines = 5;
 constexpr float kZoomStep = 1.1f;
 constexpr float kDragThreshold = 5;
 
-bool is_word_char(char32_t cp) { return cp == '_' || (cp >= '0' && cp <= '9') || (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= 0xC0 && cp < 0x2000); }
-
 TextRange word_around(std::string_view text, size_t offset) {
     size_t begin = offset, end = offset;
     while (begin > 0 && is_word_char(decode_utf8(text, previous_char(text, begin)).cp)) begin = previous_char(text, begin);
@@ -373,7 +371,11 @@ void App::run(const Hit &hit) {
 
 // ---- Keyboard ----
 
-void App::key(const Event &e) {
+void App::key(const Event &pressed) {
+    Event e = pressed;
+    const KeyPress usual = usual_clipboard_key({e.key, e.mods});
+    e.key = usual.key;
+    e.mods = usual.mods;
     dirty_ = true;
     if (dialog_ != Dialog::None) { if (e.key == kKeyReturn) answer_dialog(0); if (e.key == kKeyEscape) answer_dialog(2); return; }
     if (!menu_.empty()) { menu_.clear(); return; }
@@ -464,14 +466,14 @@ bool App::field_key(const Event &e) {
         return true;
     }
     const char32_t letter = e.mods.ctrl && e.key < kKeyEscape ? e.key | 0x20 : 0;
-    if ((letter == 'c' || letter == 'x') && window_) window_->copy_text(std::string(active.selected()));
+    if ((letter == 'c' || letter == 'x') && window_ && !active.selected().empty()) window_->copy_text(std::string(active.selected()));
     if (letter == 'x') active.insert("");
     if (letter == 'v') {
         TextFormat format;
         if (window_) active.insert(decode_text(window_->clipboard_text(), format));
     }
     if (letter == 'v' || letter == 'x') field_changed();
-    if (letter == 'c' || letter == 'x' || letter == 'v' || letter == 'z' || letter == 'y') return true;
+    if (letter == 'c' || letter == 'x' || letter == 'v') return true;
     const TextField::Result result = active.key(e.key, e.mods);
     if (result == TextField::Result::Changed) field_changed();
     return result != TextField::Result::Ignored;
