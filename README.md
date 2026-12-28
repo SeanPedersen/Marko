@@ -7,7 +7,7 @@ A simple, lightweight WYSIWYG Markdown editor for Linux (Wayland), Windows and m
 ## Features
 
 - WYSIWYG Markdown inline editor
-- Lightweight native UI: ca. 14 MB of RAM, 2 MB executable
+- Lightweight native UI: ca. 16 MB of RAM, 2 MB executable
 - LaTeX formulas, tables and highlighted code
 - Open, view and search folders (dir tree in sidebar)
 - Obsidian Kanban plugin support
