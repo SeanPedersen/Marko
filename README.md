@@ -1,45 +1,41 @@
 # Marko
 
-A simple, lightweight WYSIWYG Markdown editor for Windows, macOS and Linux.
+A simple, lightweight WYSIWYG Markdown editor for Linux (Wayland), Windows and macOS.
 
 ![Marko](marko.png)
 
 ## Features
 
-- WYSIWYG Markdown inline editor (CodeMirror)
+- WYSIWYG Markdown inline editor
+- Lightweight native UI: ca. 14 MB of RAM, 2 MB executable
+- LaTeX formulas, tables and highlighted code
 - Open, view and search folders (dir tree in sidebar)
 - Obsidian Kanban plugin support
 - Obsidian like file linking syntax: [[file_name]]
 - Basic git integration (commit, revert, pull+push)
 - Tabbed interface
-- CLI support: `marko .` or `marko file.md`
-- Lightweight native UI (Tauri v2)
+- CLI support: `marko .` or `marko file.`
 - Free and open-source. No telemetry or bloat.
-
-## Install
-
-Available on the AUR: [marko-git](https://aur.archlinux.org/packages/marko-git)
 
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md)
 
-#### Windows Installer
-Automatically configures `.md` file association 
-
-#### Other Platforms & Windows Portable
-Right click on a markdown file and select "Open with" and select the downloaded or installed executable
-
 ## Installation from source
 
-- Clone the repository
-- Run `pnpm install` to install dependencies
-- Run `pnpm tauri build` to build the installer
-- Repeat the steps above to set the executable as the default program to open `.md` files
+Clone the repository, then:
+
+- Linux: install [ftlc](https://github.com/rysana-os/ftlc) and run `./install.sh`
+- macOS: run `./build-macos.sh --install`
+- Windows: install MinGW-w64 (GCC 15+) and run `powershell -ExecutionPolicy Bypass -File build-windows.ps1 -Install`
+
+To open `.md` files with Marko by default, right click one, select "Open with" and choose Marko.
 
 ## References
 
-Based on: [MarkPad](https://github.com/alecdotdev/Markpad) by Alec Ames
+Design is inspired by: [MarkPad](https://github.com/alecdotdev/Markpad) by Alec Ames
+
+Bundled libraries and their licenses are in [third_party](third_party).
 
 Similar projects:
 - <https://github.com/ajkdrag/otterly>

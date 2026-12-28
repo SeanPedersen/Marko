@@ -1,0 +1,335 @@
+3.840 0.864 0.000 E = mc^2
+3.836 0.694 0.083 a+b-c
+4.515 0.750 0.250 -a + (-b)
+0.972 0.864 0.247 x_1^2
+1.572 1.239 0.000 x^{2^{2^2}}
+1.446 0.431 0.425 x_{i_{j_k}}
+2.190 0.802 0.250 f'(x)
+1.383 0.864 0.194 f''^2
+0.998 0.694 0.194 {f}_2
+0.998 0.864 0.247 f_2^3
+1.003 0.683 0.150 V_a
+1.025 0.683 0.150 \Gamma_1
+0.769 1.108 0.686 \frac{a}{b}
+2.603 1.321 1.080 \frac{1}{1+\frac{1}{x}}
+7.016 1.590 0.686 \frac{-b \pm \sqrt{b^2-4ac}}{2a}
+2.553 1.321 0.686 \tfrac{1}{2}+\dfrac{1}{2}
+1.112 1.004 0.000 x^{\frac12}
+2.072 1.450 0.950 \binom{n}{k}
+1.838 0.431 0.855 x_{\binom{n}{k}}
+1.336 0.850 0.350 \tbinom{n}{k}
+1.405 0.849 0.191 \sqrt{x}
+1.333 0.956 0.084 \sqrt{2}
+4.120 1.007 0.233 \sqrt{x^2+y^2}
+1.769 1.545 0.895 \sqrt{\frac{a}{b}}
+1.783 1.630 1.410 \sqrt{\frac{a}{\frac{b}{c}}}
+3.100 0.914 0.126 \sqrt[3]{x+1}
+1.791 1.545 0.895 \sqrt[n]{\frac{a}{b}}
+3.405 1.777 0.663 \sqrt{\sqrt{\sqrt{x}}}
+1.573 0.909 0.000 x^{\sqrt{y}}
+2.040 2.238 1.511 \sqrt{\frac{\frac{\frac{a}{b}}{\frac{c}{d}}}{\frac{\frac{a}{b}}{\frac{c}{d}}}}
+1.350 0.750 0.250 \left(x\right)
+2.212 1.450 0.950 \left(\frac{1}{2}\right)
+1.907 1.450 0.950 \left[\frac{\frac{a}{b}}{c}\right]
+2.350 1.450 1.031 \left\{\frac{\frac{a}{b}}{\frac{c}{d}}\right\}
+2.735 2.050 1.550 \left(\frac{\frac{\frac{a}{b}}{\frac{c}{d}}}{\frac{\frac{a}{b}}{\frac{c}{d}}}\right)
+2.763 2.050 1.550 \left\{\frac{\frac{\frac{a}{b}}{\frac{c}{d}}}{\frac{\frac{a}{b}}{\frac{c}{d}}}\right\}
+2.318 2.050 1.550 \left[\frac{\frac{\frac{a}{b}}{\frac{c}{d}}}{\frac{\frac{a}{b}}{\frac{c}{d}}}\right]
+2.318 2.050 1.550 \left\lfloor\frac{\frac{\frac{a}{b}}{\frac{c}{d}}}{\frac{\frac{a}{b}}{\frac{c}{d}}}\right\rceil
+1.435 1.150 0.686 \left|\frac{a}{b}\right|
+1.962 1.450 0.950 \left\|\frac{\frac{a}{b}}{c}\right\|
+2.567 1.150 0.736 \left.\frac{a}{b}\right|_{x=0}
+3.084 1.150 0.686 \left\langle\frac{a}{b}\middle|\frac{c}{d}\right\rangle
+2.350 1.450 1.031 \left\langle\frac{\frac{a}{b}}{\frac{c}{d}}\right\rangle
+2.295 1.451 0.950 \left\uparrow\frac{\frac{a}{b}}{c}\right\Downarrow
+1.905 1.111 0.000 x^{\left(\frac{a}{b}\right)}
+2.355 1.488 0.000 x^{x^{\left(\frac{a}{b}\right)}}
+5.712 1.654 0.950 \left(\left(\left(a^2\right)^2\right)^2\right)^2
+2.583 1.750 1.250 \big(\Big(\bigg(\Bigg(
+2.458 1.150 0.650 \bigl[a\bigr]\Bigl|b\Bigr|
+2.184 1.750 1.250 \Biggl\{ x \Biggr\}
+1.956 1.651 1.278 \sum_{i=1}^n i
+11.230 1.651 1.278 \sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}
+2.754 0.804 0.300 \textstyle\sum_{i=1}^n i
+4.833 1.321 1.386 \prod_{p} \frac{1}{1-p^{-s}}
+2.183 1.651 0.550 \sum^n x
+2.319 1.050 1.322 \bigcup_{i\in I} A_i
+3.398 1.564 0.912 \int_0^1 x\,dx
+7.809 1.414 0.970 \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+1.765 2.147 1.561 \int\limits_a^b f
+1.921 1.360 0.912 \oint_C f
+2.497 1.360 0.912 \iint_D f
+1.830 1.009 0.356 \textstyle\int_0^1 f
+3.565 0.750 0.717 \lim_{x\to 0} f(x)
+8.291 1.504 0.950 \lim_{n \to \infty} \left(1+\frac{1}{n}\right)^n = e
+1.967 0.668 0.000 \sin x
+7.900 0.872 0.083 \sin^2 x + \cos^2 x = 1
+2.458 0.694 0.244 \log_2 n
+2.625 0.694 0.700 \max_{x} f
+3.076 0.694 0.194 \textstyle\max_x f
+2.578 0.750 0.250 \sin(x)
+2.893 0.694 0.000 \operatorname{rank} A
+4.017 0.694 0.894 \operatorname*{argmax}_x f
+4.003 0.694 0.894 \argmin_x f
+4.227 0.694 0.894 \limsup_{n\to\infty} a_n
+0.572 0.694 0.000 \hat{x}
+0.750 0.947 0.000 \hat{A}
+0.972 0.864 0.000 \bar{x}^2
+0.998 0.958 0.247 \hat{f}_1^2
+0.521 0.714 0.000 \vec{v}
+2.367 0.668 0.083 \dot{x} + \ddot{x}
+0.600 0.668 0.000 \tilde{n}
+1.098 0.694 0.194 \hat{xy}
+1.559 0.966 0.000 \vec{AB}
+0.322 0.694 0.000 \hat{\imath}
+1.559 0.883 0.000 \overline{AB}
+1.559 0.683 0.200 \underline{AB}
+0.972 0.940 0.000 \overline{x^2}
+1.293 1.071 0.000 x^{\overline{ab}}
+2.292 0.694 0.194 a \ne b
+2.292 0.694 0.194 a \neq b
+4.058 0.694 0.136 a \le b \ge c
+4.680 0.683 0.039 a \in B \subset C
+2.544 0.750 0.250 x \notin A
+2.210 0.694 0.194 \forall x \exists y
+4.308 0.683 0.024 A \implies B
+4.528 0.683 0.024 A \iff B
+5.456 0.683 0.011 A \to B \mapsto C
+4.354 0.556 0.194 \neg p \land q \lor r
+3.190 0.694 0.194 \alpha\beta\gamma\delta\epsilon\varepsilon
+2.277 0.683 0.000 \Omega\Delta\Sigma
+1.579 0.694 0.194 \partial_x f
+4.791 1.108 0.836 \nabla \cdot \vec{E} = \frac{\rho}{\varepsilon_0}
+2.281 0.694 0.194 a, b; c
+5.079 0.694 0.083 a \cdot b \times c \div d
+6.892 0.750 0.250 a \equiv b \pmod{n}
+3.402 0.694 0.000 a \bmod b
+4.435 0.694 0.194 f\colon A \to B
+4.273 0.644 0.194 1, 2, \ldots, n
+6.440 0.644 0.083 1 + 2 + \cdots + n
+6.987 0.694 0.194 a\!b\,c\:d\;e\quad f\qquad g
+1.891 0.694 0.000 a\ b~c
+3.240 0.694 0.039 \text{if } x > 0
+1.925 0.431 0.150 x_{\text{max}}
+2.744 0.694 0.000 \textbf{bold} x
+1.192 0.714 0.000 \mathbb{R}^n
+2.111 0.689 0.000 \R \N \Z
+1.952 0.444 0.194 \mathbf{x}\cdot\mathbf{y}
+0.690 0.683 0.000 \mathcal{L}
+1.128 0.694 0.000 \mathrm{d}x
+2.467 0.750 0.250 \mathrm{Re}(z)
+1.400 0.724 0.000 30^\circ
+1.837 0.899 0.000 x^{a+b}
+1.517 0.864 0.000 x^{-1}
+1.865 0.864 0.000 2^{n-1}
+3.070 0.694 0.083 a=-b
+1.556 0.750 0.250 (+)
+2.403 0.750 0.250 \{a, b\}
+1.128 0.750 0.250 |x|
+1.572 0.750 0.250 \|x\|
+2.321 0.750 0.250 \langle x, y \rangle
+1.354 0.750 0.250 \bra{\psi}
+1.598 0.750 0.250 x/y
+0.878 0.694 0.000 n!
+1.792 0.694 0.000 a:b
+0.769 1.108 0.686 \displaystyle\frac{a}{b}
+0.610 0.695 0.345 \textstyle\frac{a}{b}
+5.764 1.491 0.686 \frac{\partial^2 u}{\partial t^2} = c^2 \frac{\partial^2 u}{\partial x^2}
+16.900 1.321 0.686 \frac{1}{2} < \left\lfloor \text{mod} \left( \left\lfloor \frac{y}{17} \right\rfloor 2^{-17 \lfloor x \rfloor - \text{mod}(\lfloor y \rfloor, 17)}, 2 \right) \right\rfloor
+11.952 1.427 0.936 P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)}
+8.274 0.938 0.250 \psi(x,t) = A e^{i(kx - \omega t)}
+5.530 1.371 0.686 \hbar \frac{\partial}{\partial t}\Psi = \hat{H}\Psi
+3.622 0.899 0.150 \aleph_0 < 2^{\aleph_0}
+2.049 1.450 0.950 \begin{matrix} a & b \\ c & d \end{matrix}
+5.250 2.050 1.550 \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 9 \end{pmatrix}
+4.020 1.496 0.996 \begin{bmatrix} \frac{a}{b} & x^2 \\ c & \sqrt{d} \end{bmatrix}
+7.182 1.450 0.950 \begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc
+1.641 1.450 0.950 \begin{Vmatrix} a \\ b \end{Vmatrix}
+5.056 1.450 0.950 \begin{Bmatrix*}[r] -1 & 2 \\ 3 & -4 \end{Bmatrix*}
+10.298 1.750 1.250 f(x) = \begin{cases} x^2 & \text{if } x > 0 \\ 0 & \text{otherwise} \end{cases}
+3.278 2.050 1.550 \begin{dcases} \frac{1}{2} & a \\ b & c \end{dcases}
+3.444 1.750 1.250 \begin{rcases} a \\ b \end{rcases} \Rightarrow c
+5.627 1.600 1.100 \begin{aligned} a &= b + c \\ d + e &= f \end{aligned}
+5.882 1.600 1.100 \begin{aligned} a &= b & c &= d \\ e &= f & g &= h \end{aligned}
+7.230 2.465 1.965 \begin{align*} \sum_{i=1}^n i &= \frac{n(n+1)}{2} \\ &= x \end{align*}
+4.774 1.600 1.100 \begin{alignedat}{2} x &= y & z &= 1 \\ a &= b & c &= 2 \end{alignedat}
+2.181 1.600 1.100 \begin{gathered} a + b \\ c \end{gathered}
+2.296 1.600 1.100 \begin{split} a &= b \\ &= c \end{split}
+3.059 1.450 0.950 \begin{array}{c|c} a & b \\ \hline c & d \end{array}
+7.120 2.450 1.950 \begin{array}{lcr} a & bbb & c \\[1em] dd & e & fff \\[-2pt] g & h & i \end{array}
+2.317 1.150 0.650 \left( \begin{smallmatrix} a & b \\ c & d \end{smallmatrix} \right)
+2.803 1.050 2.001 \sum_{\substack{i < n \\ j < m}} a_{ij}
+5.001 1.654 0.950 \left[ \begin{array}{cc} 1 & 0 \\ 0 & 1 \end{array} \right]^{-1}
+5.038 1.780 1.280 \begin{pmatrix} \vdots & \ddots \\ \cdots & \dots \end{pmatrix}
+3.583 1.108 0.011 A \xrightarrow{f} B
+6.238 1.108 0.608 A \xrightarrow[\text{below}]{\text{a long label}} B
+9.612 1.127 0.030 A \xleftarrow{g} B \xRightarrow{h} C \xLeftrightarrow{} D
+5.059 1.108 0.011 \xleftrightarrow{ab} \xmapsto{x} \xlongequal{def}
+5.571 1.205 0.705 \xrightleftharpoons{k_1} \xleftrightharpoons[k]{} \xrightharpoonup{a} \xleftharpoondown{b}
+7.000 0.811 0.201 \xrightleftarrows{} \xtofrom{} \xrightequilibrium{} \xleftequilibrium{}
+1.650 0.431 0.314 x_{\xrightarrow{a}}
+3.836 0.694 1.417 \underbrace{a + b + c}_{\text{three}}
+5.143 1.733 1.149 \overbrace{x + y}^{n} + \underbrace{z}_{m}
+1.600 1.079 0.000 \overbrace{a}
+3.923 1.844 1.233 \underbrace{\overbrace{a+b}^{c} + d}_{e}
+4.523 1.234 1.095 \overbracket{a + b} \underbracket{c + d}_{x}
+7.224 1.205 0.083 \overrightarrow{AB} + \overleftarrow{CD} + \overleftrightarrow{EF}
+2.950 0.694 0.522 \underrightarrow{AB} \underleftrightarrow{abc}
+5.853 1.114 0.194 \widehat{a} \widehat{ab} \widehat{abc} \widehat{abcdef}
+3.137 0.717 0.406 \widetilde{x} \widetilde{xyz} \utilde{ab}
+0.897 0.934 0.000 \widehat{\theta}^2
+3.947 0.694 0.083 \textcolor{red}{a + b} = c
+2.320 0.583 0.194 \color{blue} x + y
+2.320 0.583 0.194 {\color{#f00} x} + y
+4.701 1.154 0.340 \colorbox{yellow}{a b} + \fcolorbox{red}{#eee}{$x^2$}
+4.440 1.204 0.340 \boxed{E = mc^2}
+2.350 0.955 0.340 \fbox{text}
+4.908 0.694 0.083 \cancel{x} + \bcancel{abc} + \xcancel{5}
+2.160 1.108 0.686 \cancel{\frac{a}{b}} \sout{abc}
+3.711 0.694 0.000 \phantom{abc} d \phantom{=} e
+1.963 1.108 0.686 \hphantom{abc} \vphantom{\frac{a}{b}} x
+2.295 0.431 0.862 \smash{\frac{a}{b}} \smash[b]{y} \smash[t]{\int}
+0.572 0.694 0.194 \mathllap{abc} x \mathrlap{def} \mathclap{x}
+2.722 1.615 0.200 \raisebox{1em}{text} \raisebox{-2pt}{$x^2$}
+1.300 0.431 0.431 \rule{1em}{2pt} \rule[-1ex]{3pt}{2ex}
+6.731 0.694 0.194 a \kern1em b \mkern18mu c \hskip 5pt d \mskip-3mu e \hspace{0.5cm} f
+4.280 0.431 0.150 x_{a \kern1em b \mkern18mu c \hskip 5pt d}
+3.899 1.296 0.700 \overset{!}{=} \underset{x}{A} \stackrel{def}{=} \overset{a}{b}
+2.181 1.369 0.083 a \overset{?}{+} b
+2.535 1.590 2.166 \cfrac{1}{1 + \cfrac{1}{x}}
+6.098 1.450 0.950 {a \over b} + {n \choose k} + {x \atop y}
+7.231 0.700 0.189 \mathit{abc} \mathsf{Hello} \mathtt{code} \mathscr{L} \mathfrak{g}
+4.235 0.686 0.133 \boldsymbol{\alpha + x} \bm{A} \mathbf{x}
+2.599 0.694 0.000 {\rm abc} {\bf d} {\it e}
+5.471 0.694 0.000 \text{Größe } x \text{ élan}
+8.534 0.814 0.000 \text{a \textbf{bold} and $x^2$ math}
+6.037 0.694 0.000 \textit{italic} \texttt{mono} \textsf{sans}
+2.611 1.728 0.000 \tiny a \normalsize b \Large c \Huge d
+1.947 0.683 0.150 \mathchoice{D}{T}{S}{SS} x_{\mathchoice{D}{T}{S}{SS}}
+1.341 1.147 0.647 \vcenter{\frac{a}{b}} \vcenter{x}
+10.975 0.694 0.194 a \dots b, a + \dots + b, x \dots, y
+5.807 0.694 1.222 \varliminf_n \varinjlim_n \injlim
+4.333 1.360 0.862 \smallint f + \int g
+3.119 1.150 0.686 \Bra{x} \Ket{\frac{a}{b}}
+6.892 0.750 0.250 a \equiv b \pmod{n}
+1.774 0.431 0.000 \vcentcolon \dblcolon \coloneqq
+2.292 0.850 0.350 \begin{equation*} a = b \end{equation*}
+3.874 1.455 0.955 \begin{array}{c} \begin{pmatrix} a & b \end{pmatrix} \\ x \end{array}
+8.942 0.431 1.470 \underbrace{x}_{\text{much longer than the brace}} y
+3.210 0.794 0.303 \Alpha \varGamma \ngeqslant \ulcorner
+0.774 0.583 0.083 \tripledash
+2.371 0.431 1.548 x_{\begin{matrix} a & b \\ c & d \end{matrix}}
+1.362 0.431 0.000 \text{-} \text{--} a
+3.409 1.198 0.247 \widehat{f}_i^2 \widehat{ab}^2 \widetilde{V}_n
+5.448 0.899 0.247 \mathop{x}_a^b \mathop{\text{rank}}_a \mathop{A} B
+8.286 0.694 0.194 \text{``quoted''} \text{a---b} \eqqcolon \coloneq
+1.928 0.683 0.150 \ce{H2O}
+2.690 0.694 0.150 \ce{Sb2O3}
+1.345 0.845 0.000 \ce{H+}
+3.237 0.887 0.150 \ce{CrO4^2-}
+3.801 0.845 0.250 \ce{[AgCl2]-}
+2.070 0.887 0.000 \ce{Y^99+}
+2.070 0.887 0.000 \ce{Y^{99+}}
+2.595 0.683 0.150 \ce{2 H2O}
+2.595 0.683 0.150 \ce{2H2O}
+3.373 0.683 0.150 \ce{0.5 H2O}
+2.685 0.845 0.345 \ce{1/2 H2O}
+4.373 0.750 0.250 \ce{(1/2) H2O}
+2.695 0.683 0.150 \ce{$n$ H2O}
+3.023 0.887 0.247 \ce{^{227}_{90}Th+}
+3.023 0.887 0.247 \ce{^227_90Th+}
+2.145 0.887 0.305 \ce{^{0}_{-1}n^{-}}
+2.145 0.887 0.305 \ce{^0_-1n-}
+2.728 0.887 0.247 \ce{H{}^3HO}
+2.728 0.887 0.247 \ce{H^3HO}
+8.035 0.683 0.150 \ce{CO2 + C -> 2 CO}
+8.035 0.683 0.150 \ce{CO2 + C <- 2 CO}
+8.316 0.719 0.150 \ce{CO2 + C <=> 2 CO}
+4.083 1.100 0.011 \ce{A ->[H2O] B}
+5.883 1.108 0.608 \ce{A ->[text above][text below] B}
+3.482 0.923 0.523 \ce{A ->[$x$][$x_i$] B}
+3.763 0.811 0.201 \ce{A <--> B}
+3.763 0.719 0.108 \ce{A <=>> B}
+3.763 0.719 0.108 \ce{A <<=> B}
+3.634 0.750 0.250 \ce{(NH4)2S}
+5.229 0.887 0.250 \ce{[\{(X2)3\}2]^3+}
+3.067 0.750 0.250 \ce{H2(aq)}
+4.205 0.887 0.325 \ce{CO3^2-_{(aq)}}
+6.140 0.750 0.250 \ce{NaOH(aq,$\infty$)}
+3.732 0.915 0.150 \ce{Mn^{VII}O4}
+3.314 0.845 0.000 \ce{OCO^{.-}}
+3.458 0.961 0.000 \ce{NO^{(2.)-}}
+5.300 0.683 0.150 \ce{C6H5-CHO}
+5.279 0.683 0.083 \ce{A-B=C#D}
+5.279 0.683 0.083 \ce{A\bond{-}B\bond{=}C\bond{#}D}
+5.279 0.683 0.083 \ce{A\bond{1}B\bond{2}C\bond{3}D}
+3.728 0.683 0.183 \ce{A\bond{~}B\bond{~-}C}
+5.275 0.783 0.283 \ce{A\bond{~--}B\bond{~=}C\bond{-~-}D}
+4.127 0.683 0.000 \ce{A\bond{...}B\bond{....}C}
+4.180 0.683 0.000 \ce{A\bond{->}B\bond{<-}C}
+8.510 0.750 0.250 \ce{KCr(SO4)2*12H2O}
+8.510 0.750 0.250 \ce{KCr(SO4)2.12H2O}
+8.510 0.750 0.250 \ce{KCr(SO4)2 * 12 H2O}
+5.136 0.915 0.150 \ce{Fe^{II}Fe^{III}2O4}
+22.443 1.100 0.250 \ce{x Na(NH4)HPO4 ->[\Delta] (NaPO3)_x + x NH3 ^ + x H2O}
+12.076 0.887 0.194 \ce{SO4^2- + Ba^2+ -> BaSO4 v}
+9.620 0.694 0.194 \ce{A v B (v) -> B ^ B (^)}
+1.928 0.762 0.000 \ce{NO^*}
+2.377 0.887 0.000 \ce{1s^2-N}
+2.006 0.683 0.000 \ce{n-Pr}
+1.351 0.683 0.000 \ce{iPr}
+1.875 0.683 0.000 \ce{\ca Fe}
+2.070 0.683 0.194 \ce{A, B}
+2.070 0.683 0.194 \ce{A; B}
+3.887 0.750 0.391 \ce{Fe(CN)_{$\frac{6}{2}$}}
+1.492 0.738 0.150 \ce{X_{$i$}^{$x$}}
+1.492 0.738 0.150 \ce{X_$i$^$x$}
+7.685 0.750 0.250 \ce{$cis${-}[PtCl2(NH3)2]}
+4.969 0.750 0.250 \ce{CuS($hP12$)}
+9.670 0.694 0.150 \ce{{Gluconic Acid} + H2O2}
+1.775 0.683 0.150 \ce{X_{{red}}}
+8.346 0.750 0.250 \ce{{(+)}_589{-}[Co(en)3]Cl3}
+5.300 0.683 0.150 \ce{C6H5-CHO}
+21.619 1.312 1.138 \ce{Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$}
+7.079 1.564 1.027 \ce{$K = \frac{[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]}$}
+3.739 1.285 1.326 \ce{\overset{a}{B} \underset{c}{D} \underbrace{E}_{F}}
+0.990 1.360 0.686 \ce{\frac{A}{B}}
+3.901 0.683 0.150 \ce{\color{red}{H2O} + \color{blue}{X}}
+12.349 1.215 0.250 \ce{Hg^2+ ->[I-] HgI2 ->[I-] [Hg^{II}I4]^2-}
+3.140 0.683 0.194 \ce{pH = 7}
+1.350 0.887 0.194 \ce{sp^3}
+1.456 0.887 0.000 \ce{3d^5}
+0.778 0.583 0.083 \ce{+}
+4.564 0.683 0.083 \ce{E + F - G}
+2.279 0.694 0.083 \ce{a \pm b}
+1.741 0.683 0.000 \ce{\alpha{}-D}
+2.340 0.431 0.194 \ce{\gamma-ray}
+5.282 0.694 0.194 \ce{1,2-dichloro}
+2.672 0.887 0.247 \ce{^13CH4}
+2.334 0.683 0.000 \ce{O=O}
+6.828 0.683 0.150 \ce{CH3-CH2-OH}
+1.817 0.845 0.247 \ce{2n+1}
+10.233 0.845 0.250 \ce{Ag+ + Cl- -> AgCl(s)}
+2.792 0.694 0.000 \pu{123 kJ}
+3.816 0.864 0.000 \pu{123 mm2}
+2.825 0.683 0.000 \pu{123 J s}
+3.047 0.683 0.000 \pu{123 J*s}
+4.903 0.750 0.250 \pu{123 kJ/mol}
+3.118 0.880 0.345 \pu{123 kJ//mol}
+5.515 0.864 0.000 \pu{123 kJ mol-1}
+5.737 0.864 0.000 \pu{123 kJ*mol-1}
+4.693 0.864 0.000 \pu{1.2e3 kJ}
+4.693 0.864 0.194 \pu{1,2e3 kJ}
+5.193 0.864 0.083 \pu{1.2E3 kJ}
+4.693 0.864 0.000 \pu{1.2*10^3 kJ}
+5.193 0.864 0.083 \pu{1.2x10^3 kJ}
+4.918 0.750 0.250 \pu{-12.3(4) m}
+5.972 0.644 0.000 \pu{12345.6789 m}
+2.650 0.724 0.083 \pu{+-5 °C}
+2.372 0.724 0.000 \pu{25 ^oC}
+3.028 0.864 0.000 \pu{10^-3 m}
+3.900 0.864 0.250 \pu{mol/dm^3}
+3.992 0.864 0.194 \pu{kg.m.s^{-2}}
+2.803 0.724 0.000 \pu{100 °F}
+5.640 0.750 0.250 \pu{(1.2+-0.1) m}
+1.117 0.431 0.194 \pu{\mu g}

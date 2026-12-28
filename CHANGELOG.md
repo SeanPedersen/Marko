@@ -1,5 +1,13 @@
 # Releases
 
+## Unreleased
+
+- Replaced the Tauri/Svelte app with a native C++23 editor for Linux (Wayland), Windows and macOS
+- Settings start fresh: they are now kept in `~/.local/state/marko` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`)
+- Colour emoji on Linux need Noto Color Emoji (`noto-fonts-emoji`)
+- HTML and Mermaid files are shown as source, no longer rendered
+- License changed from BSD 3-Clause to MIT
+
 ## 4.20
 
 - Rename to Marko

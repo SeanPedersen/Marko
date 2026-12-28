@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Marko</title>
+  <rect width="512" height="512" rx="102" fill="#181818"/>
+  <!-- three lines of text -->
+  <path d="M84 141H428V179H84ZM84 237H428V275H84ZM84 333H313V371H84Z" fill="#fff"/>
+</svg>

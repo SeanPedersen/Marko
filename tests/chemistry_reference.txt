@@ -1,0 +1,662 @@
+ce	H2O	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Sb2O3	{\mathrm{Sb}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}}
+ce	H+	{\mathrm{H}{\vphantom{X}}^{+}}
+ce	CrO4^2-	{\mathrm{CrO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2-}}
+ce	[AgCl2]-	{[\mathrm{AgCl}{\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}^{-}}
+ce	Y^99+	{\mathrm{Y}{\vphantom{X}}^{99+}}
+ce	Y^{99+}	{\mathrm{Y}{\vphantom{X}}^{99+}}
+ce	2 H2O	{2\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	2H2O	{2\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	0.5 H2O	{0.5\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	1/2 H2O	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	(1/2) H2O	{(1/2)\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	$n$ H2O	{n \,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	^{227}_{90}Th+	{{\vphantom{X}}^{\hphantom{227}}_{\hphantom{90}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{227}}_{\vphantom{2}\mathllap{\smash[t]{90}}}\mathrm{Th}{\vphantom{X}}^{+}}
+ce	^227_90Th+	{{\vphantom{X}}^{\hphantom{227}}_{\hphantom{90}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{227}}_{\vphantom{2}\mathllap{\smash[t]{90}}}\mathrm{Th}{\vphantom{X}}^{+}}
+ce	^{0}_{-1}n^{-}	{{\vphantom{X}}^{\hphantom{0}}_{\hphantom{-1}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{0}}_{\vphantom{2}\mathllap{\smash[t]{-1}}}\mathrm{n}{\vphantom{X}}^{-}}
+ce	^0_-1n-	{{\vphantom{X}}^{\hphantom{0}}_{\hphantom{-1}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{0}}_{\vphantom{2}\mathllap{\smash[t]{-1}}}\mathrm{n}{\vphantom{X}}^{-}}
+ce	H{}^3HO	{\mathrm{H}{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{HO}}
+ce	H^3HO	{\mathrm{H}{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{HO}}
+ce	CO2 + C -> 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xrightarrow{}2\,\mathrm{CO}}
+ce	CO2 + C <- 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xleftarrow{}2\,\mathrm{CO}}
+ce	CO2 + C <=> 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xrightleftharpoons{}2\,\mathrm{CO}}
+ce	A ->[H2O] B	{\mathrm{A}\xrightarrow{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}\mathrm{B}}
+ce	A ->[text above][text below] B	{\mathrm{A}\xrightarrow[{\mathrm{text}~\mathrm{below}}]{\mathrm{text}~\mathrm{above}}\mathrm{B}}
+ce	A ->[$x$][$x_i$] B	{\mathrm{A}\xrightarrow[{x_i }]{x }\mathrm{B}}
+ce	A <--> B	{\mathrm{A}\xrightleftarrows{}\mathrm{B}}
+ce	A <=>> B	{\mathrm{A}\xrightequilibrium{}\mathrm{B}}
+ce	A <<=> B	{\mathrm{A}\xleftequilibrium{}\mathrm{B}}
+ce	(NH4)2S	{(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\mathrm{S}}
+ce	[\{(X2)3\}2]^3+	{[\{(\mathrm{X}{\vphantom{X}}_{\smash[t]{2}}){\vphantom{X}}_{\smash[t]{3}}\}{\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}^{3+}}
+ce	H2(aq)	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mskip2mu (\mathrm{aq})}
+ce	CO3^2-_{(aq)}	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{\mskip1mu (\mathrm{aq})}}}
+ce	NaOH(aq,$\infty$)	{\mathrm{NaOH}\mskip2mu (\mathrm{aq},\infty )}
+ce	Mn^{VII}O4	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{VII}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	OCO^{.-}	{\mathrm{OCO}{\vphantom{X}}^{\mkern1mu \bullet\mkern1mu -}}
+ce	NO^{(2.)-}	{\mathrm{NO}{\vphantom{X}}^{(2\mkern1mu \bullet\mkern1mu )-}}
+ce	\mu\hyphen Cl	{\mathrm{\mu}\hyphen \mathrm{Cl}}
+ce	C6H5-CHO	{\mathrm{C}{\vphantom{X}}_{\smash[t]{6}}\mathrm{H}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{CHO}}
+ce	A-B=C#D	{\mathrm{A}{-}\mathrm{B}{=}\mathrm{C}{\equiv}\mathrm{D}}
+ce	A\bond{-}B\bond{=}C\bond{#}D	{\mathrm{A}{-}\mathrm{B}{=}\mathrm{C}{\equiv}\mathrm{D}}
+ce	A\bond{1}B\bond{2}C\bond{3}D	{\mathrm{A}{-}\mathrm{B}{=}\mathrm{C}{\equiv}\mathrm{D}}
+ce	A\bond{~}B\bond{~-}C	{\mathrm{A}{\tripledash}\mathrm{B}{\mathrlap{\raisebox{-.1em}{$-$}}\raisebox{.1em}{$\tripledash$}}\mathrm{C}}
+ce	A\bond{~--}B\bond{~=}C\bond{-~-}D	{\mathrm{A}{\mathrlap{\raisebox{-.2em}{$-$}}\mathrlap{\raisebox{.2em}{$\tripledash$}}-}\mathrm{B}{\mathrlap{\raisebox{-.2em}{$-$}}\mathrlap{\raisebox{.2em}{$\tripledash$}}-}\mathrm{C}{\mathrlap{\raisebox{-.2em}{$-$}}\mathrlap{\raisebox{.2em}{$-$}}\tripledash}\mathrm{D}}
+ce	A\bond{...}B\bond{....}C	{\mathrm{A}{{\cdot}{\cdot}{\cdot}}\mathrm{B}{{\cdot}{\cdot}{\cdot}{\cdot}}\mathrm{C}}
+ce	A\bond{->}B\bond{<-}C	{\mathrm{A}{\rightarrow}\mathrm{B}{\leftarrow}\mathrm{C}}
+ce	KCr(SO4)2*12H2O	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	KCr(SO4)2.12H2O	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	KCr(SO4)2 * 12 H2O	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Fe^{II}Fe^{III}2O4	{\mathrm{Fe}{\vphantom{X}}^{\mathrm{II}}\mathrm{Fe}{\vphantom{X}}^{\mathrm{III}}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	x Na(NH4)HPO4 ->[\Delta] (NaPO3)_x + x NH3 ^ + x H2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	SO4^2- + Ba^2+ -> BaSO4 v	{\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2-} {}+{} \mathrm{Ba}{\vphantom{X}}^{2+}\xrightarrow{}\mathrm{BaSO}{\vphantom{X}}_{\smash[t]{4}} \downarrow{} }
+ce	A v B (v) -> B ^ B (^)	{\mathrm{A} \downarrow{} ~\mathrm{B} \downarrow{} \xrightarrow{}\mathrm{B} \uparrow{} ~\mathrm{B} \uparrow{} }
+ce	NO^*	{\mathrm{NO}{\vphantom{X}}^{*}}
+ce	1s^2-N	{1\mathrm{s}{\vphantom{X}}^{2}\text{-}\mathrm{N}}
+ce	n-Pr	{n \text{-}\mathrm{Pr}}
+ce	iPr	{\mathrm{iPr}}
+ce	\ca Fe	{{\sim}\mathrm{Fe}}
+ce	A, B	{\mathrm{A}{,}\mkern6mu \mathrm{B}}
+ce	A; B	{\mathrm{A}{;}\mkern6mu \mathrm{B}}
+ce	Fe(CN)_{$\frac{6}{2}$}	{\mathrm{Fe}(\mathrm{CN}){\vphantom{X}}_{\smash[t]{\frac{6}{2} }}}
+ce	X_{$i$}^{$x$}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{i }}{\vphantom{X}}^{x }}
+ce	X_$i$^$x$	{\mathrm{X}{\vphantom{X}}_{\smash[t]{i }}{\vphantom{X}}^{x }}
+ce	$cis${-}[PtCl2(NH3)2]	{cis {\text{-}}[\mathrm{PtCl}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{2}}]}
+ce	CuS($hP12$)	{\mathrm{CuS}(hP12 )}
+ce	{Gluconic Acid} + H2O2	{{\text{Gluconic Acid}} {}+{} \mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}}
+ce	X_{{red}}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{\text{red}}}}
+ce	{(+)}_589{-}[Co(en)3]Cl3	{{\text{(+)}}{\vphantom{X}}_{\smash[t]{589}}{\text{-}}[\mathrm{Co}(\mathrm{en}){\vphantom{X}}_{\smash[t]{3}}]\mathrm{Cl}{\vphantom{X}}_{\smash[t]{3}}}
+ce	C6H5-CHO	{\mathrm{C}{\vphantom{X}}_{\smash[t]{6}}\mathrm{H}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{CHO}}
+ce	Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}} \xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+ce	$K = \frac{[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]}$	{K = \frac{[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]} }
+ce	\overset{a}{B} \underset{c}{D} \underbrace{E}_{F}	{\overset{\mathrm{a}}{\mathrm{B}}~\underset{\mathrm{c}}{\mathrm{D}}~\underbrace{\mathrm{E}}_{\mathrm{F}}}
+ce	\frac{A}{B}	{\frac{\mathrm{A}}{\mathrm{B}}}
+ce	\color{red}{H2O} + \color{blue}{X}	{{\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} {\color{blue}{\mathrm{X}}}}
+ce	Hg^2+ ->[I-] HgI2 ->[I-] [Hg^{II}I4]^2-	{\mathrm{Hg}{\vphantom{X}}^{2+}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	pH = 7	{\mathrm{pH} {}={} 7}
+ce	sp^3	{\mathrm{sp}{\vphantom{X}}^{3}}
+ce	3d^5	{3\mathrm{d}{\vphantom{X}}^{5}}
+ce	+	{{+}}
+ce	E + F - G	{\mathrm{E} {}+{} \mathrm{F} {}-{} \mathrm{G}}
+ce	a \pm b	{\mathrm{a} {}\pm{} \mathrm{b}}
+ce	\alpha{}-D	{\mathrm{\alpha{}}\text{-}\mathrm{D}}
+ce	\gamma-ray	{\mathrm{\gamma}\text{-}\mathrm{ray}}
+ce	1,2-dichloro	{1,2\text{-}\mathrm{dichloro}}
+ce	^13CH4	{{\vphantom{X}}^{\hphantom{13}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{13}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{CH}{\vphantom{X}}_{\smash[t]{4}}}
+ce	O=O	{\mathrm{O}{=}\mathrm{O}}
+ce	CH3-CH2-OH	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{OH}}
+ce	2n+1	{2\,\mathrm{n}{\vphantom{X}}^{+}_{\smash[t]{1}}}
+ce	Ag+ + Cl- -> AgCl(s)	{\mathrm{Ag}{\vphantom{X}}^{+} {}+{} \mathrm{Cl}{\vphantom{X}}^{-}\xrightarrow{}\mathrm{AgCl}\mskip2mu (\mathrm{s})}
+ce	&A \\ B	& \mathrm{A}\\ \mathrm{B}
+pu	123 kJ	{123~\mathrm{kJ}}
+pu	123 mm2	{123~\mathrm{mm^{2}}}
+pu	123 J s	{123~\mathrm{J}\mkern3mu \mathrm{s}}
+pu	123 J*s	{123~\mathrm{J}\mkern1mu{\cdot}\mkern1mu \mathrm{s}}
+pu	123 kJ/mol	{123~\mathrm{kJ}/\mathrm{mol}}
+pu	123 kJ//mol	{123~\mathchoice{\textstyle\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}}
+pu	123 kJ mol-1	{123~\mathrm{kJ}\mkern3mu \mathrm{mol^{-1}}}
+pu	123 kJ*mol-1	{123~\mathrm{kJ}\mkern1mu{\cdot}\mkern1mu \mathrm{mol^{-1}}}
+pu	1.2e3 kJ	{1.2\cdot 10^{3}~\mathrm{kJ}}
+pu	1,2e3 kJ	{1{,}2\cdot 10^{3}~\mathrm{kJ}}
+pu	1.2E3 kJ	{1.2\times 10^{3}~\mathrm{kJ}}
+pu	1.2*10^3 kJ	{1.2\cdot 10^{3}~\mathrm{kJ}}
+pu	1.2x10^3 kJ	{1.2\times 10^{3}~\mathrm{kJ}}
+pu	-12.3(4) m	{-12.3(4)~\mathrm{m}}
+pu	12345.6789 m	{12\mkern2mu 345.6789~\mathrm{m}}
+pu	+-5 °C	{\pm 5~\mathrm{{}^{\circ}C}}
+pu	25 ^oC	{25~\mathrm{{}^{\circ}C}}
+pu	{%} x	{\mathrm{%}\mkern3mu \mathrm{x}}
+pu	10^-3 m	{10^{-3}~\mathrm{m}}
+pu	mol/dm^3	{\mathrm{mol}/\mathrm{dm^{3}}}
+pu	kg.m.s^{-2}	{\mathrm{kg}\mkern1mu{\cdot}\mkern1mu \mathrm{m}\mkern1mu{\cdot}\mkern1mu \mathrm{s^{-2}}}
+pu	$\alpha$ m	{\mathrm{$\alpha$}\mkern3mu \mathrm{m}}
+pu	100 °F	{100~\mathrm{{}^{\circ}F}}
+pu	(1.2+-0.1) m	{(1.2 {}\pm{} 0.1)~\mathrm{m}}
+pu	\mu g	{\mathrm{\mu g}}
+ce	H2(aqc{A	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{aqc}{\mathrm{A}}
+ce	II}2OFe^{$n$ H2O	{\mathrm{II}}2\,\mathrm{OFe}{\vphantom{X}}^{{}n ~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	2312kJ3 J*s	{2312~\mathrm{kJ^{3}}\mkern3mu \mathrm{J}\mkern1mu{\cdot}\mkern1mu \mathrm{s}}
+pu	100 °^F	{100~\mathrm{°^F}}
+ce	A	{\mathrm{A}}
+ce	Zn^2+ <=>[+ 2OH[+ 2H+] $\unOderset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\undersetSO{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons{ {}+{} 2\,\mathrm{OH}[ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}\unOderset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}} \xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\undersetSO{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+ce	1/H52 H52O	{1/\mathrm{H}{\vphantom{X}}_{\smash[t]{52}}~\mathrm{H}{\vphantom{X}}_{\smash[t]{52}}\mathrm{O}}
+ce	-nd{~-iPr	{{-}\mathrm{nd}{~{-}i\,\mathrm{Pr}}
+ce	CH3-CH2->OH	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{}\mathrm{OH}}
+ce	H2OA-B#D	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{OA}{-}\mathrm{B}{\equiv}\mathrm{D}}
+pu	mol/Cdm^	{\mathrm{mol}/\mathrm{Cdm^}}
+ce	^13(2.)CNO^{H4	{{\vphantom{X}}^{13}(2\,{\cdot}\,)\mathrm{CNO}{\vphantom{X}}^{{}\mathrm{H}{\vphantom{X}}_{\smash[t]{4}}}
+ce	CHg^2+ ->[I-] HgI2 ->[I-] [Hg^{II}I4]^2-	{\mathrm{CHg}{\vphantom{X}}^{2+}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	SO4^2- + Ba^2+ a-ga-> BaSO4 v	{\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2-} {}+{} \mathrm{Ba}{\vphantom{X}}^{2+}~a \text{-}\mathrm{ga}\xrightarrow{}\mathrm{BaSO}{\vphantom{X}}_{\smash[t]{4}} \downarrow{} }
+ce	\color{red}{H2O}n- + \colorblue}{X}	{{\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}}\mathrm{n}{\vphantom{X}}^{-} {}+{} \colorblue}{\text{X}}}
+ce	\mextu\hyphen Cl	{\mextu\hyphen \mathrm{Cl}}
+ce	$nH+ H22O$ H2	{nH+ H22O ~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}}
+ce	$K = \A <frac{[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]}$	{K = \A <frac{[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]} }
+ce	Mn^{V4)2*4	{\mathrm{Mn}{\vphantom{X}}^{{}\mathrm{V}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,4}
+ce	{(2.)-}	{{\text{(2.)-}}}
+ce	X_$i3+$^(X$x$	{\mathrm{X}{\vphantom{X}}_{\smash[t]{i3+ }}{\vphantom{X}}^{(}\mathrm{X}x }
+ce	CB=C#O2 + C <=> CO	{\mathrm{CB}{=}\mathrm{C}{\equiv}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xrightleftharpoons{}\mathrm{CO}}
+pu	10u^-3 m	{10~\mathrm{u^{-3}}\mkern3mu \mathrm{m}}
+ce	Hg ^2+ ->[I-] HgI2 ->[I-] [Hg^{II}I4]^2-	{\mathrm{Hg}~{\vphantom{X}}^{2}+\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	H+CO2 + C <=> 2 COH+	{\mathrm{H}{\vphantom{X}}^{+}\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xrightleftharpoons{}2\,\mathrm{COH}{\vphantom{X}}^{+}}
+ce	A <--B\b> B	{\mathrm{A}\xleftarrow{}{-}\mathrm{B}\b{>}~\mathrm{B}}
+ce	CH3>-CH2-OHlow]	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{>}{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{OHlow}]}
+ce	NaOH2H2O	{\mathrm{NaOH}{\vphantom{X}}_{\smash[t]{2}}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	X{{r}^ed	{\mathrm{X}{{\text{r}}{\vphantom{X}}^{e }\mathrm{d}}
+pu	+-5 °	{\pm 5~\mathrm{°}}
+pu	(12.3(1.0.1) m	{(12.3(~\mathrm{1.0}\mkern1mu{\cdot}\mkern1mu \mathrm{1)}\mkern3mu \mathrm{m}}
+pu	}6789	{\mathrm{}^{6789}}}
+ce	Y^{ 99	{\mathrm{Y}{\vphantom{X}}^{{}~99}
+ce	\color{red}{H2O}\cor{blue}{X}	{{\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}}\cor{blue}{X}}
+pu	123m2m2	{123~\mathrm{m^{2}m^{2}}}
+ce	\color{a-rred}{H2O} + \color{blue}{X}	{{\color{a-rred}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} {\color{blue}{\mathrm{X}}}}
+ce	A <<=> -DB	{\mathrm{A}\xleftequilibrium{}{-}\mathrm{DB}}
+ce	1/22O	{\mathchoice{\textstyle\frac{1}{22}}{\frac{1}{22}}{\frac{1}{22}}{\frac{1}{22}}\,\mathrm{O}}
+ce	2 red}}H	{2\,\mathrm{red}}}\mathrm{H}}
+ce	COC6H5-CHO	{\mathrm{COC}{\vphantom{X}}_{\smash[t]{6}}\mathrm{H}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{CHO}}
+ce	A ->[text aSO4)2bove][text b2elow] B	{\mathrm{A}\xrightarrow[{\mathrm{text}~\mathrm{b}{\vphantom{X}}_{\smash[t]{2}}\mathrm{elow}}]{\mathrm{text}~a\,\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\mathrm{bove}}\mathrm{B}}
+pu	100 °45.6F	{100~\mathrm{°^{45.6}F}}
+ce	\$ H2Omu\hyph Cl	{\$~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{Omu}\hyph \mathrm{Cl}}
+ce	1,2-dichlnd{~oro	{1,2\text{-}\mathrm{dichlnd}{~\mathrm{oro}}
+pu	123 kJ	{123~\mathrm{kJ}}
+ce	NaO{H(aq,\infty$)	{\mathrm{NaO}{\mathrm{H}\mskip2mu (\mathrm{aq},\infty$)}
+ce	Mn^I}O4	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{I}}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	A ->[H2O]B	{\mathrm{A}\xrightarrow{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}\mathrm{B}}
+ce	CO32-_{(aq)	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{32}}{\vphantom{X}}^{-}{\vphantom{X}}_{\smash[t]{{}}\mskip2mu (\mathrm{aq})}
+ce	E + F - G	{\mathrm{E} {}+{} \mathrm{F} {}-{} \mathrm{G}}
+ce	(NiHO^*	{(\mathrm{NiHO}{\vphantom{X}}^{*}}
+ce	2$OCO^{.-}	{2$\mathrm{OCO}{\vphantom{X}}^{\mkern1mu \bullet\mkern1mu -}}
+ce	A ->+[t+ext above][tH+ext below] B	{\mathrm{A}\xrightarrow{}{+}\,[\mathrm{t}{\vphantom{X}}^{+}\mathrm{ext}~\mathrm{above}][t\,\mathrm{H}{\vphantom{X}}^{+}\mathrm{ext}~\mathrm{below}]~\mathrm{B}}
+ce	NaOH(a>q,$\infty$)	{\mathrm{NaOH}(\mathrm{a}{>}\mathrm{q}{,}\mkern3mu \infty )}
+ce	Cu-1nS_-1n-($hP12$)	{\mathrm{Cu}\text{-}1n\,\mathrm{S}{\vphantom{X}}_{\smash[t]{-1}}n \text{-}(hP12 )}
+pu	123 kJ m mm2ol-1	{123~\mathrm{kJ}\mkern3mu \mathrm{m}\mkern3mu \mathrm{mm^{2}ol^{-1}}}
+ce	A\bond{->}B\bond{<-}C{VI	{\mathrm{A}{\rightarrow}\mathrm{B}{\leftarrow}\mathrm{C}{\mathrm{VI}}
+pu	\mug	{\mathrm{\mug}}
+ce	A\bond{-}B\bond{= H2O}C\bH2Oon}D	FAIL
+ce	{Gluconic {Acid} + H2O2	{{\mathrm{Gluconic}~{\text{Acid}} {}+{} \mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}}
+pu	.2+-0.1) m	{.2 {}\pm{} 0.1)~\mathrm{m}}
+ce	A\bond{~--}B\b1/2ond{~=}C\bond{1/-~-}D	FAIL
+ce	x Na(NH4)HPO4 ->[\Delta] (N}B\boaPO3)_x x NH3 ^ +x H2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{N}}\mathrm{B}\boaPO3){\vphantom{X}}_{\smash[t]{x }}~x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	H{}^ H2O3HO	{\mathrm{H} \uparrow{} ~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}\mathrm{HO}}
+ce	X_$i$7^7$x$	{\mathrm{X}{\vphantom{X}}_{\smash[t]{i }}7{\vphantom{X}}^{7}x }
+ce	A <aOaq,$\ B	{\mathrm{A}~{<}a\,\mathrm{Oaq}{,}\mkern3mu $\ \mathrm{B}}
+ce	3d^53	{3\mathrm{d}{\vphantom{X}}^{53}}
+ce	NO^	{\mathrm{NO}}
+ce	NO^{( H21.)-}	{\mathrm{NO}{\vphantom{X}}^{( \mathrm{H}21\mkern1mu \bullet\mkern1mu )-}}
+ce	X_{^{}}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{^}}}
+ce	H2(abeq)	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{abeq})}
+pu	+-5	{\pm 5}
+ce	A ->[text bove][text below] B	{\mathrm{A}\xrightarrow[{\mathrm{text}~\mathrm{below}}]{\mathrm{text}~\mathrm{bove}}\mathrm{B}}
+ce	C6H/2)5-C	{\mathrm{C}{\vphantom{X}}_{\smash[t]{6}}\mathrm{H}/2){\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{C}}
+ce	(-1/2) OCO^O	{(-1/2)\,\mathrm{OCO}{\vphantom{X}}^{\mathrm{O}}}
+ce	Mn^}II}\undO4	{\mathrm{Mn}{\vphantom{X}}^{}}\mathrm{II}}\undO4}
+ce	&2OA \\ B	& 2\,\mathrm{OA}\\ \mathrm{B}
+pu	mdm^	{\mathrm{mdm^}}
+ce	$\color{red}{H2O} _+ \color{ble}{X}	{${\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}}~{\vphantom{X}}_{\smash[t]{+}}{\color{ble}{\mathrm{X}}}}
+ce	\overset{a}{B} \underset{c}} \underbracSb2e{E}_{F}	{\overset{\mathrm{a}}{\mathrm{B}}~\underset{c}}~\underbracSb2\,\mathrm{e}{\text{E}}{\vphantom{X}}_{\smash[t]{\mathrm{F}}}}
+ce	^H13HCH4	{{\vphantom{X}}^{\mathrm{H}}13\,\mathrm{HCH}{\vphantom{X}}_{\smash[t]{4}}}
+ce	PYPr^99+	{\mathrm{PYPr}{\vphantom{X}}^{99+}}
+pu	123 J1kJs*mol-1	{123~\mathrm{J^{1}kJs}\mkern1mu{\cdot}\mkern1mu \mathrm{mol^{-1}}}
+ce	\fr 2 COac{C -> A}{B}	{\fr 2\,\mathrm{COac}{\text{C -> A}}{\text{B}}}
+ce	A7,	{\mathrm{A}{\vphantom{X}}_{\smash[t]{7}}{,}\mkern3mu }
+ce	pH frac= 7	{\mathrm{pH}~\mathrm{frac}{=}~7}
+ce	Cn$$n$O3^2-_{(aOq)}	{\mathrm{Cn}\mathrm{n}$\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{(\mathrm{aOq})}}}
+ce	$K = \frac{[\ce{Hg^2+}][\ce+ + C{Hg}]}{[\ce{Hg2^2+}]}$	{K = \frac{[\ce{Hg^2+}][\ce+ + C{Hg}]}{[\ce{Hg2^2+}]} }
+ce	nr	{\mathrm{nr}}
+pu	1kg.m.s^{-2}	{1~\mathrm{kg}\mkern1mu{\cdot}\mkern1mu \mathrm{m}\mkern1mu{\cdot}\mkern1mu \mathrm{s^{-2}}}
+ce	^{227}_{90Th+	{{\vphantom{X}}_{\smash[t]{{}}{\vphantom{X}}^{227}90\,\mathrm{Th}{\vphantom{X}}^{+}}
+ce	\color{red}O}1 + \color{blue}{X}	{\color{red}\mathrm{O}}1 {}+{} {\color{blue}{\mathrm{X}}}}
+pu	-12.3(4)J m	{-12.3(4)~\mathrm{J}\mkern3mu \mathrm{m}}
+ce	Sb2 HgIO3	{\mathrm{Sb}{\vphantom{X}}_{\smash[t]{2}}~\mathrm{HgIO}{\vphantom{X}}_{\smash[t]{3}}}
+pu	10^-3 J m123	{10^{-3}~\mathrm{J}\mkern3mu \mathrm{m^{123}}}
+ce	a \pmH b	{\mathrm{a} {}\pm{} \mathrm{H}~\mathrm{b}}
+ce	$A; O	{$\mathrm{A}{;}\mkern6mu \mathrm{O}}
+ce	Fe(CN)_{$\frac{6}{2$}	{\mathrm{Fe}(\mathrm{CN}){\vphantom{X}}_{\smash[t]{{}}$\frac{6}{2$}}
+ce	iPB	{i\,\mathrm{PB}}
+ce	OCO^{.	{\mathrm{OCO}{\vphantom{X}}^{{}\,{\cdot}\,}
+ce	Mn^{VII}	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{VII}}}
+ce	iPrCuCuCu	{i\,\mathrm{PrCuCuCu}}
+ce	33)2]5	{33){\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}_{\smash[t]{5}}}
+ce	Mn^{V2OII}O4	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{V}2\mathrm{OII}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+pu	-12. x	{-12~\mkern1mu{\cdot}\mkern1mu \mathrm{x}}
+ce	{227}_{90}ichTh+	{{\text{227}}{\vphantom{X}}_{\smash[t]{90}}\mathrm{ichTh}{\vphantom{X}}^{+}}
+ce	H2O..}C	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}\,{\cdot}\,\,{\cdot}\,}\mathrm{C}}
+ce	^{227{2272}_{90}Th+	{{\vphantom{X}}^{{}227\,{\text{2272}}{\vphantom{X}}_{\smash[t]{90}}\mathrm{Th}{\vphantom{X}}^{+}}
+ce	\Mn^{gamma-ray	{\Mn{\vphantom{X}}^{{}\mathrm{gamma}{-}\mathrm{ray}}
+pu	123 kJ mo^-3 l	{123~\mathrm{kJ}\mkern3mu \mathrm{mo^{-3}}\mkern3mu \mathrm{l}}
+ce	OHO=OO	{\mathrm{OHO}{=}\mathrm{OO}}
+ce	aqA; B	{\mathrm{aqA}{;}\mkern6mu \mathrm{B}}
+ce	E + F - n CG	{\mathrm{E} {}+{} \mathrm{F} {}-{} n\,\mathrm{CG}}
+ce	CrO[\4^ce{	{\mathrm{CrO}[\4{\vphantom{X}}^{c }\mathrm{e}{}
+ce	a0}Th}_{90+ \pm b	{\mathrm{a}{\vphantom{X}}_{\smash[t]{0}}}\mathrm{Th}}{\vphantom{X}}_{\smash[t]{{}}90{\vphantom{X}}^{+} {}\pm{} \mathrm{b}}
+ce	\ac{A}{B}	{\ac{A}{B}}
+ce	H+2O	{\mathrm{H}{\vphantom{X}}^{+}_{\smash[t]{2}}\mathrm{O}}
+ce	AH) ->[$(NHx$][$x_i$] B	{\mathrm{AH})\xrightarrow[{x_i }]{(NHx }\mathrm{B}}
+ce	Hg^2+ ->[I-] HgI2 ->[I-] HO[Hg^{II}I4]^2-	{\mathrm{Hg}{\vphantom{X}}^{2+}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HO}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	{Gluconic Aci2PO4 -O2	{{\mathrm{Gluconic}~\mathrm{Aci}{\vphantom{X}}_{\smash[t]{2}}\mathrm{PO}{\vphantom{X}}_{\smash[t]{4}}~{-}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}}
+ce	H}n^2O	{\mathrm{H}}\mathrm{n}{\vphantom{X}}^{\hphantom{2}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{2}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{O}}
+ce	A B ->[$x$][$x_ -i$] B B	{\mathrm{A}~\mathrm{B}\xrightarrow[{x_ -i }]{x }\mathrm{B}~\mathrm{B}}
+ce	3d^	{3\mathrm{d}}
+ce	\alpha{}D	{\mathrm{\alpha{}D}}
+ce	1/2O	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}\,\mathrm{O}}
+ce	Fe^I}{III}2O	{\mathrm{Fe}{\vphantom{X}}^{\mathrm{I}}}{\text{III}}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	H2O{3}D	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\text{3}}\mathrm{D}}
+ce	A <H2(> Baq)	{\mathrm{A}~{<}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}( {}>{} \mathrm{Baq})}
+ce	CO2 + xtC <- 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{xtC}\xleftarrow{}2\,\mathrm{CO}}
+pu	/.2+-m0.1) m	{\mathrm{/}\mkern1mu{\cdot}\mkern1mu \mathrm{2+-m^{0.1})}\mkern3mu \mathrm{m}}
+ce	2}O	{2}\mathrm{O}}
+ce	C6H5-CHOn-	{\mathrm{C}{\vphantom{X}}_{\smash[t]{6}}\mathrm{H}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{CHOn}{\vphantom{X}}^{-}}
+ce	A ->[text above][tex below] B	{\mathrm{A}\xrightarrow[{\mathrm{tex}~\mathrm{below}}]{\mathrm{text}~\mathrm{above}}\mathrm{B}}
+ce	NaO\H(aq,$\tynd{~$)	{\mathrm{NaO}\H(\mathrm{aq}{,}\mkern3mu $\tynd{~$)}
+ce	CO Ca F <2 CO	{\mathrm{CO}~\mathrm{Ca}~\mathrm{F} {}<{} 2\,\mathrm{CO}}
+ce	NO^{2.)-}	{\mathrm{NO}{\vphantom{X}}^{2\mkern1mu \bullet\mkern1mu )-}}
+ce	{VI1I}O4	{{\text{VI1I}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	rO4^H2	{r\,\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{\mathrm{H}}2}
+ce	A <=>(NH <4)2S	{\mathrm{A}\xrightleftharpoons{}(\mathrm{NH} {}<{} 4){\vphantom{X}}_{\smash[t]{2}}\mathrm{S}}
+ce	PA-B=rC#D	{\mathrm{PA}{-}\mathrm{B}{=}r\,\mathrm{C}{\equiv}\mathrm{D}}
+ce	NO3+^\}2]^	{\mathrm{NO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{+}^\}{\vphantom{X}}_{\smash[t]{2}}]}
+ce	x Na(NH4)HPO4 ->[\Delta] (NaPO3)_x + x NH3 ^ + x H2O-D	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{-}\mathrm{D}}
+ce	^227_90TSO4^2h+	{{\vphantom{X}}^{\hphantom{227}}_{\hphantom{90}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{227}}_{\vphantom{2}\mathllap{\smash[t]{90}}}\mathrm{TSO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{\hphantom{2}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{2}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{h}{\vphantom{X}}^{+}}
+pu	1.2*J	{1.2~\mkern1mu{\cdot}\mkern1mu \mathrm{J}}
+ce	^0_-1n	{{\vphantom{X}}^{\hphantom{0}}_{\hphantom{-1}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{0}}_{\vphantom{2}\mathllap{\smash[t]{-1}}}\mathrm{n}}
+ce	\gammam-rapmy	{\gammam{-}\mathrm{rapmy}}
+pu	13 kJ//mol	{13~\mathchoice{\textstyle\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}}
+pu	2e3\mu g	{2\cdot 10^{3}~\mathrm{\mu g}}
+ce	K}_{-1Cr(SO4)2}*12H2O	{\mathrm{K}}{\vphantom{X}}_{\smash[t]{-1\mathrm{Cr}(\mathrm{SO}4)2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	1.2EE330^-3 m	{1.2~\mathrm{EE^{330}^^{-3}}\mkern3mu \mathrm{m}}
+ce	^{22{90}^ B Th+	{{\vphantom{X}}^{{}22\,{\text{90}}{\vphantom{X}}^{ }\mathrm{B}~\mathrm{Th}{\vphantom{X}}^{+}}
+ce	\color{red}{H2O} + \color= 7{blue}{X}	{{\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} \color{=}~7\,{\text{blue}}{\text{X}}}
+ce	\amma-ray^*	{\amma{-}\mathrm{ray}{\vphantom{X}}^{*}}
+ce	3}{d^5	{3}{\mathrm{d}{\vphantom{X}}^{5}}
+ce	sp^3}	{\mathrm{sp}{\vphantom{X}}^{3}}}
+ce	\aBlpha{}-D	{\aBlpha{}{-}\mathrm{D}}
+ce	= 1,2-= 7dichloro	{ {}={} 1,2\text{-} {}={} 7\,\mathrm{dichloro}}
+ce	KCr(SO4)2.12H2	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}}
+ce	CO2 + AC <- d2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{AC}\xleftarrow{}\mathrm{d}{\vphantom{X}}_{\smash[t]{2}}~\mathrm{CO}}
+ce	KCr(SO42O)2 * 1 H2O	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{42}}\mathrm{O}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,1\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	CHOCO3^2-_{(aq)}	{\mathrm{CHOCO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{\mskip1mu (\mathrm{aq})}}}
+ce	O=O2-N^2-N	{\mathrm{O}{=}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{N}{\vphantom{X}}^{2-}\mathrm{N}}
+ce	\mu\hheA; BnA; Cl	{\mathrm{\mu}\hheA{;}\mkern6mu \mathrm{BnA}{;}\mkern6mu \mathrm{Cl}}
+ce	1/2 H2	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}}
+ce	Ag+ + C-CHOl- -> AgCl(s)	{\mathrm{Ag}{\vphantom{X}}^{+} {}+{} \mathrm{C}{-}\mathrm{CHOl}{\vphantom{X}}^{-}\xrightarrow{}\mathrm{AgCl}\mskip2mu (\mathrm{s})}
+ce	x Na(NH4)HPO4 ->[\Delta] (NaP3)_x + x NH3 ^ H+ x HO	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{NaP}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{} ~\mathrm{H}{\vphantom{X}}^{+}~x\,\mathrm{HO}}
+pu	123 kJm45ol	{123~\mathrm{kJm^{45}ol}}
+ce	$K = \frac{a[\ce{Hg^2+}][\ce{g}}]}{[\ce{Hg2^2+}]}$	FAIL
+ce	1/2 2O	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}~2\,\mathrm{O}}
+ce	\color{red}{HO2O} + H5-C\color{blu6H5-Ce}{X}	{{\color{red}{\mathrm{HO}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} \mathrm{H}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{C}{\color{blu6H5-Ce}{\mathrm{X}}}}
+ce	A\bond{1}B\)bond{2}C\bond{	{\mathrm{A}{-}\mathrm{B}\)\mathrm{bond}{\text{2}}\mathrm{C}\bond{}
+ce	^99+CrO4^^9929+-	{{\vphantom{X}}^{99}+\mathrm{CrO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{^}9929 {}\pm{} }
+ce	muphen Cl	{\mathrm{muphen}~\mathrm{Cl}}
+ce	(N2S	{(\mathrm{N}{\vphantom{X}}_{\smash[t]{2}}\mathrm{S}}
+ce	CO2 }+ C <- A}CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}}} {}+{} \mathrm{C}\xleftarrow{}\mathrm{A}}\mathrm{CO}}
+ce	E + -raF - G	{\mathrm{E} {}+{} {-}\mathrm{raF} {}-{} \mathrm{G}}
+ce	nd{a \pm b..	{\mathrm{nd}{\mathrm{a} {}\pm{} \mathrm{b}\,{\cdot}\,\,{\cdot}\,}
+pu	123 J3(43(4) ) ) *s	{123~\mathrm{J^{3}(^{43}(^{4})}\mkern3mu \mathrm{)}\mkern3mu \mathrm{)}\mkern1mu{\cdot}\mkern1mu \mathrm{s}}
+ce	CO	{\mathrm{CO}}
+ce	> BKCr(SO4)2*12H2O	{ {}>{} \mathrm{BKCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Hg^2+\fra ->[I-] HgI2 ->[I [Hg^{II}I4]^2-	{\mathrm{Hg}{\vphantom{X}}^{2+}\fra \xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}~[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}}{\vphantom{X}}^{2-}}
+ce	x Na(H4)HPO4->[\Delta] (NaPO3)_x + x NH3 ^ x H2O	{x\,\mathrm{Na}(\mathrm{H}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{} ~x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Ag C- -> AgCl(s)	{\mathrm{Ag}~\mathrm{C}{\vphantom{X}}^{-}\xrightarrow{}\mathrm{AgCl}\mskip2mu (\mathrm{s})}
+ce	A\bond{-}B\bon}B\bd{=}C\bond{#}D	{\mathrm{A}{-}\mathrm{B}\bon}\mathrm{B}\bd{=}\mathrm{C}{\equiv}\mathrm{D}}
+ce	e(CN)_{$\frac{6}{ 2}$}	{\mathrm{e}(\mathrm{CN}){\vphantom{X}}_{\smash[t]{\frac{6}{ 2} }}}
+ce	(1/2) H2O Ac	{(1/2)\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}~\mathrm{Ac}}
+ce	CH3-CHH2-OH	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{-}\mathrm{CHH}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{OH}}
+ce	n-^5	{n \text{-}{\vphantom{X}}^{5}}
+ce	Sb2	{\mathrm{Sb}{\vphantom{X}}_{\smash[t]{2}}}
+ce	x Na(NH4)HPO4 ->2[\Delta] (NaPO3{[\ce)_x + x NH3 ^ + x H]}{[2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{}2\,[\mathrm{\Delta}]~(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}{\text{[}\ce\mathrm{)_x~+ x NH3 ^ + x H]}}{[2\,\mathrm{O}}
+pu	1 kJ23 kJ1mol-1	{1~\mathrm{kJ^{23}}\mkern3mu \mathrm{kJ^{1}mol^{-1}}}
+ce	\frac{A{B}	{\frac{\mathrm{A}{\text{B}}}
+ce	[AgCl2-	{[\mathrm{AgCl}{\vphantom{X}}_{\smash[t]{2}}{\vphantom{X}}^{-}}
+ce	[3\{(X2)3\}2]^3+	{[3\,\{(\mathrm{X}{\vphantom{X}}_{\smash[t]{2}}){\vphantom{X}}_{\smash[t]{3}}\}{\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}^{3+}}
+ce	#D\frac{A}{B	{{\equiv}\mathrm{D}\frac{A}{\mathrm{B}}
+pu	1,ol2e3 3kJ	{1~\mathrm{,ol^{2}e^{3}}\mkern3mu \mathrm{3kJ}}
+ce	A <--> rsetB	{\mathrm{A}\xrightleftarrows{}\mathrm{rsetB}}
+ce	CH3-CH2-exOH	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{exOH}}
+ce	dsp^3	{\mathrm{dsp}{\vphantom{X}}^{3}}
+ce	Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\undrset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}} \xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\undrset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+ce	[\{(X2)3\}2]	{[\{(\mathrm{X}{\vphantom{X}}_{\smash[t]{2}}){\vphantom{X}}_{\smash[t]{3}}\}{\vphantom{X}}_{\smash[t]{2}}]}
+pu	J25 ^C2x10	{\mathrm{J^{25}}\mkern3mu \mathrm{^C^{2}x^{10}}}
+ce	\clor{red}{H2O} + \color{blue}{X}	{\clor{red}{H2O} {}+{} {\color{blue}{\mathrm{X}}}}
+ce	&A \2 12 \ B	& \mathrm{A}\2~12\ \mathrm{B}
+pu	25 ^3 JoC	{25~\mathrm{^^{3}}\mkern3mu \mathrm{JoC}}
+ce	2HO	{2\,\mathrm{HO}}
+pu	123 23 kolkJ	{123~\mathrm{23}\mkern3mu \mathrm{kolkJ}}
+ce	1/2 H2l[P2](NO	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{l}[\mathrm{P}{\vphantom{X}}_{\smash[t]{2}}](\mathrm{NO}}
+ce	A\boKCr(SO4)2*1=}2O	{\mathrm{A}\boKCr(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,1\,{=}}2\,\mathrm{O}}
+ce	Sb2O3	{\mathrm{Sb}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}}
+pu	mo+-5l/dm^35 °	{\mathrm{mo+^{-5}l}\,/\,\mathrm{dm^{35}}\mkern3mu \mathrm{°}}
+pu	12kJ*mol-1	{12~\mathrm{kJ}\mkern1mu{\cdot}\mkern1mu \mathrm{mol^{-1}}}
+pu	{ x	{\mathrm{{}\mkern3mu \mathrm{x}}
+ce	Oaq3^2-O=O	{\mathrm{Oaq}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}\mathrm{O}{=}\mathrm{O}}
+ce	^^CrO4^2*	{{\vphantom{X}}^{\hphantom{^}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{^}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{CrO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2}\,{\cdot}\,}
+ce	Cl2]2(A; B	{\mathrm{Cl}{\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}_{\smash[t]{2}}(\mathrm{A}{;}\mkern6mu \mathrm{B}}
+ce	iPr	{\mathrm{iPr}}
+ce	Zn^2+ <=>[2 C+ 2OH-][+ 2H$\underset{\text{amphoteres HydroxidCO}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons[{ {}+{} 2\,\mathrm{H}\underset{\text{amphoteres HydroxidCO}}{\ce{Zn(OH)2 v}} \xrightleftharpoons{}[ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}]{2\,\mathrm{C}{\vphantom{X}}^{+}~2\,\mathrm{OH}{\vphantom{X}}^{-}}[ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}]~\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+ce	Crm bO4^2\- \	{\mathrm{Crm}~b\,\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2}\{-}\}
+ce	CrO4^2-	{\mathrm{CrO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2-}}
+ce	(NH4)	{(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})}
+pu	mol/dm	{\mathrm{mol}/\mathrm{dm}}
+ce	in+	{\mathrm{in}{\vphantom{X}}^{+}}
+ce	1,2-dichloo	{1,2\text{-}\mathrm{dichloo}}
+ce	Hg^2+ ->[I HiPrgI2 ->[I-] Pr[Hg^{II}I4]^2-	{\mathrm{Hg}{\vphantom{X}}^{2+}\xrightarrow{\mathrm{I}~\mathrm{HiPrgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{}[\mathrm{I}{\vphantom{X}}^{-}}\mathrm{Pr}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	X_{{red/2 H}}1/2	{\mathrm{X}{\vphantom{X}}_{\smash[t]{\text{red/2 H}}}1/2}
+pu	mu g	{\mathrm{mu}\mkern3mu \mathrm{g}}
+pu	\mu gk	{\mathrm{\mu gk}}
+ce	_-1\mu\hypheCl	{{\vphantom{X}}^{\hphantom{}}_{\hphantom{-1}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{}}_{\vphantom{2}\mathllap{\smash[t]{-1}}}\mathrm{\mu}\hypheCl}
+ce	&uC\A \ B	& u\,\mathrm{C}\A \ \mathrm{B}
+ce	\overs5et{B} \underset{c}{D} \underbrace{E}{F}	FAIL
+ce	\overset{a}{B} nderset{c}{D4)2 *} \underbrace{E* 12}_{F}	{\overset{\mathrm{a}}{\mathrm{B}}~\mathrm{nderset}{\text{c}}{\text{D4)2 *}}~\underbrace{\mathrm{E}\,{\cdot}\,12}_{\mathrm{F}}}
+ce	)KCr(SO4)2 * 12 H2O	{)\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	1,2e k	{1{,}2~\mathrm{e}\mkern3mu \mathrm{k}}
+ce	Fe^{II}Fe^{II}2	{\mathrm{Fe}{\vphantom{X}}^{\mathrm{II}}\mathrm{Fe}{\vphantom{X}}^{\mathrm{II}}{\vphantom{X}}_{\smash[t]{2}}}
+ce	H$+	{\mathrm{H}$ {}+{} }
+ce	1,2-dicrhlor	{1,2\text{-}\mathrm{dicrhlor}}
+ce	N{)()-}	{\mathrm{N}{\text{)()-}}}
+ce	^{22\7}_{90}Th+	{{\vphantom{X}}^{\hphantom{22\7}}_{\hphantom{90}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{22\7}}_{\vphantom{2}\mathllap{\smash[t]{90}}}\mathrm{Th}{\vphantom{X}}^{+}}
+ce	^{u0\}_{-1}nl^{-}	{{\vphantom{X}}^{\hphantom{\mathrm{u}0\}}_{\hphantom{-1}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{\mathrm{u}0\}}_{\vphantom{2}\mathllap{\smash[t]{-1}}}\mathrm{nl}{\vphantom{X}}^{-}}
+ce	CH3-CH2H	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}\mathrm{H}}
+ce	A\bond{...}B\bond{.}C	FAIL
+ce	4^2-	{4{\vphantom{X}}^{2-}}
+ce	Y^A+}	{\mathrm{Y}{\vphantom{X}}^{\mathrm{A}+}}}
+ce	-O=O	{{-}\mathrm{O}{=}\mathrm{O}}
+ce	{(+)}_589{-_}[Co(en)3_{(a]Cl3	{{\text{(+)}}{\vphantom{X}}_{\smash[t]{589}}{\mathrm{\text{-}_}}[\mathrm{Co}(\mathrm{en}){\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}_{\smash[t]{{}}(\mathrm{a}]\mathrm{Cl}{\vphantom{X}}_{\smash[t]{3}}}
+ce	X_red}}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{r }}\mathrm{ed}}}}
+ce	CO2 + C - CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C} {}-{} \mathrm{CO}}
+ce	(NH4)2~--Sbond	{(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}~{-}{-}\mathrm{Sbond}}
+pu	12m	{12~\mathrm{m}}
+ce	CrO-N4^2-	{\mathrm{CrO}{-}\mathrm{N}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2-}}
+pu	2e3 kJ	{2\cdot 10^{3}~\mathrm{kJ}}
+ce	(+)}_589{-}[Co(e3]Cl3	{({+})}{\vphantom{X}}_{\smash[t]{589}}{\text{-}}[\mathrm{Co}(\mathrm{e}{\vphantom{X}}_{\smash[t]{3}}]\mathrm{Cl}{\vphantom{X}}_{\smash[t]{3}}}
+ce	(NH4)2h+S	{(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\mathrm{h}{\vphantom{X}}^{+}\mathrm{S}}
+ce	Mn^{ha{}VII}O	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{ha}\mathrm{VII}}\mathrm{O}}
+ce	\alPpha	{\alPpha}
+ce	Mn^O4	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{O}}_{\smash[t]{4}}}
+ce	+S	{{+}\,\mathrm{S}}
+ce	+3d5	{{+3}\,\mathrm{d}{\vphantom{X}}_{\smash[t]{5}}}
+ce	KCr(c{[SO4)2.12H22O	{\mathrm{KCr}(\mathrm{c}{[\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{22}}\mathrm{O}}
+pu	kJ/mo12 J*s	{\mathrm{kJ}\,/\,\mathrm{mo^{12}}\mkern3mu \mathrm{J}\mkern1mu{\cdot}\mkern1mu \mathrm{s}}
+ce	H^43^{HO	{\mathrm{H}{\vphantom{X}}^{43{}\mathrm{HO}}
+ce	1,2^2--dichloro	{1,2{\vphantom{X}}^{2-}{-}\mathrm{dichloro}}
+ce	X_2S$i$}^x$}	FAIL
+pu	123kJ//mol	{123~\mathchoice{\textstyle\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}{\frac{\mathrm{kJ}}{\mathrm{mol}}}}
+ce	X_{$i$^{$x$}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{{}}i {\vphantom{X}}^{x }}
+ce	A e->[$x$][$x_i$] B	{\mathrm{A}~\mathrm{e}\xrightarrow[{x_i }]{x }\mathrm{B}}
+ce	^ \pm13CH4	{ \uparrow{}  {}\pm{} 13\,\mathrm{CH}{\vphantom{X}}_{\smash[t]{4}}}
+pu	12 s	{12~\mathrm{s}}
+ce	\color{$red}{H2O} + \color{blue}{X}	{{\color{$red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} {\color{blue}{\mathrm{X}}}}
+ce	A\bond{->}Bnd{<-}C	{\mathrm{A}{\rightarrow}\mathrm{Bnd}{\text{<-}}\mathrm{C}}
+ce	E +y F -m G	{\mathrm{E} {}+{} y\,\mathrm{F}~{-}m\,\mathrm{G}}
+pu	-12.3(4) Jm	{-12.3(4)~\mathrm{Jm}}
+ce	\fac{{XB}	{\fac{{\text{XB}}}
+ce	\color{redH2O}{H2O} + \color{bl$ue}{X}	{{\color{redH2O}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} {\color{bl$ue}{\mathrm{X}}}}
+ce	+ + Cl- -> A(s)	{ {}+{}  {}+{} \mathrm{Cl}{\vphantom{X}}^{-}\xrightarrow{}\mathrm{A}\mskip2mu (\mathrm{s})}
+ce	a \pmO4 b	{\mathrm{a} {}\pm{} \mathrm{O}{\vphantom{X}}_{\smash[t]{4}}~\mathrm{b}}
+ce	\mu\rhypiPrhen Cl	{\mathrm{\mu}\rhypiPrhen \mathrm{Cl}}
+pu	-12.^(4^{-2) m	{-12~\mkern1mu{\cdot}\mkern1mu \mathrm{^(^{4}^{^{-2})}\mkern3mu \mathrm{m}}
+ce	H^O^	{\mathrm{H}{\vphantom{X}}^{\mathrm{O}}}
+ce	$K 2 * = \frac{[\ce{2Cr+}][\ce{Hg}]}{[\ce{Hg2^2+}]}$	{K 2 * = \frac{[\ce{2Cr+}][\ce{Hg}]}{[\ce{Hg2^2+}]} }
+ce	CO2 + -> 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \xrightarrow{}2\,\mathrm{CO}}
+pu	1.2e3 kJJ	{1.2\cdot 10^{3}~\mathrm{kJJ}}
+ce	CH3+ -CH2-OH	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{+}~{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{OH}}
+ce	$\c}$}a ac{Fe	FAIL
+ce	a + \pm Ob	{\mathrm{a} {}+{}  {}\pm{} \mathrm{Ob}}
+ce	x Na(NH4)HPO4 ->[\Delta-] (NaPO3)_x + x NH3 ^ + x H2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}{\vphantom{X}}^{-}}(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	KSO4)2 * 12 H2H2O	{\mathrm{KSO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	(1/2){- Hond{2O{-	{(1/2){{-}~\mathrm{Hond}{2\,\mathrm{O}{{-}}
+pu	1,2e3-0. kJ2+-0	{1{,}2\cdot 10^{3}-0~\mkern1mu{\cdot}\mkern1mu \mathrm{kJ^{2}+^{-0}}}
+ce	X_{$> i$}^{$}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{> i }}{\vphantom{X}}^{$}}
+ce	32]2)3	{32]{\vphantom{X}}_{\smash[t]{2}}){\vphantom{X}}_{\smash[t]{3}}}
+ce	2O} + H \c2O	{2\,\mathrm{O}} {}+{} \mathrm{H}~\c2\,\mathrm{O}}
+ce	A\bondX_{1}B\bond{i$}^2}C\bond{3}D	FAIL
+ce	OCO^{.-}	{\mathrm{OCO}{\vphantom{X}}^{\mkern1mu \bullet\mkern1mu -}}
+ce	Y^l{99+}	{\mathrm{Y}{\vphantom{X}}^{l }{\text{99+}}}
+ce	-}a \pmn{- b	{{-}}\mathrm{a} {}\pm{} \mathrm{n}{{-}~\mathrm{b}}
+pu	1.2 kJ3	{1.2~\mathrm{kJ^{3}}}
+pu	1\m.2*1g0^3 kJ	{1~\mathrm{\m}\mkern1mu{\cdot}\mkern1mu \mathrm{2}\mkern1mu{\cdot}\mkern1mu \mathrm{1g^{0}^^{3}}\mkern3mu \mathrm{kJ}}
+ce	A4^ <<=> B	{\mathrm{A}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{ }\xleftequilibrium{}\mathrm{B}}
+ce	rac{A}{B}	{\mathrm{rac}{\text{A}}{\text{B}}}
+ce	NO^{}^{(2.)-}}n	{\mathrm{NO}{\vphantom{X}}^{(2\mkern1mu \bullet\mkern1mu )-}}\mathrm{n}}
+ce	Hg^2+ + ->[ COI-] HgI2C ->[I-] [Hg^{II}I4]^2-	{\mathrm{Hg}{\vphantom{X}}^{2+} {}+{} \xrightarrow{\mathrm{COI}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\mathrm{C}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	H^ic Accid}3H	{\mathrm{H}{\vphantom{X}}^{i }\mathrm{c}~\mathrm{Accid}}3\,\mathrm{H}}
+ce	XpH 7}	{\mathrm{XpH}~7}}
+ce	A\bond{-}B\nd{=}C\bond{#}D	{\mathrm{A}{-}\mathrm{B}\nd{=}\mathrm{C}{\equiv}\mathrm{D}}
+ce	Sicic A Acb2O3	{\mathrm{Sicic}~\mathrm{A}~\mathrm{Acb}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}}
+pu	kg.m/l{-2}	{\mathrm{kg}\mkern1mu{\cdot}\mkern1mu \mathrm{m}\,/\,\mathrm{l{-2}}}
+ce	MnICrOI}O	{\mathrm{MnICrOI}}\mathrm{O}}
+pu	1.2x1120^43 kJ	{1.2~\mathrm{x^{1120}^^{43}}\mkern3mu \mathrm{kJ}}
+ce	A\bond{-\bond{<-}C	{\mathrm{A}\bond{{-}{\leftarrow}\mathrm{C}}
+ce	X2O3Sb2O_{{red}}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}\mathrm{Sb}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{\text{red}}}}
+ce	3d^51/2 H	{3\mathrm{d}{\vphantom{X}}^{51}/2\,\mathrm{H}}
+pu	kg.m.s^-2kJ}	{\mathrm{kg}\mkern1mu{\cdot}\mkern1mu \mathrm{m}\mkern1mu{\cdot}\mkern1mu \mathrm{s^{-2}kJ}}}
+ce	H{}^3H>O	{\mathrm{H}{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{H}{>}\mathrm{O}}
+ce	2+ ^0_-	{2 {}+{} {\vphantom{X}}_{\smash[t]{-}}{\vphantom{X}}^{0}}
+ce	KCrO4H)2 * 12 H2O	{\mathrm{KCrO}{\vphantom{X}}_{\smash[t]{4}}\mathrm{H}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	CO3^2-_{(aq)}	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{\mskip1mu (\mathrm{aq})}}}
+ce	2+	{2 {}+{} }
+ce	x Na(N4 ->[\Delta] (Na3)_x + x NH3 ^ + x H2O	{x\,\mathrm{Na}(\mathrm{N}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{Na}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	=> 2 3	{{=}{>}~2~3}
+ce	Hg$] ^2+ ->[I[$x-] HgI2 ->[I-] [Hg^{II}I4] B]^2-	{\mathrm{Hg}] ^2+ ->[I[ \mathrm{x}{\vphantom{X}}^{-}]~\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]~\mathrm{B}]{\vphantom{X}}^{2-}}
+pu	1 kJ	{1~\mathrm{kJ}}
+ce	NO^{(2.^)-}	{\mathrm{NO}{\vphantom{X}}^{(2\mkern1mu \bullet\mkern1mu ^)-}}
+pu	-1122.3( m	{-1122.3(~\mathrm{m}}
+ce	&3\\ Bp^	& 3\\ \mathrm{Bp}
+ce	CrO4^20-927_90T	{\mathrm{CrO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{20-}927{\vphantom{X}}_{\smash[t]{90}}\mathrm{T}}
+ce	Mn^{(X2){VII}O4	{\mathrm{Mn}{\vphantom{X}}^{{}(\mathrm{X}{\vphantom{X}}_{\smash[t]{2}}){\text{VII}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	CO^{.-}	{\mathrm{CO}{\vphantom{X}}^{\mkern1mu \bullet\mkern1mu -}}
+ce	^227_900}T++	{{\vphantom{X}}_{\smash[t]{900}}{\vphantom{X}}^{227}}\mathrm{T}{\vphantom{X}}^{++}}
+ce	$cs${-}[PtCl2(NH3)2]	{cs {\text{-}}[\mathrm{PtCl}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{2}}]}
+ce	X_$i{99$^$9x+$	{\mathrm{X}{\vphantom{X}}_{\smash[t]{$}}\mathrm{i}{99^ \,9\mathrm{x}{\vphantom{X}}^{+}$}
+ce	^0_{~}B\1n-	{{\vphantom{X}}^{\hphantom{0}}_{\hphantom{~}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{0}}_{\vphantom{2}\mathllap{\smash[t]{~}}}\mathrm{B}\1\,\mathrm{n}{\vphantom{X}}^{-}}
+ce	1/2 [A-H2O	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}\,[\mathrm{A}{-}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ a<=>[+ 2OH-][+ 2H+] $\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}} ~\mathrm{a}\xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+ce	B=C	{\mathrm{B}{=}\mathrm{C}}
+ce	C6Haq5-CHO	{\mathrm{C}{\vphantom{X}}_{\smash[t]{6}}\mathrm{Haq}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{CHO}}
+pu	--2}12.3(4) m	{--2~\mathrm{}^{12.3}(^{4})}\mkern3mu \mathrm{m}}
+ce	OCOh+^+{.0T-}	{\mathrm{OCOh}{\vphantom{X}}^{++}{\text{.0T-}}}
+ce	NO^{(2.*)-O^}	{\mathrm{NO}{\vphantom{X}}^{(2\mkern1mu \bullet\mkern1mu *)-\mathrm{O}^}}
+ce	\color{red}{H2O} + \coor{blue}{X}	{{\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} \coor{blue}{X}}
+ce	2+1O2O	{2 {}+{} 1\,\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	{E + F - G	{{\mathrm{E} {}+{} \mathrm{F} {}-{} \mathrm{G}}
+ce	KCr(SO4)2 12 H2O	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}~12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	CO 2 CO3^2-_{(aq)}	{\mathrm{CO}~2\,\mathrm{CO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{\mskip1mu (\mathrm{aq})}}}
+ce	[CO2 +\{(X2)3\}2+	{[\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \{(\mathrm{X}{\vphantom{X}}_{\smash[t]{2}}){\vphantom{X}}_{\smash[t]{3}}\}{\vphantom{X}}_{\smash[t]{2}}{\vphantom{X}}^{+}}
+ce	2pH H2O	{2p\,\mathrm{H}~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	$\E3a$ m	{\mathrm{$\E^{3}a$}\mkern3mu \mathrm{m}}
+ce	3KCr(SO4)2 * 12 H2O	{3\,\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	^{}_{90}=Th+	{{\vphantom{X}}_{\smash[t]{90}}=\mathrm{Th}{\vphantom{X}}^{+}}
+ce	Hre^3	{\mathrm{Hre}{\vphantom{X}}^{3}}
+ce	i12$Pr	{\mathrm{i}{\vphantom{X}}_{\smash[t]{12}}$\mathrm{Pr}}
+pu	12°F3 kJmol-1	{12~\mathrm{{}^{\circ}F^{3}}\mkern3mu \mathrm{kJmol^{-1}}}
+ce	] [HE +F - G	{]~[\mathrm{HE} {}+{} \mathrm{F} {}-{} \mathrm{G}}
+ce	C6H5-O}^3H	{\mathrm{C}{\vphantom{X}}_{\smash[t]{6}}\mathrm{H}{\vphantom{X}}_{\smash[t]{5}}{-}\mathrm{O}}{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{H}}
+ce	^0_-Th+1n-	{{\vphantom{X}}^{\hphantom{0}}_{\hphantom{-}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{0}}_{\vphantom{2}\mathllap{\smash[t]{-}}}\mathrm{Th}{\vphantom{X}}^{+}_{\smash[t]{1}}\mathrm{n}{\vphantom{X}}^{-}}
+ce	A, \B \	{\mathrm{A}{,}\mkern6mu \B \}
+ce	Cl2CO2 + C <- 2(NH3 CO	{\mathrm{Cl}{\vphantom{X}}_{\smash[t]{2}}\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xleftarrow{}2\,(\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}}~\mathrm{CO}}
+pu	123 kJm ol-1	{123~\mathrm{kJm}\mkern3mu \mathrm{ol^{-1}}}
+ce	KC> r(SO4> )2.12H2O	{\mathrm{KC}{>}~\mathrm{r}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}{>}~){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	$K = \frac{^{II}[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]}$	{K = \frac{^{II}[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]} }
+ce	NO^{(2.)-O3^2-}	{\mathrm{NO}{\vphantom{X}}^{(2\mkern1mu \bullet\mkern1mu )-\mathrm{O}3^2-}}
+pu	123 m12m2	{123~\mathrm{m^{12}m^{2}}}
+pu	1.2Em3 kJ	{1.2~\mathrm{Em^{3}}\mkern3mu \mathrm{kJ}}
+ce	2= 7O	{2 {}={} 7\,\mathrm{O}}
+pu	+-5 °	{\pm 5~\mathrm{°}}
+ce	\amray	{\amray}
+ce	4)\ca Fe	{4){\sim}\mathrm{Fe}}
+ce	{Gluconix_ic Acid} + H2O2	{{\mathrm{Gluconix_ic~Acid}} {}+{} \mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}}
+ce	A; F	{\mathrm{A}{;}\mkern6mu \mathrm{F}}
+pu	23 2	{23~\mathrm{2}}
+ce	Fe^{I{bluI}Fe^{III}2O4	{\mathrm{Fe}{\vphantom{X}}^{{}\mathrm{I}{\text{bluI}}\mathrm{Fe}{\vphantom{X}}^{\mathrm{III}}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	{(+)}_589{-}[Co()3l3	{{\text{(+)}}{\vphantom{X}}_{\smash[t]{589}}{\text{-}}[\mathrm{Co}(){\vphantom{X}}_{\smash[t]{3}}\mathrm{l}{\vphantom{X}}_{\smash[t]{3}}}
+ce	\_{-1}mu\hyphel	{\_{\text{-1}}\mathrm{mu}\hyphel}
+ce	Fe(CN99)_{$\frc{6}Y^9{2}$}	{\mathrm{Fe}(\mathrm{CN}{\vphantom{X}}_{\smash[t]{99}}){\vphantom{X}}_{\smash[t]{\frc{6}Y^9{2} }}}
+pu	2 °C ^oC °C	{2~\mathrm{{}^{\circ}C}\mkern3mu \mathrm{{}^{\circ}C}\mkern3mu \mathrm{{}^{\circ}C}}
+ce	CH4)O2 + SC < 2 CO	{\mathrm{CH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{O}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{SC} {}<{} 2\,\mathrm{CO}}
+ce	A text above][text blow] B	{\mathrm{A}~\mathrm{text}~\mathrm{above}][\mathrm{text}~\mathrm{blow}]~\mathrm{B}}
+ce	KCr(SO{2}$}4)}$}2*12H2O	FAIL
+ce	CO2 + C <=> 2 C-	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xrightleftharpoons{}2\,\mathrm{C}{\vphantom{X}}^{-}}
+pu	1.2x10kJ	{1.2~\mathrm{x^{10}kJ}}
+ce	Zn^2+ <=>[+ 2OH-]1s^2-[+ 2H+] $\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-][+ 2H+] $\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}1\mathrm{s}{\vphantom{X}}^{2}\text{-}[ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}]~\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}} \xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+ce	A v B O(v) -> B ^ B 3HO(^)	{\mathrm{A} \downarrow{} ~\mathrm{B}~\mathrm{O}\mskip2mu (\mathrm{v})\xrightarrow{}\mathrm{B} \uparrow{} ~\mathrm{B}~3\,\mathrm{HO}( \uparrow{} )}
+ce	&A rO4 B	& \mathrm{A}~r\,\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}~\mathrm{B}
+ce	Zn^2+ <=>[+ 2OH-][+ 2H+] $\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}}$ <=>[+ 2OH-]l(s)[+ 2H+] $\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}}$	{\mathrm{Zn}{\vphantom{X}}^{2+}\xrightleftharpoons[{ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}}]{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\underset{\text{amphoteres Hydroxid}}{\ce{Zn(OH)2 v}} \xrightleftharpoons{ {}+{} 2\,\mathrm{OH}{\vphantom{X}}^{-}}\mathrm{l}(\mathrm{s})[ {}+{} 2\,\mathrm{H}{\vphantom{X}}^{+}]~\underset{\text{Hydroxozikat}}{\ce{[Zn(OH)4]^2-}} }
+pu	100dF	{100~\mathrm{dF}}
+ce	A ->[text above][texbeow] B	{\mathrm{A}\xrightarrow[{\mathrm{texbeow}}]{\mathrm{text}~\mathrm{above}}\mathrm{B}}
+ce	1sA \\A \\^	1s\,\mathrm{A}\\ \mathrm{A}\\  \uparrow{} 
+pu	1.2°*10^3 kJ	{1.2~\mathrm{°}\mkern1mu{\cdot}\mkern1mu \mathrm{10^^{3}}\mkern3mu \mathrm{kJ}}
+ce	0.5 {99+}H2O99	{0.5\,{\text{99+}}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{99}}}
+ce	\color{red}{H2O} + \color{blue}{X\mu}	{{\color{red}{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}} {}+{} {\color{blue}{\mathrm{X\mu}}}}
+ce	32O>[H]d^	{32\,\mathrm{O}{>}[\mathrm{H}]\mathrm{d}}
+ce	9iPr	{9i\,\mathrm{Pr}}
+ce	2+)}_589{-}[Co(en)3]Cl3	{2 {}+{} )}{\vphantom{X}}_{\smash[t]{589}}{\text{-}}[\mathrm{Co}(\mathrm{en}){\vphantom{X}}_{\smash[t]{3}}]\mathrm{Cl}{\vphantom{X}}_{\smash[t]{3}}}
+ce	Ag+ + Cl-> APgCl(s)	{\mathrm{Ag}{\vphantom{X}}^{+} {}+{} \mathrm{Cl}\xrightarrow{}\mathrm{APgCl}\mskip2mu (\mathrm{s})}
+ce	2(aq)	{2\mskip2mu (\mathrm{aq})}
+ce	sH2Op^3	{s\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{Op}{\vphantom{X}}^{3}}
+ce	(O1/2) H2O	{(\mathrm{O}{\vphantom{X}}_{\smash[t]{1}}/2)~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	\overset{a}{B} \underset{c}{D} \underbrace{E{F}	{\overset{\mathrm{a}}{\mathrm{B}}~\underset{\mathrm{c}}{\mathrm{D}}~\underbrace{\mathrm{E}{\text{F}}}
+ce	SO4^2- +nd{<- Ba^2+ -aSO>}B\4 v	{\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}{\vphantom{X}}^{2-} {}+{} \mathrm{nd}{\mathrm{<\text{-}~Ba^2+ -aSO>}}\mathrm{B}\4 \downarrow{} }
+pu	-12.3) m,	{-12.3)~\mathrm{m,}}
+ce	Fe2(CN)_{$\frac{6}{2}$}	{\mathrm{Fe}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{CN}){\vphantom{X}}_{\smash[t]{\frac{6}{2} }}}
+ce	$+ln$ H2O	{{+ln }~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Fe(CN)_{$\ac{6}{2}$}	{\mathrm{Fe}(\mathrm{CN}){\vphantom{X}}_{\smash[t]{\ac{6}{2} }}}
+ce	A v B (v) ->Pr B r^ Br (^)	{\mathrm{A} \downarrow{} ~\mathrm{B} \downarrow{} \xrightarrow{}\mathrm{Pr}~\mathrm{B}~\mathrm{r}{\vphantom{X}}^{ }\mathrm{Br} \uparrow{} }
+pu	m100 °F	{\mathrm{m^{100}}\mkern3mu \mathrm{{}^{\circ}F}}
+ce	Ag+ + Cl- -> AgC)	{\mathrm{Ag}{\vphantom{X}}^{+} {}+{} \mathrm{Cl}{\vphantom{X}}^{-}\xrightarrow{}\mathrm{AgC})}
+ce	\\ B	\\ \mathrm{B}
+ce	H2.1{}^3HO2.1O	{\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,1{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{HO}{\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,1\,\mathrm{O}}
+pu	1. J s2eJ	{1~\mkern1mu{\cdot}\mkern1mu \mathrm{J}\mkern3mu \mathrm{s^{2}eJ}}
+ce	OO	{\mathrm{OO}}
+ce	H	{\mathrm{H}}
+ce	X_{$i$}^- +{$x$}	{\mathrm{X}{\vphantom{X}}_{\smash[t]{i }}{\vphantom{X}}^{-} {}+{} {x }}
+ce	H3d^{}^HO	{\mathrm{H}{\vphantom{X}}_{\smash[t]{3}}\mathrm{d}{\vphantom{X}}^{\mathrm{H}}\mathrm{O}}
+pu	123 mmkJ2	{123~\mathrm{mmkJ^{2}}}
+ce	\n$ ca Fe	{\n$~\mathrm{ca}~\mathrm{Fe}}
+ce	=O	{{=}\mathrm{O}}
+ce	[AgClx$][$$x_i$2]-	{[\mathrm{AgClx}][ x_i {\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}^{-}}
+ce	0.5 H	{0.5\,\mathrm{H}}
+ce	x Na(NH4)HPO4 ->[\Delta] (NaPO3)_x + x a-rayNH3 ^ + x H2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} \mathrm{x}~a \text{-}\mathrm{rayNH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	E + [\]^3+ G	{\mathrm{E} {}+{} [\]{\vphantom{X}}^{3+}~\mathrm{G}}
+ce	[\{(X)3\}2n^{V]^3+	{[\{(\mathrm{X}){\vphantom{X}}_{\smash[t]{3}}\}{\vphantom{X}}_{\smash[t]{2}}\mathrm{n}{\vphantom{X}}^{{}\mathrm{V}]{\vphantom{X}}^{3+}}
+pu	mol/d.3m^	{\mathrm{mol}\,/\,\mathrm{d}\mkern1mu{\cdot}\mkern1mu \mathrm{3m^}}
+ce	s3e^{IFe	{\mathrm{s}{\vphantom{X}}_{\smash[t]{3}}\mathrm{e}{\vphantom{X}}^{{}\mathrm{IFe}}
+ce	3e}{d^5	{3\,\mathrm{e}}{\mathrm{d}{\vphantom{X}}^{5}}
+ce	H+12	{\mathrm{H}{\vphantom{X}}^{+}_{\smash[t]{12}}}
+pu	.s{-1,2.m.s^e3 kJ	{\mkern1mu{\cdot}\mkern1mu \mathrm{s{^{-1,2}}\mkern1mu{\cdot}\mkern1mu \mathrm{m}\mkern1mu{\cdot}\mkern1mu \mathrm{s^e^{3}}\mkern3mu \mathrm{kJ}}
+ce	[{(X2)3g\}2]^3-+	{[{\text{(X2)3g\}}{\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}^{3-}{+}}
+ce	A\bond{~}B\bond}{~-}C	{\mathrm{A}{\tripledash}\mathrm{B}\bond}{\text{~-}}\mathrm{C}}
+ce	OKCr(SO4)2H2O	{\mathrm{OKCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	ed}}	{\mathrm{ed}}}}
+ce	iP^$xx$_$r	{i\,\mathrm{P}{\vphantom{X}}^{xx }_{\smash[t]{$}}\mathrm{r}}
+ce	$i$}^){$x$}	{i }{\vphantom{X}}^{)}{x }}
+ce	A <-->ce B	{\mathrm{A}\xrightleftarrows{}\mathrm{ce}~\mathrm{B}}
+ce	\frBA}{B}	{\frBA}{\text{B}}}
+ce	3d+}^5	{3\mathrm{d}{\vphantom{X}}^{+}}{\vphantom{X}}^{5}}
+ce	^3SHO	{{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{SHO}}
+ce	\frc{A}{B}	{\frc{A}{B}}
+ce	1/22O H2O	{\mathchoice{\textstyle\frac{1}{22}}{\frac{1}{22}}{\frac{1}{22}}{\frac{1}{22}}\,\mathrm{O}~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	\ca FeO3	{{\sim}\mathrm{FeO}{\vphantom{X}}_{\smash[t]{3}}}
+ce	$cis${-}[PtCl2H2O2(NH3(SO)2]	{cis {\text{-}}[\mathrm{PtCl}{\vphantom{X}}_{\smash[t]{2}}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}}(\mathrm{SO}){\vphantom{X}}_{\smash[t]{2}}]}
+ce	^{227}_{90}>[I-Th	{{\vphantom{X}}_{\smash[t]{90}}{\vphantom{X}}^{227}>[\mathrm{I}{-}\mathrm{Th}}
+pu	1mo23l-1	{1~\mathrm{mo^{23}l^{-1}}}
+ce	A ->[text above][text below9] B	{\mathrm{A}\xrightarrow[{\mathrm{text}~\mathrm{below}{\vphantom{X}}_{\smash[t]{9}}}]{\mathrm{text}~\mathrm{above}}\mathrm{B}}
+ce	$K = \frac)}_5{[\ce{Hg^2+}][\ce{Hg}]}{[\ce{Hg2^2+}]}$	FAIL
+ce	A ->> B[H2O] -> B	{\mathrm{A}\xrightarrow{} {}>{} \mathrm{B}[\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}]\xrightarrow{}\mathrm{B}}
+ce	=O$K	{{=}\mathrm{O}$\mathrm{K}}
+ce	> BpH 7	{ {}>{} \mathrm{BpH}~7}
+pu	1°F	{1~\mathrm{{}^{\circ}F}}
+ce	pH= 7	{\mathrm{pH} {}={} 7}
+pu	+-5g °C	{\pm 5~\mathrm{g}\mkern3mu \mathrm{{}^{\circ}C}}
+ce	NO^*q)	{\mathrm{NO}{\vphantom{X}}^{*}\mathrm{q})}
+ce	CHCH2-OH	{\mathrm{CHCH}{\vphantom{X}}_{\smash[t]{2}}{-}\mathrm{OH}}
+ce	^14bon\bond	{{\vphantom{X}}^{\hphantom{14}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{14}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{bon}\bond}
+pu	231.2e33 mm2	{231.2\cdot 10^{33}~\mathrm{mm^{2}}}
+ce	HSb2SO4)O3	{\mathrm{HSb}{\vphantom{X}}_{\smash[t]{2}}\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}})\mathrm{O}{\vphantom{X}}_{\smash[t]{3}}}
+ce	+\alpH+ha+{}-D	{{+}\,\alpH {}+{} \mathrm{ha}{\vphantom{X}}^{+}{-}\mathrm{D}}
+ce	XhP_$i)$^x$	{\mathrm{XhP}{\vphantom{X}}_{\smash[t]{i) }}{\vphantom{X}}^{{\times}}$}
+ce	E + F - -> BG	{\mathrm{E} {}+{} \mathrm{F} {}-{} \xrightarrow{}\mathrm{BG}}
+ce	Hg^2+ ->[I-] HgI2 ->[I-] [Hg^{II}I4]^	{\mathrm{Hg}{\vphantom{X}}^{2+}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]}
+ce	0.5 $x$H2O	{0.5\,x \mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	Y^{99+}HHO	{\mathrm{Y}{\vphantom{X}}^{99+}\mathrm{HHO}}
+ce	x Na(NH4)HPO4 ->[\Delta] (NaPO3)_x + x NH3 ^ + {x H2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}\xrightarrow{\mathrm{\Delta}}(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} {x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	123 J*3 ms	{123~\mathrm{J}\mkern1mu{\cdot}\mkern1mu \mathrm{3}\mkern3mu \mathrm{ms}}
+ce	$cis${]^-}[PtCl2(NH3)2]	{cis {\mathrm{]^\text{-}}}[\mathrm{PtCl}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{2}}]}
+ce	2= H2O	{2 {}={} \mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+ce	\overrset{a}{B} \uet{c}{D} \underbrace{E}_{F}	{\overrset{a}{B}~\uet{c}{D}~\underbrace{\mathrm{E}}_{\mathrm{F}}}
+pu	123 kJ//m x xol	{123~\mathchoice{\textstyle\frac{\mathrm{kJ}}{\mathrm{m}\mkern3mu \mathrm{x}\mkern3mu \mathrm{xol}}}{\frac{\mathrm{kJ}}{\mathrm{m}\mkern3mu \mathrm{x}\mkern3mu \mathrm{xol}}}{\frac{\mathrm{kJ}}{\mathrm{m}\mkern3mu \mathrm{x}\mkern3mu \mathrm{xol}}}{\frac{\mathrm{kJ}}{\mathrm{m}\mkern3mu \mathrm{x}\mkern3mu \mathrm{xol}}}}
+ce	C65-CHO	{\mathrm{C}{\vphantom{X}}_{\smash[t]{65}}{-}\mathrm{CHO}}
+ce	^CH4\b}Bond	{{\vphantom{X}}^{\hphantom{\mathrm{C}}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{\mathrm{C}}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{H}{\vphantom{X}}_{\smash[t]{4}}\b}\mathrm{Bond}}
+pu	$\kJ/moalpha$ m	{\mathrm{$\kJ}\,/\,\mathrm{moalpha$}\mkern3mu \mathrm{m}}
+ce	KCr(SO4)2 + C* 12 H2OCO	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{OCO}}
+ce	Mn^{I}O4	{\mathrm{Mn}{\vphantom{X}}^{\mathrm{I}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	A($hP, B	{\mathrm{A}($h\,\mathrm{P}{,}\mkern3mu \mathrm{B}}
+pu	mol/3	{\mathrm{mol}/3}
+ce	CH)3H2H	{\mathrm{CH}){\vphantom{X}}_{\smash[t]{3}}\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{H}}
+ce	$K = \frac{[\ce{Hg^2+\ce{Hg}]}{[\cH4e{Hg2^2+}]}$	{$\mathrm{K} {}={} \frac{[\mathrm{Hg}{\vphantom{X}}^{2+}\mathrm{Hg}]{\text{[}\cH\mathrm{4e{Hg2^2+}]}}$}
+ce	A ->[text above][text bew] B	{\mathrm{A}\xrightarrow[{\mathrm{text}~\mathrm{bew}}]{\mathrm{text}~\mathrm{above}}\mathrm{B}}
+ce	\=OO=Oma-ray	{\{=}\mathrm{OO}{=}\mathrm{Oma}{-}\mathrm{ray}}
+pu	1.2e3 -kJ	{1.2\cdot 10^{3}~\mathrm{-kJ}}
+ce	NaOH(aq,$\infty}}$ $)	FAIL
+ce	C uS($hP12$)	{\mathrm{C}~u\,\mathrm{S}(hP12 )}
+pu	$\alpha$ -m	{\mathrm{$\alpha$}\mkern3mu \mathrm{-m}}
+ce	A ->[tex above][texbelow] B	{\mathrm{A}\xrightarrow[{\mathrm{texbelow}}]{\mathrm{tex}~\mathrm{above}}\mathrm{B}}
+ce	2ONO^*	{2\,\mathrm{ONO}{\vphantom{X}}^{*}}
+ce	Ag+ +l- -> AgCl(s)	{\mathrm{Ag}{\vphantom{X}}^{+} {}+{} \mathrm{l}{\vphantom{X}}^{-}\xrightarrow{}\mathrm{AgCl}\mskip2mu (\mathrm{s})}
+pu	123 k) mJ/	{123~\mathrm{k)}\mkern3mu \mathrm{mJ}}
+ce	Hg2+ ->[I-] HgI2 ->[I-] [Hg^{I&4]^2-	\mathrm{Hg}{\vphantom{X}}_{\smash[t]{2}}{\vphantom{X}}^{+}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{{}\mathrm{I}& 4]{\vphantom{X}}^{2-}
+ce	KCr(SO4)212 H2O	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{212}}~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	123J	{123~\mathrm{J}}
+ce	CO3^2-_<{( aq)}<--	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{<}}{\text{( aq)}}\xleftarrow{} {}-{} }
+ce	F(CN)_{$\frac{6}{2}$}	{\mathrm{F}(\mathrm{CN}){\vphantom{X}}_{\smash[t]{\frac{6}{2} }}}
+pu	1.2E3 kJC	{1.2\times 10^{3}~\mathrm{kJC}}
+pu	ol+-5 °C	{\mathrm{ol+^{-5}}\mkern3mu \mathrm{{}^{\circ}C}}
+pu	1.2E3 kJ	{1.2\times 10^{3}~\mathrm{kJ}}
+ce	s	{\mathrm{s}}
+ce	Y^9	{\mathrm{Y}{\vphantom{X}}^{9}}
+ce	[Agl2]-aq	{[\mathrm{Agl}{\vphantom{X}}_{\smash[t]{2}}]{-}\mathrm{aq}}
+ce	NaOH(aq,$\infti$y$)	{\mathrm{NaOH}\mskip2mu (\mathrm{aq},\infti \mathrm{y}$)}
+ce	}ilor{rPr	{}\mathrm{ilor}{r\,\mathrm{Pr}}
+ce	^227_90Th12 +	{{\vphantom{X}}^{\hphantom{227}}_{\hphantom{90}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{227}}_{\vphantom{2}\mathllap{\smash[t]{90}}}\mathrm{Th}{\vphantom{X}}_{\smash[t]{12}} {}+{} }
+ce	CO2 + C <-c{A} 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{C}\xleftarrow{}\mathrm{c}{\text{A}}~2\,\mathrm{CO}}
+ce	\mu\h$hen Cl	{\mathrm{\mu}\h$\mathrm{hen}~\mathrm{Cl}}
+pu	1kJ23 kJ*mol-1	{1~\mathrm{kJ^{23}}\mkern3mu \mathrm{kJ}\mkern1mu{\cdot}\mkern1mu \mathrm{mol^{-1}}}
+ce	{(_589{-}[Co(e3e]Cl3	{{({\vphantom{X}}^{\hphantom{}}_{\hphantom{589}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{}}_{\vphantom{2}\mathllap{\smash[t]{589}}}{\text{-}}[\mathrm{Co}(\mathrm{e}{\vphantom{X}}_{\smash[t]{3}}\mathrm{e}]\mathrm{Cl}{\vphantom{X}}_{\smash[t]{3}}}
+ce	a NO^*	{a\,\mathrm{NO}{\vphantom{X}}^{*}}
+ce	H\ca	{\mathrm{H}{\sim}}
+ce	&A \\T B	& \mathrm{A}\\ \mathrm{T}~\mathrm{B}
+pu	1225 ^o ^3 J	{1225~\mathrm{^o}\mkern3mu \mathrm{^^{3}}\mkern3mu \mathrm{J}}
+ce	A\bd{~--}B\bond{~=\bond{-~-}D	{\mathrm{A}\bd{~--}\mathrm{B}\bond{~{=}{\mathrlap{\raisebox{-.2em}{$-$}}\mathrlap{\raisebox{.2em}{$-$}}\tripledash}\mathrm{D}}
+ce	(S($$hP B	{(\mathrm{S}(\mathrm{hP}~\mathrm{B}}
+ce	CuS^9($hP12Y^9$)	{\mathrm{CuS}{\vphantom{X}}^{9}(hP12Y^9 )}
+ce	H+ro	{\mathrm{H}{\vphantom{X}}^{+}\mathrm{ro}}
+ce	CO3^2-_{(aq)}	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{2-}{\vphantom{X}}_{\smash[t]{\mskip1mu (\mathrm{aq})}}}
+ce	CO3^{(O^{.aq)}	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{3}}{\vphantom{X}}^{{}(\mathrm{O}{\vphantom{X}}^{\mkern1mu \bullet\mkern1mu \mathrm{aq})}}
+pu	+-5 1.25e3 kJ	{\pm 5~\mathrm{1.25e^{3}}\mkern3mu \mathrm{kJ}}
+ce	[AbgCl2]-	{[\mathrm{AbgCl}{\vphantom{X}}_{\smash[t]{2}}]{\vphantom{X}}^{-}}
+ce	{Glu.12H2conic Acid} +r(SO4 H2O2	{{\text{Glu.12H2conic Acid}} {}+{} \mathrm{r}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}~\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}}
+ce	\overset{a}{B} \underset{c}{D} AgC\underbrace{E}_{F}	{\overset{\mathrm{a}}{\mathrm{B}}~\underset{\mathrm{c}}{\mathrm{D}}~\mathrm{AgC}\underbrace{\mathrm{E}}_{\mathrm{F}}}
+ce	{(+)}_58-] H9{[Co(en3]Cl3	{{\text{(+)}}{\vphantom{X}}_{\smash[t]{58}}{\vphantom{X}}^{-}]~\mathrm{H}{\vphantom{X}}_{\smash[t]{9}}{[\mathrm{Co}(\mathrm{en}{\vphantom{X}}_{\smash[t]{3}}]\mathrm{Cl}{\vphantom{X}}_{\smash[t]{3}}}
+ce	$n$ H2+O	{n \,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}{\vphantom{X}}^{+}\mathrm{O}}
+ce	H3-CH2-	{\mathrm{H}{\vphantom{X}}_{\smash[t]{3}}{-}\mathrm{CH}{\vphantom{X}}_{\smash[t]{2}}{\vphantom{X}}^{-}}
+ce	\alphHa{H}	{\alphHa{H}}
+ce	\ccaa Fe	{\ccaa \mathrm{Fe}}
+ce	E + F - G	{\mathrm{E} {}+{} \mathrm{F} {}-{} \mathrm{G}}
+ce	Hg^2+ O2 + ->[I-] HgI2 ->[I-] [Hg^{II}I4]^2-	{\mathrm{Hg}{\vphantom{X}}^{2+}~\mathrm{O}{\vphantom{X}}_{\smash[t]{2}} {}+{} \xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}\mathrm{HgI}{\vphantom{X}}_{\smash[t]{2}}\xrightarrow{\mathrm{I}{\vphantom{X}}^{-}}[\mathrm{Hg}{\vphantom{X}}^{\mathrm{II}}\mathrm{I}{\vphantom{X}}_{\smash[t]{4}}]{\vphantom{X}}^{2-}}
+ce	CO2 +B[H C <- 2->[ CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}} {}+{} \mathrm{B}[\mathrm{H}~\mathrm{C}\xleftarrow{}2\xrightarrow{}[~\mathrm{CO}}
+ce	A\bond{1}B\bond{2}C\bond{3}	{\mathrm{A}{-}\mathrm{B}{=}\mathrm{C}{\equiv}}
+ce	\frac{$)A}){B}	{\frac{$)A}){\text{B}}}
+ce	^{0}_{H-1{-C6}	{{\vphantom{X}}^{\hphantom{0}}_{\hphantom{{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{0}}_{\vphantom{2}\mathllap{\smash[t]{{}}}\mathrm{H}\text{-}1\,{\text{-C6}}}
+ce	NO^{=OO(2}	{\mathrm{NO}{\vphantom{X}}^{=\mathrm{OO}(2}}
+pu	(1al.2+-0.1) m	{(1~\mathrm{al}\mkern1mu{\cdot}\mkern1mu \mathrm{2+^{-0.1})}\mkern3mu \mathrm{m}}
+ce	{G\a-gamluconic Acyid} + H2O2	{{\text{G}\a\text{-gamluconic Acyid}} {}+{} \mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}{\vphantom{X}}_{\smash[t]{2}}}
+ce	M; Bn^B{VII}O4	{\mathrm{M}{;}\mkern6mu \mathrm{Bn}{\vphantom{X}}^{\mathrm{B}}{\text{VII}}\mathrm{O}{\vphantom{X}}_{\smash[t]{4}}}
+ce	CO2C -> 2 CO	{\mathrm{CO}{\vphantom{X}}_{\smash[t]{2}}\mathrm{C}\xrightarrow{}2\,\mathrm{CO}}
+ce	^{0}-1}n^{-}	{{\vphantom{X}}^{0-}1}\mathrm{n}{\vphantom{X}}^{-}}
+ce	OCO^{.{-}[C-}	{\mathrm{OCO}{\vphantom{X}}^{\mkern1mu \bullet\mkern1mu \text{-}[\mathrm{C}-}}
+ce	(chaq)	{(\mathrm{chaq})}
+ce	KCr(SO4)2 * 12 H2HOO	{\mathrm{KCr}(\mathrm{SO}{\vphantom{X}}_{\smash[t]{4}}){\vphantom{X}}_{\smash[t]{2}}\,{\cdot}\,12\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{HOO}}
+ce	x Na(NH4)HPO4 -[\Delta] (NaPO3)_x + x NH3 ^ + x H2O	{x\,\mathrm{Na}(\mathrm{NH}{\vphantom{X}}_{\smash[t]{4}})\mathrm{HPO}{\vphantom{X}}_{\smash[t]{4}}~{-}[\mathrm{\Delta}]~(\mathrm{NaPO}{\vphantom{X}}_{\smash[t]{3}}){\vphantom{X}}_{\smash[t]{x }} {}+{} x\,\mathrm{NH}{\vphantom{X}}_{\smash[t]{3}} \uparrow{}  {}+{} x\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}\mathrm{O}}
+pu	1.2E3 kJ3 J s	{1.2\times 10^{3}~\mathrm{kJ^{3}}\mkern3mu \mathrm{J}\mkern3mu \mathrm{s}}
+ce	a \pm b	{\mathrm{a} {}\pm{} \mathrm{b}}
+ce	H{}^3d^5HO	{\mathrm{H}{\vphantom{X}}^{\hphantom{3}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{3}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{d}{\vphantom{X}}^{\hphantom{5}}_{\hphantom{}}{\vphantom{X}}^{\smash[t]{\vphantom{2}}\mathllap{5}}_{\vphantom{2}\mathllap{\smash[t]{}}}\mathrm{HO}}
+pu	2e3 122ee23 kJ//mol	{2\cdot 10^{3}~\mathchoice{\textstyle\frac{122~\mathrm{ee^{23}}\mkern3mu \mathrm{kJ}}{\mathrm{mol}}}{\frac{122~\mathrm{ee^{23}}\mkern3mu \mathrm{kJ}}{\mathrm{mol}}}{\frac{122~\mathrm{ee^{23}}\mkern3mu \mathrm{kJ}}{\mathrm{mol}}}{\frac{122~\mathrm{ee^{23}}\mkern3mu \mathrm{kJ}}{\mathrm{mol}}}}
+ce	A2(aq)g+2 + Cl- - AgCl(s)	{\mathrm{A}{\vphantom{X}}_{\smash[t]{2}}(\mathrm{aq})\mathrm{g}{\vphantom{X}}^{+}_{\smash[t]{2}} {}+{} \mathrm{Cl}{\vphantom{X}}^{-} {}-{} \mathrm{AgCl}\mskip2mu (\mathrm{s})}
+ce	HA2(<<=>aq)	{\mathrm{HA}{\vphantom{X}}_{\smash[t]{2}}(\xleftequilibrium{}\mathrm{aq})}
+ce	1/2 H2	{\mathchoice{\textstyle\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}{\frac{1}{2}}\,\mathrm{H}{\vphantom{X}}_{\smash[t]{2}}}
+ce	A ->[text above][tebee]low] B	{\mathrm{A}\xrightarrow[{\mathrm{tebee}}]{\mathrm{text}~\mathrm{above}}\mathrm{low}]~\mathrm{B}}
