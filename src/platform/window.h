@@ -66,6 +66,7 @@ public:
     virtual bool maximized() const = 0;
     virtual WindowSize size_to_restore() const = 0; // what `open` needs to bring the window back as it is
     virtual float system_buttons_width() const { return 0; } // logical pixels at the left of the title bar; 0: Marko draws the buttons and resizes at the edges itself
+    virtual void set_title_bar_height(float) {} // logical pixels; the system's buttons are centered in it
 
     virtual void set_title(const std::string &title) = 0;
     virtual void set_cursor(Cursor cursor) = 0;

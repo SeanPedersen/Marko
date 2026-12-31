@@ -35,6 +35,7 @@ const WindowSize &App::load_session() {
 }
 
 bool App::start(const std::string &path, std::string &error) {
+    if (window_) window_->set_title_bar_height(kTitleBarHeight);
     if (settings().typeface == Typeface::Serif) fonts_.load_serif();
     if (path.empty()) {
         restore_session(false);

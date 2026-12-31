@@ -132,8 +132,9 @@ public:
     bool maximized() const override { return window_.zoomed || (window_.styleMask & NSWindowStyleMaskFullScreen) != 0; }
     WindowSize size_to_restore() const override;
     float system_buttons_width() const override { return kButtonsWidth; }
+    void set_title_bar_height(float height) override { title_bar_height_ = height; place_buttons(); }
 
-    void set_title(const std::string &title) override { window_.title = text_of(title); }
+    void set_title(const std::string &title) override { window_.title = text_of(title); place_buttons(); }
     void set_cursor(Cursor cursor) override { if (cursor != cursor_) { cursor_ = cursor; show_cursor(); } }
     void start_move() override { starts_move_ = true; }
     void start_resize(uint32_t) override {} // AppKit handles the edges
@@ -153,6 +154,7 @@ public:
     void push_pointer(Event::Kind kind, NSEvent *event, uint32_t button = 0);
     void push_scroll(NSEvent *event);
     void size_changed();
+    void place_buttons();
     void remember_floating_size() { if (!maximized()) floating_size_ = view_.frame.size; }
     void show_cursor() const { [system_cursor(cursor_) set]; }
     bool quit() { return in_wait_ && callbacks_.quit && callbacks_.quit(); }
@@ -172,6 +174,7 @@ private:
     NSEvent *last_press_ = nil; // moving the window continues from it
     std::deque<Event> events_;
     int width_ = 0, height_ = 0;
+    float title_bar_height_ = 0; // 0: not known yet
     NSSize floating_size_ = NSZeroSize; // from before the window was maximized
     Cursor cursor_ = Cursor::Default;
     bool in_wait_ = false, starts_move_ = false, shown_ = false;
@@ -298,6 +301,8 @@ private:
     return YES;
 }
 - (void)windowWillEnterFullScreen:(NSNotification *)notification { self.owner->remember_floating_size(); }
+- (void)windowDidResize:(NSNotification *)notification { self.owner->place_buttons(); }
+- (void)windowDidExitFullScreen:(NSNotification *)notification { self.owner->place_buttons(); }
 - (void)windowDidBecomeKey:(NSNotification *)notification { self.owner->push({.kind = Event::Kind::FocusGained}); }
 - (void)windowDidResignKey:(NSNotification *)notification { self.owner->push({.kind = Event::Kind::FocusLost}); }
 
@@ -430,6 +435,25 @@ void MacWindow::size_changed() {
     if (!in_wait_ || !window_.inLiveResize || !callbacks_.run_once) return;
     frame_pending_ = false; // AppKit keeps control until the button is released
     callbacks_.run_once();
+}
+
+// AppKit centers its buttons in a lower title bar than Marko's and has no setting for it, so the view that holds them gets the height of Marko's.
+// It undoes this whenever it lays out the title bar: after a new size or title, and when leaving full screen.
+void MacWindow::place_buttons() {
+    if (title_bar_height_ <= 0 || (window_.styleMask & NSWindowStyleMaskFullScreen)) return;
+    NSButton *close = [window_ standardWindowButton:NSWindowCloseButton], *minimize = [window_ standardWindowButton:NSWindowMiniaturizeButton], *zoom = [window_ standardWindowButton:NSWindowZoomButton];
+    NSView *holder = close.superview.superview;
+    if (!holder || !minimize || !zoom) return;
+    const CGFloat distance = NSMinX(minimize.frame) - NSMinX(close.frame), margin = (title_bar_height_ - NSHeight(close.frame)) / 2; // the same above and at the left
+    NSRect bar = holder.frame;
+    bar.size.height = title_bar_height_;
+    bar.origin.y = NSHeight(window_.frame) - title_bar_height_;
+    holder.frame = bar;
+    CGFloat left = margin;
+    for (NSButton *button : {close, minimize, zoom}) {
+        [button setFrameOrigin:NSMakePoint(left, margin)];
+        left += distance;
+    }
 }
 
 WindowSize MacWindow::size_to_restore() const {
