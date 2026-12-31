@@ -23,6 +23,7 @@ void App::draw(Canvas &canvas) {
         draw_outline(canvas);
         draw_header(canvas);
         if (toolbar_visible()) draw_toolbar(canvas);
+        if (peek_) draw_peek(canvas);
         if (find_open_) draw_find_bar(canvas);
     } else draw_home(canvas);
     draw_sidebar(canvas);
@@ -44,6 +45,7 @@ void App::draw_document(Canvas &canvas) {
     const float y = std::round(content_top() + px(kPagePadding) - scroll_);
     canvas.set_clip(viewport);
     draw_text(canvas, {.doc = editor_.doc, .layout = layout_, .y = y, .left = columns().text_x, .width = columns().text_width, .visible = viewport, .selected = editor_.selection(), .searched = true, .editable = editing()});
+    draw_change_marks(canvas, viewport, y);
     if (editing()) draw_caret(canvas, 0, y);
     canvas.reset_clip();
 }
@@ -74,22 +76,22 @@ void App::draw_text(Canvas &canvas, const TextView &view) {
                 const float height = run.size * 1.4f;
                 canvas.fill_round({run.x + view.x - px(kChipPadding), run.top + view.y + (run.height - height) / 2, run.width + 2 * px(kChipPadding), height}, px(4), theme()[Role::CodeBackground]);
             }
-            if (view.selected.end > view.selected.begin) draw_highlight(canvas, view, run, view.selected, Role::Selection);
+            if (view.selected.end > view.selected.begin) draw_highlight(canvas, view, run, view.selected, theme()[Role::Selection]);
             if (view.searched) {
                 const auto first = std::ranges::partition_point(matches_, [&](uint32_t m) { return m + query_size <= run.begin; });
                 for (auto m = first; m != matches_.end() && *m < run.end; ++m)
-                    draw_highlight(canvas, view, run, {*m, *m + query_size}, (size_t)(m - matches_.begin()) == match_ ? Role::CurrentMatch : Role::Match);
+                    draw_highlight(canvas, view, run, {*m, *m + query_size}, (size_t)(m - matches_.begin()) == match_ ? theme()[Role::CurrentMatch] : theme()[Role::Match]);
             }
             draw_run(canvas, view, run);
         }
     }
 }
 
-void App::draw_highlight(Canvas &canvas, const TextView &view, const Run &run, TextRange range, Role role) {
+void App::draw_highlight(Canvas &canvas, const TextView &view, const Run &run, TextRange range, Color color) {
     const uint32_t begin = std::max(run.begin, range.begin), end = std::min(run.end, range.end);
     if (begin >= end) return;
     const float x0 = text_x(view.doc, fonts_, run, begin), x1 = text_x(view.doc, fonts_, run, end);
-    canvas.fill({x0 + view.x, run.top + view.y, x1 - x0, run.height}, theme()[role]);
+    canvas.fill({x0 + view.x, run.top + view.y, x1 - x0, run.height}, color);
 }
 
 void App::draw_picture(Canvas &canvas, const ImageRef &image, const Rect &area) {
@@ -146,6 +148,7 @@ void App::draw_formula(Canvas &canvas, const Formula &formula, float size, float
 
 void App::draw_scrollbar(Canvas &canvas) {
     if (max_scroll() <= 0) return;
+    draw_scrollbar_marks(canvas);
     const float thumb = std::max(px(24), viewport_height() * viewport_height() / (viewport_height() + max_scroll()));
     const float y = content_top() + scroll_ / max_scroll() * (viewport_height() - thumb);
     const bool active = drag_ == Drag::Scrollbar || (mouse_x_ >= content_right() - px(kScrollbarWidth) && mouse_x_ < content_right() && mouse_y_ > content_top());

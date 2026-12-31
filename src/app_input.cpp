@@ -109,6 +109,7 @@ void App::wheel(const Event &e) {
     if (e.y > px(kTitleBarHeight) && (e.x < content_left() || e.x >= content_right())) { if (!e.horizontal) sidebar_scroll_ += amount; return; }
     if (has_document() && showing_board() && board_wheel(e, amount)) return;
     if (e.horizontal) return;
+    if (peek_ && peek_area().contains(e.x, e.y)) { peek_->scroll += amount; return; } // limited when drawing
     const Columns column = columns();
     if (!has_document()) { home_scroll_ += amount; return; } // limited when drawing
     if (column.outline_width > 0 && e.x >= column.outline_x && e.x < column.outline_x + column.outline_width && e.y > content_top()) { outline_scroll_ += amount; return; }
@@ -129,6 +130,7 @@ void App::press(const Event &e) {
     const Hit *const under = hit_at(e.x, e.y);
     const Hit hit = under ? *under : Hit{}; // running it may redraw and invalidate the list
     if (hit.action != Action::Suggestion && hit.action != Action::Blocked) close_suggestions();
+    if (hit.action < Action::ShowChange && hit.action != Action::Blocked) peek_.reset();
     if (e.button == kMiddleButton) {
         if (hit.action == Action::SelectTab || hit.action == Action::CloseTab) close_tab(hit.index);
         if (hit.action == Action::TreeRow) open_tree_row(hit.index, true);
@@ -364,6 +366,11 @@ void App::run(const Hit &hit) {
         case Action::Pull: return pull();
         case Action::Push: return push();
         case Action::Suggestion: return choose_suggestion(hit.index);
+        case Action::ShowChange: return peek_ && peek_->change == hit.index ? peek_.reset() : show_change(hit.index);
+        case Action::NextChange: return step_change(true);
+        case Action::PreviousChange: return step_change(false);
+        case Action::RevertChange: return revert_change();
+        case Action::ClosePeek: return peek_.reset();
         case Action::ForgetFile: { const std::string path = store_.data().recent_files[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_files, path); }); return save_session_soon(); }
         case Action::ForgetFolder: { const std::string path = store_.data().recent_folders[hit.index]; store_.change([path](Session &s) { std::erase(s.recent_folders, path); }); return save_session_soon(); }
     }
@@ -383,6 +390,7 @@ void App::key(const Event &pressed) {
     if (picking()) { if (!picker_key(e)) field_key(e); return; }
     if (field_ == Field::Commit) { field_key(e); return; }
     if (suggestion_key(e)) return;
+    if (peek_ && e.key == kKeyEscape) return peek_.reset();
     if (board_.open && field_ != Field::Link && card_key(e)) return;
     if (field_ != Field::None && field_key(e)) return;
     if (shortcut(e) || edit_key(e)) return;
@@ -393,6 +401,7 @@ void App::key(const Event &pressed) {
 bool App::shortcut(const Event &e) {
     const bool shift = e.mods.shift, in_table = editing() && cell_at(text().doc, text().focus);
     if (e.mods.alt && !e.mods.ctrl && !in_table && (e.key == kKeyLeft || e.key == kKeyRight)) { run({.action = e.key == kKeyLeft ? Action::Back : Action::Forward}); return true; }
+    if (e.key == kKeyF3 && e.mods.alt) { step_change(!shift); return true; }
     if (e.key == kKeyF3) { show_match(shift ? match_ - 1 : match_ + 1); return true; }
     if (!e.mods.ctrl) return false;
     if (e.key == kKeyTab) { if (tabs_.tabs.size() > (has_document() ? 1u : 0u)) switch_to([this, shift] { tabs_.cycle(!shift); }); return true; }

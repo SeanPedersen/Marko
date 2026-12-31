@@ -126,6 +126,7 @@ void App::show_tab() {
     dismissed_link_ = kNone;
     reset_board();
     board_as_text_ = false;
+    set_committed({}); // of the previous document
     images_.clear();
     folded_.clear();
     drag_ = drag_ == Drag::Tab ? drag_ : Drag::None;
@@ -155,6 +156,7 @@ void App::show_tab() {
     if (window_) window_->set_title(tab ? tab_title(*tab) + " - Marko" : "Marko");
     update_watch();
     save_session_soon();
+    refresh_committed();
     show_folder_of_document();
 }
 
@@ -299,7 +301,15 @@ void App::open_requested() {
 }
 
 void App::update_watch() {
-    if (window_) watch_.watch(editor_.path(), tree_.visible_directories());
+    if (!window_) return;
+    const std::string open_folder = tree_.root(), document_folder(parent_path(editor_.path()));
+    const std::string git = find_git_directory(open_folder), document_git = is_inside(document_folder, open_folder) && !git.empty() ? git : find_git_directory(document_folder);
+    git_directories_ = git_state_directories(git);
+    if (document_git != git) git_directories_.append_range(git_state_directories(document_git));
+    std::vector<std::string> folders = tree_.visible_directories();
+    folders.append_range(repository_folders_);
+    folders.append_range(git_directories_);
+    watch_.watch(editor_.path(), std::move(folders));
 }
 
 // ---- Session ----

@@ -1,9 +1,12 @@
 // See git.h.
 #include "git.h"
+#include "file_store.h"
 #include "paths.h"
 
 #include <algorithm>
 #include <charconv>
+#include <filesystem>
+#include <fstream>
 
 namespace {
 
@@ -48,12 +51,51 @@ uint32_t number_after(std::string_view text, std::string_view word) {
 
 constexpr std::string_view kBranchMark = "## ";
 
+std::string first_line_of_file(const std::string &path) {
+    std::string line;
+    std::getline(std::ifstream(std::filesystem::path(path)), line);
+    if (line.ends_with('\r')) line.pop_back();
+    return line;
+}
+
+std::string resolved(const std::string &directory, const std::string &path) { return normal_path((std::filesystem::path(directory) / path).generic_string()); }
+
 } // namespace
+
+// In submodules and additional worktrees ".git" is a file that names the directory.
+std::string find_git_directory(std::string directory) {
+    constexpr std::string_view kPointer = "gitdir: ";
+    std::error_code ec;
+    while (!directory.empty()) {
+        const std::string git = join_path(directory, ".git");
+        if (std::filesystem::is_directory(git, ec)) return git;
+        if (file_exists(git)) {
+            const std::string line = first_line_of_file(git);
+            return line.starts_with(kPointer) ? resolved(directory, line.substr(kPointer.size())) : git;
+        }
+        if (is_root(directory)) return {};
+        directory = std::string(parent_path(directory));
+    }
+    return {};
+}
+
+std::vector<std::string> git_state_directories(const std::string &git_directory) {
+    if (git_directory.empty()) return {};
+    const std::string shared = first_line_of_file(join_path(git_directory, "commondir")); // worktrees have the branches in common
+    const std::string remotes = join_path(shared.empty() ? git_directory : resolved(git_directory, shared), "refs/remotes");
+    std::vector<std::string> directories{git_directory, join_path(git_directory, "logs")}; // HEAD and the index; every move of HEAD
+    std::error_code ec;
+    for (std::filesystem::directory_iterator entry(remotes, ec), end; !ec && entry != end; entry.increment(ec))
+        if (entry->is_directory(ec)) directories.push_back(entry->path().generic_string());
+    return directories;
+}
 
 char git_letter(GitState state) { return " RDUAMC"[(size_t)state]; }
 
+// The status, an empty entry, and the folders; these are missing before the first commit.
 std::vector<std::string> git_status_command() {
-    return git_script("git rev-parse --show-toplevel 2>/dev/null && exec git status --porcelain=v1 --branch -z --untracked-files=all -- . 2>/dev/null", {});
+    return git_script("git rev-parse --show-toplevel 2>/dev/null && git status --porcelain=v1 --branch -z --untracked-files=all -- . 2>/dev/null && "
+                      "{ printf '\\0'; git ls-tree -r -d -z --name-only HEAD 2>/dev/null || true; }", {});
 }
 
 std::vector<std::string> git_commit_command(const std::string &path, const std::string &message) {
@@ -71,6 +113,11 @@ std::vector<std::string> git_merge_command() {
 
 std::vector<std::string> git_revert_command(const std::string &path) {
     return git_script("exec git --literal-pathspecs checkout --quiet HEAD -- \"$1\"", {path});
+}
+
+// With filters, as the committed bytes may differ from those of an unchanged file.
+std::vector<std::string> git_committed_command(const std::string &name) {
+    return git_script("exec git cat-file --filters \"HEAD:./$1\" 2>/dev/null", {name});
 }
 
 std::string git_push_error(std::string_view output) {
@@ -101,6 +148,7 @@ GitStatus parse_git_status(std::string_view output) {
     while (!output.empty()) {
         const std::string_view entry = output.substr(0, output.find('\0'));
         output.remove_prefix(std::min(entry.size() + 1, output.size()));
+        if (entry.empty()) break; // the folders follow
         if (entry.size() < 4 || entry.starts_with(kBranchMark)) continue;
         if (entry[0] == 'R' || entry[0] == 'C') output.remove_prefix(std::min(output.find('\0'), output.size() - 1) + 1); // the old name follows
         const GitState state = state_of(entry[0], entry[1]);
@@ -110,4 +158,16 @@ GitStatus parse_git_status(std::string_view output) {
         }
     }
     return status;
+}
+
+std::vector<std::string> parse_git_folders(std::string_view output, const std::string &directory) {
+    constexpr std::string_view kSeparator("\0\0", 2);
+    std::vector<std::string> folders;
+    const size_t separator = output.find(kSeparator);
+    if (separator == output.npos) return folders;
+    for (size_t at = separator + kSeparator.size(), end; (end = output.find('\0', at)) != output.npos; at = end + 1) {
+        const std::string_view folder = output.substr(at, end - at);
+        if (folder != "./") folders.push_back(join_path(directory, folder)); // `directory` itself, which git lists when it is not the top
+    }
+    return folders;
 }

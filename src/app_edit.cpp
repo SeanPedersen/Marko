@@ -44,6 +44,7 @@ void App::document_changed() {
     if (!board_model_) forget_card();
     headings_.clear();
     if (!showing_board()) for (uint32_t i = 0; i < editor_.doc.blocks.size(); i++) if (editor_.doc.blocks[i].kind == BlockKind::Heading) headings_.push_back(i);
+    compare_with_commit();
     relayout();
     const size_t match = match_;
     update_matches();

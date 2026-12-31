@@ -76,6 +76,7 @@ void App::on_ready(std::span<const Waitable> ready) {
     FileWatch::Changes changes = watch_.read();
     if (changes.file && FileWatch::kSettleMs == 0) file_changed();
     else if (changes.file) arm(Timer::FileReload, FileWatch::kSettleMs);
+    std::erase_if(changes.moved, [&](const auto &move) { return std::ranges::contains(git_directories_, parent_path(move.first)); }); // git writes its files that way
     moves_.insert(moves_.end(), changes.moved.begin(), changes.moved.end());
     if (changes.folders) arm(Timer::FolderRefresh, kFolderRefreshDelayMs);
 }
@@ -116,6 +117,7 @@ void App::relayout() {
     if (width_ <= 0) return;
     if (showing_board()) {
         layout_ = {};
+        place_change_marks();
         return layout_board();
     }
     const size_t anchor = layout_.blocks.size() == editor_.doc.blocks.size() ? layout_.first_block_below(scroll_ - px(kPagePadding)) : kNone;
@@ -126,6 +128,7 @@ void App::relayout() {
     const float unit = scale_ * settings().zoom, size = (settings().text_size ? (float)settings().text_size : kTextSize) * unit;
     layout_ = {}; // release before building the replacement
     layout_ = layout_document(editor_.doc, fonts_, {.x = column.text_x, .width = column.text_width, .text_size = size, .line_height = std::round(size * kTextLineHeight), .typeface = settings().typeface, .unit = unit});
+    place_change_marks();
     scroll_to(anchored ? block_y(anchor) + within : scroll_, false);
 }
 

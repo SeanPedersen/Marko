@@ -13,6 +13,7 @@ A simple, lightweight WYSIWYG Markdown editor for Linux (Wayland), Windows and m
 - Obsidian Kanban plugin support
 - Obsidian like file linking syntax: [[file_name]]
 - Basic git integration (commit, revert, pull+push)
+- Marks for what changed since the last commit, beside the text and the scrollbar (solid: added, dashed: edited, arrow: deleted); click one (or press Alt+F3) to see and revert it
 - Tabbed interface
 - CLI support: `marko .` or `marko file.`
 - Free and open-source. No telemetry or bloat.

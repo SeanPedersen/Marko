@@ -4,27 +4,23 @@
 #include "paths.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <utility>
 
 namespace {
 
-// The nearest repository above `directory`; without one, git is never started.
-bool in_repository(std::string directory) {
-    while (!directory.empty()) {
-        if (file_exists(join_path(directory, ".git"))) return true;
-        if (is_root(directory)) return false;
-        directory = std::string(parent_path(directory));
-    }
-    return false;
-}
+constexpr size_t kMaxWatchedFolders = 500;
+
+bool in_repository(const std::string &directory) { return !find_git_directory(directory).empty(); } // without one, git is never started
 
 std::string first_line(std::string_view text) { return std::string(text.substr(0, text.find('\n'))); }
 
 } // namespace
 
 void App::queue_job(Job job) {
-    if (job.kind == Job::Kind::Status) std::erase_if(jobs_, [](const Job &waiting) { return waiting.kind == Job::Kind::Status; });
-    const bool before_push = job.kind == Job::Kind::Status && !process_.running() && push_waits(); // the network may be slow
+    const bool only_reads = reads_repository(job.kind), committing = process_.running() && job_.kind == Job::Kind::Commit;
+    if (only_reads) std::erase_if(jobs_, [&](const Job &waiting) { return waiting.kind == job.kind; });
+    const bool before_push = only_reads && !committing && push_waits(); // the network may be slow
     jobs_.insert(before_push ? jobs_.begin() : jobs_.end(), std::move(job));
     start_job();
 }
@@ -52,7 +48,7 @@ bool App::job_ended() {
 
 // While files are being changed, autosave has to wait.
 bool App::changing_files() const {
-    const auto changes = [](const Job &job) { return job.kind != Job::Kind::Status && job.kind != Job::Kind::Push && job.kind != Job::Kind::PushEarlier && job.kind != Job::Kind::Fetch; };
+    const auto changes = [](const Job &job) { return !reads_repository(job.kind) && job.kind != Job::Kind::Push && job.kind != Job::Kind::PushEarlier && job.kind != Job::Kind::Fetch; };
     return (process_.running() && changes(job_)) || std::ranges::any_of(jobs_, changes);
 }
 
@@ -64,6 +60,10 @@ void App::finish_job() {
         case Job::Kind::Status:
             git_ = succeeded ? parse_git_status(process_.output()) : GitStatus{};
             branch_ = succeeded ? parse_git_branch(process_.output()) : GitBranch{};
+            watch_repository(succeeded ? parse_git_folders(process_.output(), job_.directory) : std::vector<std::string>{});
+            break;
+        case Job::Kind::Committed:
+            if (TextFormat format; job_.path == editor_.path()) set_committed(succeeded ? std::optional(decode_text(process_.output(), format)) : std::nullopt);
             break;
         case Job::Kind::Commit:
             notify(!succeeded ? "Not committed: " + first_line(process_.output()) : push_waits() ? "Committed, pushing..." : "Committed");
@@ -88,12 +88,12 @@ void App::finish_job() {
             folder_changed();
             break;
     }
-    if (job_.kind != Job::Kind::Status) arm(Timer::GitStatus, 0);
+    if (!reads_repository(job_.kind)) arm(Timer::GitStatus, 0);
     start_job();
 }
 
 void App::finish_all_jobs() {
-    std::erase_if(jobs_, [](const Job &job) { return job.kind == Job::Kind::Status; });
+    std::erase_if(jobs_, [](const Job &job) { return reads_repository(job.kind); });
     while (!jobs_.empty()) { // the last one goes on without us
         Waitable output{process_.handle()};
         if (process_.running()) wait_until_ready(output);
@@ -110,14 +110,34 @@ std::string App::repository_directory() const {
 }
 
 void App::refresh_git() {
+    refresh_committed();
     const std::string directory = repository_directory();
     if (directory.empty()) {
         if (!git_.empty() || branch_.tracked) dirty_ = true;
         git_.clear();
         branch_ = {};
+        watch_repository({});
         return;
     }
     queue_job({.kind = Job::Kind::Status, .directory = directory, .command = git_status_command()});
+}
+
+// Closed folders show the state of what is in them, so changes there matter too. Those that git ignores are not among `folders`.
+void App::watch_repository(std::vector<std::string> folders) {
+    std::erase_if(folders, [](const std::string &path) { return path.contains("/."); });
+    folders.resize(std::min(folders.size(), kMaxWatchedFolders));
+    if (folders == repository_folders_) return;
+    repository_folders_ = std::move(folders);
+    update_watch();
+}
+
+// The document may lie in another repository than the folder in the sidebar.
+void App::refresh_committed() {
+    const std::string path = editor_.path(), directory(parent_path(path));
+    std::error_code ec;
+    const bool comparable = editing() && !std::filesystem::is_symlink(path, ec) && in_repository(directory); // of a link, git only knows where it leads
+    if (!comparable) return set_committed({});
+    queue_job({.kind = Job::Kind::Committed, .directory = directory, .command = git_committed_command(std::string(file_name(path))), .path = path});
 }
 
 GitState App::git_state(const std::string &path) const {

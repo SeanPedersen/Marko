@@ -32,6 +32,8 @@ Keep this table up to date when adding modules:
 | `view`, `view_*`, `icons` | drawing a frame: document, bars, sidebar, outline and home page, dialogs |
 | `kanban`, `wiki_link`, `note_suggestions` | reading and editing boards as text, finding linked notes, suggesting them |
 | `app_suggestions` | the list of notes while a link is typed |
+| `line_diff`, `change_marks` | comparing two texts line by line, finding the rows that show changed source lines |
+| `app_changes`, `view_changes` | what differs from the last commit: bars, scrollbar marks and the window for one change |
 | `app_board`, `view_board`, `board_view` | the board in the window |
 | `tabs`, `text_field`, `picker` | open files, one-line input, choosing files and folders |
 | `file_tree`, `folder_search`, `file_ops` | the sidebar's rows, searching a folder, creating, moving and trashing files |

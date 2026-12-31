@@ -1,6 +1,7 @@
 // Checks the parts of the interface that need no window: paths, tree, search, session, file operations and git.
 // Usage: model_test EMPTY_DIRECTORY (with XDG_DATA_HOME inside it)
 #include "../src/platform/linux/file_clipboard.h"
+#include "../src/change_marks.h"
 #include "../src/file_ops.h"
 #include "../src/file_tree.h"
 #include "../src/folder_search.h"
@@ -24,6 +25,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 
 
@@ -126,10 +128,18 @@ void test_git(const std::string &root) {
     check(run(process, root, {"sh", "-c", "git init -q . && git config user.name t && git config user.email t@example.invalid && git config commit.gpgsign false"}) == 0, "git init: " + process.output());
     put(note, "1\n"); put(other, "1\n");
     const auto status = [&] { check(run(process, root + "/notes", git_status_command()) == 0, "git status"); return parse_git_status(process.output()); };
+    check(find_git_directory(root + "/notes/in") == root + "/.git" && find_git_directory("/").empty(), "the repository above");
     check(status()[note] == GitState::Untracked && status()[root + "/notes/in"] == GitState::Untracked, "untracked, also on its folder");
     check(run(process, root, git_commit_command(note, "It's \"one\" $file")) == 0, "commit: " + process.output());
     check(!status().contains(note) && status()[other] == GitState::Untracked, "only the chosen file is committed");
+    check(!status().empty() && parse_git_folders(process.output(), root + "/notes") == std::vector<std::string>{root + "/notes/in"}, "folders with committed files");
+    check(run(process, root, {"sh", "-c", "git worktree add -q tree && git update-ref refs/remotes/origin/x HEAD"}) == 0, "worktree: " + process.output());
+    const auto state = git_state_directories(find_git_directory(root + "/tree/notes"));
+    check(state == std::vector<std::string>{root + "/.git/worktrees/tree", root + "/.git/worktrees/tree/logs", root + "/.git/refs/remotes/origin"}, "where a worktree keeps its state");
+    check(run(process, root, {"sh", "-c", "git worktree remove tree && git update-ref -d refs/remotes/origin/x"}) == 0, "worktree removed: " + process.output());
     put(note, "2\n");
+    check(run(process, root + "/notes/in", git_committed_command("ä note.md")) == 0 && process.output() == "1\n", "the committed text: " + process.output());
+    check(run(process, root + "/notes", git_committed_command("other.md")) != 0, "a file that was never committed");
     check(status()[note] == GitState::Modified, "modified");
     check(run(process, root, git_revert_command(note)) == 0 && get(note) == "1\n" && !status().contains(note), "revert");
     check(run(process, root, git_push_command()) != 0 && git_push_error(process.output()).starts_with("fatal: "), "push without a remote: " + process.output());
@@ -138,6 +148,70 @@ void test_git(const std::string &root) {
     check(run(process, root, git_commit_command(note, "three")) == 0 && run(process, root + "/notes", git_push_command()) == 0, "push: " + process.output());
     check(run(process, root, {"sh", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git -C remote.git rev-parse HEAD)\""}) == 0, "the remote has the commit");
     check(run(process, root, {"sh", "-c", "git commit -q --amend -m other"}) == 0 && run(process, root, git_push_command()) != 0 && git_push_error(process.output()).starts_with("[rejected]"), "rejected push: " + process.output());
+}
+
+std::string described(std::string_view before, std::string_view after) {
+    std::string out;
+    for (const LineChange &c : changed_lines(Lines(before), Lines(after))) out += std::to_string(c.before.begin) + "-" + std::to_string(c.before.end) + ">" + std::to_string(c.after.begin) + "-" + std::to_string(c.after.end) + " ";
+    return out;
+}
+
+void test_line_diff() {
+    check(described("a\nb", "a\nb").empty() && described("", "").empty(), "no changes");
+    check(described("a\nb\nc", "a\nx\nc") == "1-2>1-2 ", "a changed line");
+    check(described("a\nc", "a\nb\nc") == "1-1>1-2 " && described("a\nb\nc", "a\nc") == "1-2>1-1 ", "added and deleted lines");
+    check(described("a\nb\nc\nd\ne", "x\nb\nc\ne") == "0-1>0-1 3-4>3-3 ", "separate changes: " + described("a\nb\nc\nd\ne", "x\nb\nc\ne"));
+    const ChangedPart part = changed_part("für ä!", "für ö!");
+    check(part.before.begin == 5 && part.before.end == 7 && part.after.begin == 5 && part.after.end == 7, "whole characters differ");
+
+    std::mt19937 random(1);
+    const auto text = [&](size_t most, unsigned kinds) { std::string out; for (size_t n = random() % most; n > 0; n--) { out += (char)('a' + random() % kinds); if (random() % 8) out += '\n'; } return out; };
+    for (int round = 0; round < 3000; round++) {
+        const bool large = round % 500 == 0; // too different to compare
+        const std::string before = text(large ? 3000 : 14, large ? 26 : 3), after = text(large ? 3000 : 14, large ? 26 : 3);
+        const Lines old_lines(before), new_lines(after);
+        const auto changes = changed_lines(old_lines, new_lines);
+        for (const LineChange &c : changes) { // taking one back leaves only the others
+            const std::string restored = apply(after, {restoring_patch(old_lines, new_lines, c)});
+            if (changes.size() == 1) check(restored == before, "one change taken back");
+        }
+        std::string all = after;
+        for (auto c = changes.rbegin(); c != changes.rend(); ++c) all = apply(all, {restoring_patch(old_lines, Lines(all), *c)});
+        check(all == before, "all changes taken back: " + before + "|" + after + "|" + all);
+    }
+}
+
+// Rows of a height of 10, one for each block, with a gap of 10 between them.
+std::string marks(const std::string &before, const std::string &after) {
+    const Document doc = parse_document("/a.md", after, {.editable = true});
+    Layout layout;
+    for (const Block &b : doc.blocks) {
+        const float y = 20 * (float)layout.blocks.size();
+        const auto run = (uint32_t)layout.runs.size();
+        const bool has_text = b.kind != BlockKind::Rule && b.kind != BlockKind::Image;
+        if (has_text) layout.runs.push_back({.begin = b.text_begin, .end = b.text_end, .top = y, .height = 10});
+        layout.blocks.push_back({.y = y, .height = 10, .first_run = run, .last_run = (uint32_t)layout.runs.size()});
+    }
+    const Lines old_lines(before), new_lines(after);
+    std::string out;
+    for (const ChangeMark &m : place_changes(doc, layout, old_lines, new_lines, changed_lines(old_lines, new_lines))) out += "AMD"[(size_t)m.kind] + std::to_string((int)m.top) + "-" + std::to_string((int)m.bottom) + " ";
+    return out;
+}
+
+void test_change_marks() {
+    const auto expect = [](const std::string &before, const std::string &after, const std::string &wanted) { const std::string got = marks(before, after); check(got == wanted, "marks of " + after + ": " + got + "instead of " + wanted); };
+    expect("a\n\nb\n\nc\n", "a\n\nx\n\nc\n", "M20-30 ");
+    expect("a\n\nc\n", "a\n\nb\n\nc\n", "A20-30 ");
+    expect("a\n\nb\n\nc\n", "a\n\nc\n", "D15-15 ");
+    expect("a\n\nb\n", "b\n", "D0-0 ");
+    expect("a\n\nb\n", "a\n", "D10-10 ");
+    expect("- a\n- b\n- c\n", "- a\n- **b**\n- c\n", "M20-30 ");
+    expect("a\n\nb\n", "a\n\n---\n\nb\n", "A20-30 ");
+    expect("a\n\n---\n\nb\n", "x\n\n---\n\nb\n", "M0-10 ");
+    expect("T\n---\n\n---\n\nb\n", "T\n---\n\n***\n\nb\n", "M20-30 ");
+    expect("---\na: 1\n---\n\n---\n", "---\na: 1\n---\n\n***\n", "M20-30 ");
+    expect("a\n\nb\n", "a\n\n\n\nb\n", "A15-15 "); // blank lines are not shown
+    expect("a\n", "a\nb", "A0-10 "); // the same paragraph
 }
 
 void test_pull(const std::string &root) {
@@ -353,6 +427,8 @@ int main(int, char **arguments) {
     test_session(root);
     test_git(root + "/git");
     test_line_at();
+    test_line_diff();
+    test_change_marks();
     test_pull(root + "/pull");
     test_note_suggestions(root + "/suggestions");
     test_paths_from_above(root + "/above");

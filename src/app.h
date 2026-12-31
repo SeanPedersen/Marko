@@ -1,6 +1,7 @@
 // Application state and input handling. The app*.cpp files change it, the view*.cpp files draw it.
 #pragma once
 #include "board_view.h"
+#include "change_marks.h"
 #include "editor.h"
 #include "file_ops.h"
 #include "file_tree.h"
@@ -38,6 +39,7 @@ enum class Action : uint8_t {
     PickFile, PickFolder, PickerEntry, PickerUp, PickerAccept, ClosePicker,
     NewBoard, BoardText, Card, CardText, CardLink, CardDetails, CloseCard, DeleteCard, NewCard, NewCardOnTop, NewColumn, CollapseColumn, DeleteColumn,
     SaveLink, MenuItem, CloseMenu, StartCommit, StartCommitAndPush, Commit, Revert, CancelField, Pull, Push, Suggestion,
+    ShowChange, NextChange, PreviousChange, RevertChange, ClosePeek,
 };
 
 enum class Command : uint8_t {
@@ -77,10 +79,11 @@ private:
     static constexpr size_t kNone = SIZE_MAX;
     struct MenuItem { std::string label; std::function<void()> run; bool enabled = true, separated = false, danger = false; std::string_view shortcut = {}; }; // separated: a line above it
     struct Job { // an external program and what to do when it ends
-        enum class Kind : uint8_t { Status, Commit, Push, PushEarlier, Fetch, Merge, Revert, Paste } kind = Kind::Status; // PushEarlier: commits made before, rather than the one just made
+        enum class Kind : uint8_t { Status, Commit, Push, PushEarlier, Fetch, Merge, Revert, Paste, Committed } kind = Kind::Status; // PushEarlier: commits made before, rather than the one just made; Committed: reads the last version of `path`
         std::string directory;
         std::vector<std::string> command;
-        std::vector<Transfer> transfers; // of a paste
+        std::vector<Transfer> transfers = {}; // of a paste
+        std::string path = {};
     };
 
     // app.cpp: lifecycle, geometry, scrolling and timers
@@ -284,6 +287,7 @@ private:
     // app_jobs.cpp: git and copying files
     void queue_job(Job job);
     void start_job();
+    static bool reads_repository(Job::Kind kind) { return kind == Job::Kind::Status || kind == Job::Kind::Committed; }
     bool job_ended(); // true once, when the running job has ended
     void drop_push();
     bool push_waits() const { return !jobs_.empty() && jobs_.front().kind == Job::Kind::Push; }
@@ -292,6 +296,8 @@ private:
     bool changing_files() const;
     std::string repository_directory() const; // empty outside of a repository
     void refresh_git();
+    void refresh_committed();
+    void watch_repository(std::vector<std::string> folders);
     void pull();
     void merge_fetched();
     void push();
@@ -302,6 +308,15 @@ private:
     void start_commit(bool and_push); // of the current document
     void commit(const std::string &message);
     void revert();
+
+    // app_changes.cpp: what differs from the last commit
+    void set_committed(std::optional<std::string> text);
+    void compare_with_commit();
+    void place_change_marks();
+    void show_change(size_t index);
+    void layout_peek();
+    void step_change(bool forward);
+    void revert_change();
 
     // app_edit.cpp: keyboard editing and the caret
     bool edit_key(const Event &event); // true if the key was used
@@ -334,13 +349,19 @@ private:
         bool board_links = false;      // the text is not in text(), so links need a list of their own
     };
     void draw_text(Canvas &canvas, const TextView &view);
-    void draw_highlight(Canvas &canvas, const TextView &view, const Run &run, TextRange range, Role role);
+    void draw_highlight(Canvas &canvas, const TextView &view, const Run &run, TextRange range, Color color);
     void draw_picture(Canvas &canvas, const ImageRef &image, const Rect &area);
     void draw_formula(Canvas &canvas, const Formula &formula, float size, float x, float baseline, Color color);
     void draw_run(Canvas &canvas, const TextView &view, const Run &run);
     void add_clipped_hit(Action action, uint32_t index, const Rect &area, const Rect &visible, std::string_view tip = {});
     void draw_caret(Canvas &canvas, float x, float y);
     void draw_scrollbar(Canvas &canvas);
+
+    // view_changes.cpp
+    void draw_change_marks(Canvas &canvas, const Rect &viewport, float y);
+    void draw_scrollbar_marks(Canvas &canvas);
+    Rect peek_area() const;
+    void draw_peek(Canvas &canvas);
 
     // view_board.cpp
     void draw_board(Canvas &canvas);
@@ -402,6 +423,7 @@ private:
     static constexpr float kTitleBarHeight = 40, kHeaderHeight = 32, kToolbarHeight = 36, kPagePadding = 36, kResizeBorder = 6, kScrollbarWidth = 12;
     static constexpr float kOutlineWidth = 220, kOutlineGap = 20, kSidebarGap = 12, kMinWidthForOutline = 640, kOutlineRowHeight = 26, kUiTextSize = 13, kFieldMargin = 6; // kFieldMargin: beside the text of a field, where clicks count too
     static constexpr float kMinWidthForSidebar = 520, kPickerRowHeight = 28, kPickerListHeight = 308;
+    static constexpr float kPeekSignWidth = 26, kPeekPadding = 8;
 
     static constexpr float kColumnWidth = 280, kColumnPadding = 8, kCardPadding = 10, kCardPaddingY = 8, kCardTextSize = 13, kCardWindowPadding = 20;
 
@@ -437,6 +459,13 @@ private:
     std::vector<Job> jobs_;      // waiting
     GitStatus git_;
     GitBranch branch_;
+    std::vector<std::string> repository_folders_; // below the open folder, with files that git knows
+    std::vector<std::string> git_directories_;    // watched to notice what other programs do with git
+    std::optional<std::string> committed_; // the document as it was committed last, if it was
+    std::vector<LineChange> changes_;      // from there to what is in the editor
+    std::vector<ChangeMark> change_marks_; // one for each, or none while they are not shown
+    struct Peek { size_t change = 0; uint32_t removed = 0; Document doc; Layout layout; std::vector<TextRange> changed; float scroll = 0; }; // `removed`: how many lines of `doc` come from the commit, before the current ones
+    std::optional<Peek> peek_; // the change that is shown in full
     std::vector<uint32_t> headings_; // block indices
     std::set<std::string> folded_;   // headings closed in the outline, by their text
     std::vector<Hit> hits_;

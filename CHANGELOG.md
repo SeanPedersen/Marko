@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Replaced the Tauri/Svelte app with a native C++23 editor for Linux (Wayland), Windows and macOS
+- Changes since the last commit are marked beside the text and along the scrollbar, and can be shown and reverted one by one (Alt+F3, Shift+Alt+F3)
+- The git state in the sidebar follows commits and other changes made by other programs, also in closed folders
 - Settings start fresh: they are now kept in `~/.local/state/marko` (Windows: `%LOCALAPPDATA%\marko`, macOS: `~/Library/Application Support/marko`)
 - Colour emoji on Linux need Noto Color Emoji (`noto-fonts-emoji`)
 - HTML and Mermaid files are shown as source, no longer rendered
