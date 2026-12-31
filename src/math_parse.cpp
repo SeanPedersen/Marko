@@ -113,9 +113,8 @@ private:
         skip_spaces();
         constexpr size_t kUnitSize = 2;
         const size_t digits = std::min(source_.find_first_not_of("0123456789.", at_), source_.size()) - at_;
-        float amount = 0;
-        const char *const first = source_.data() + at_;
-        if (!digits || std::from_chars(first, first + digits, amount).ptr != first + digits) { fail(); return {}; }
+        const auto amount = leading_number(std::string_view(source_).substr(at_, digits));
+        if (!amount || !amount->second.empty()) { fail(); return {}; }
         at_ += digits;
         skip_spaces();
         const MathLength *unit = lookup(kUnits, std::string_view(source_).substr(at_, kUnitSize));
@@ -123,7 +122,7 @@ private:
         at_ += kUnitSize;
         if (braces && !take_if("}")) { fail(); return {}; }
         constexpr float kMost = 500; // nothing sensible is longer
-        return MathLength{unit->unit, std::min(amount * unit->amount, kMost) * (negative ? -1.0f : 1.0f)};
+        return MathLength{unit->unit, std::min(amount->first * unit->amount, kMost) * (negative ? -1.0f : 1.0f)};
     }
 
     // ---- Macros ----

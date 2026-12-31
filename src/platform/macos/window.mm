@@ -67,8 +67,6 @@ char32_t special_key(unsigned short code) {
     }
 }
 
-struct KeyPress { char32_t key = 0; Modifiers mods; };
-
 // What Mac users expect from the arrow keys, in terms of the keys that do the same elsewhere.
 KeyPress translated(char32_t key, NSEventModifierFlags flags) {
     const bool command = flags & NSEventModifierFlagCommand, option = flags & NSEventModifierFlagOption, control = flags & NSEventModifierFlagControl;

@@ -2,6 +2,8 @@
 #include "text.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 namespace {
 
@@ -208,4 +210,14 @@ size_t find_ignoring_ascii_case(std::string_view text, std::string_view wanted, 
     for (size_t at = from; at + wanted.size() <= text.size(); at++)
         if (lower(text[at]) == first && equal_ignoring_ascii_case(text.substr(at, wanted.size()), wanted)) return at;
     return std::string_view::npos;
+}
+
+std::optional<std::pair<float, std::string_view>> leading_number(std::string_view text) {
+    constexpr size_t kMaxDigits = 40;
+    if (text.empty() || !std::string_view("0123456789.-").contains(text[0])) return {};
+    const std::string digits(text.substr(0, kMaxDigits)); // ends with a zero, unlike `text`
+    char *end = nullptr;
+    const float value = strtof(digits.c_str(), &end);
+    if (end == digits.c_str() || !std::isfinite(value)) return {};
+    return std::pair{value, text.substr((size_t)(end - digits.c_str()))};
 }

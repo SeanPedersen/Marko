@@ -1,5 +1,6 @@
 // The full-size decode is freed immediately; only the downscaled copy is kept. SVG is drawn at its display size right away.
 #include "images.h"
+#include "text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -71,17 +72,6 @@ std::string_view svg_attribute(std::string_view tag, std::string_view name) {
         return rest.substr(open + 1, rest.find(rest[open], open + 1) - open - 1);
     }
     return {};
-}
-
-// The number `text` starts with, and what follows it. Apple's C++ library cannot read fractions with from_chars.
-std::optional<std::pair<float, std::string_view>> leading_number(std::string_view text) {
-    constexpr size_t kMaxDigits = 40;
-    if (text.empty() || !std::string_view("0123456789.-").contains(text[0])) return {};
-    const std::string digits(text.substr(0, kMaxDigits)); // ends with a zero, unlike `text`
-    char *end = nullptr;
-    const float value = strtof(digits.c_str(), &end);
-    if (end == digits.c_str() || !std::isfinite(value)) return {};
-    return std::pair{value, text.substr((size_t)(end - digits.c_str()))};
 }
 
 // 0 for relative lengths such as "100%", which mean nothing outside of a page.

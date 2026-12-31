@@ -1,8 +1,10 @@
 // UTF-8 decoding, encoding conversion and character classes used for line breaking.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 struct Decoded { char32_t cp = 0; uint32_t length = 1; };
 
@@ -30,3 +32,6 @@ bool breaks_anywhere(char32_t cp);  // CJK: a line may break before it
 bool forbids_line_start(char32_t cp); // closing CJK punctuation
 bool equal_ignoring_ascii_case(std::string_view a, std::string_view b);
 size_t find_ignoring_ascii_case(std::string_view text, std::string_view wanted, size_t from); // npos if absent
+
+// The number `text` starts with, and what follows it. Apple's C++ library cannot read fractions with from_chars.
+std::optional<std::pair<float, std::string_view>> leading_number(std::string_view text);
